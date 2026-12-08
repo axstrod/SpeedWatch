@@ -169,8 +169,15 @@ struct MapScreen: View {
         guard let first = visible.first else { return }
         var rect = first.boundingRect
         for cam in visible.dropFirst() { rect = rect.union(cam.boundingRect) }
-        let target = MapCameraPosition.rect(rect.insetBy(dx: -rect.width * 0.15, dy: -rect.height * 0.15))
-        if animated { withAnimation { position = target } } else { position = target }
+        // Extra vertical margin so pins clear the header and legend bars.
+        let target = MapCameraPosition.rect(rect.insetBy(dx: -rect.width * 0.15, dy: -rect.height * 0.25))
+        guard animated else { position = target; return }
+        // Panning doesn't update `position`, so re-assigning the same rect is a
+        // no-op. Reset first, then animate to the target on the next run loop.
+        position = .automatic
+        DispatchQueue.main.async {
+            withAnimation { position = target }
+        }
     }
 }
 

@@ -57,6 +57,19 @@ final class MapAcceptanceUITests: XCTestCase {
         }
     }
 
+    /// The pin nearest the middle of the screen, clear of the header and legend.
+    private func centralPin() -> XCUIElement {
+        let mid = app.windows.firstMatch.frame
+        let c = CGPoint(x: mid.midX, y: mid.midY)
+        var best = pins.element(boundBy: 0), bestD = CGFloat.greatestFiniteMagnitude
+        for i in 0..<pins.count {
+            let e = pins.element(boundBy: i), f = e.frame
+            let d = hypot(f.midX - c.x, f.midY - c.y)
+            if d < bestD { best = e; bestD = d }
+        }
+        return best
+    }
+
     private func settle(_ seconds: TimeInterval = 4) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
@@ -107,8 +120,8 @@ final class MapAcceptanceUITests: XCTestCase {
         chooseDistrict("District 9")          // Branham, Camden, Hillsdale: all have limits
         waitForCount("3 speed cameras")
         settle(5)
-        let pin = pins.firstMatch
-        XCTAssertTrue(pin.waitForExistence(timeout: 10))
+        XCTAssertTrue(pins.firstMatch.waitForExistence(timeout: 10))
+        let pin = centralPin()
         let street = pin.label
         press(pin)
         XCTAssertTrue(app.staticTexts["Posted limit"].waitForExistence(timeout: 10), "sheet for \(street) did not open")
