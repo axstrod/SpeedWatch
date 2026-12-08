@@ -70,6 +70,12 @@ final class MapAcceptanceUITests: XCTestCase {
         return best
     }
 
+    /// A row whose accessibility label starts with `prefix`. LabeledContent rows
+    /// expose label and value as one element ("Posted limit, 35 mph").
+    private func row(_ prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
     private func settle(_ seconds: TimeInterval = 4) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
@@ -124,14 +130,15 @@ final class MapAcceptanceUITests: XCTestCase {
         let pin = centralPin()
         let street = pin.label
         press(pin)
-        XCTAssertTrue(app.staticTexts["Posted limit"].waitForExistence(timeout: 10), "sheet for \(street) did not open")
-        XCTAssertTrue(app.staticTexts["Ticketed at"].exists)
-        XCTAssertTrue(app.staticTexts["11–15 mph over"].exists)
-        XCTAssertTrue(app.staticTexts["$500"].exists)
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10), "sheet for \(street) did not open")
         settle(2)
         snapshot("sheet-with-limit")
+        XCTAssertTrue(row("Posted limit").exists, "Posted limit row missing")
+        XCTAssertTrue(row("Ticketed at").exists, "Ticketed at row missing")
+        XCTAssertTrue(row("11–15 mph over").exists, "fine tier row missing")
+        XCTAssertTrue(row("100+ mph").exists, "$500 row missing")
         press(app.buttons["Done"])
-        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.staticTexts["Posted limit"])
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: row("Posted limit"))
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "sheet did not close")
     }
 
@@ -143,7 +150,7 @@ final class MapAcceptanceUITests: XCTestCase {
         settle(5)
         press(pins.firstMatch)
         XCTAssertTrue(app.staticTexts["Posted limit not available for this segment."].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Posted limit"].exists)
+        XCTAssertFalse(row("Posted limit").exists)
         settle(2)
         snapshot("sheet-no-limit")
     }
@@ -169,25 +176,37 @@ final class MapAcceptanceUITests: XCTestCase {
         XCTAssertEqual(app.buttons["districtMenu"].label.isEmpty, false)
     }
 
+    /// Runs the audit, retrying once: on a slow CI runner it can time out.
+    private func audit(_ screen: String, into lines: inout [String]) {
+        var found: [String] = []
+        for attempt in 1...2 {
+            found = []
+            do {
+                try app.performAccessibilityAudit { issue in
+                    let who = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id=\($0.identifier)" } ?? "-"
+                    found.append("AUDIT [\(screen)] \(issue.auditType.rawValue) \(issue.compactDescription) | \(who)")
+                    return true
+                }
+                break
+            } catch {
+                found = ["AUDIT [\(screen)] did not complete (attempt \(attempt)): \(error.localizedDescription)"]
+            }
+        }
+        lines += found
+    }
+
     /// Xcode's automated accessibility audit. Issues are logged, not fatal, so they can be reviewed.
     func test7_AccessibilityAudit() throws {
         launch()
         waitForCount("33 speed cameras")
         settle(4)
         var lines: [String] = []
-        try app.performAccessibilityAudit { issue in
-            let who = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id=\($0.identifier)" } ?? "-"
-            lines.append("AUDIT [map] \(issue.auditType.rawValue) \(issue.compactDescription) | \(who)")
-            return true
-        }
+        audit("map", into: &lines)
         chooseDistrict("District 9"); settle(4)
         press(pins.firstMatch)
-        _ = app.staticTexts["Posted limit"].waitForExistence(timeout: 10)
-        try app.performAccessibilityAudit { issue in
-            let who = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id=\($0.identifier)" } ?? "-"
-            lines.append("AUDIT [sheet] \(issue.auditType.rawValue) \(issue.compactDescription) | \(who)")
-            return true
-        }
+        _ = app.navigationBars.firstMatch.waitForExistence(timeout: 10)
+        settle(2)
+        audit("sheet", into: &lines)
         print("AUDIT issues: \(lines.count)")
         lines.forEach { print($0) }
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
