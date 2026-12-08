@@ -76,6 +76,13 @@ jobs:
           EXPECTED=$(python3 -c "import json; print(len(json.load(open('SpeedWatch/Resources/cameras.json'))['cameras']))")
           echo "Expecting $EXPECTED cameras"
           grep "CameraStore loaded $EXPECTED cameras" app.out
+          # Screenshots for review: let map tiles load, then light and dark.
+          xcrun simctl ui "$UDID" appearance light
+          sleep 25
+          xcrun simctl io "$UDID" screenshot screenshot-light.png
+          xcrun simctl ui "$UDID" appearance dark
+          sleep 10
+          xcrun simctl io "$UDID" screenshot screenshot-dark.png
 
       - name: Upload build log
         if: always()
@@ -86,4 +93,5 @@ jobs:
             build.log
             app.out
             app.err
+            screenshot-*.png
           if-no-files-found: ignore
