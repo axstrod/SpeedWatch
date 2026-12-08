@@ -48,12 +48,23 @@ extension Camera {
     /// San Jose tickets at 11 mph or more over the posted limit.
     var enforcedMph: Int? { speedLimitMph.map { $0 + 11 } }
 
+    /// Fine in dollars at the camera-level limit. See `Camera.fine(for:limit:)`.
+    func fine(for mph: Double) -> Int? { Self.fine(for: mph, limit: speedLimitMph) }
+
+    /// The limit that applies to one direction: the zone's own limit,
+    /// falling back to the camera's.
+    func limit(in zone: Zone) -> Int? { zone.speedLimitMph ?? speedLimitMph }
+
+    func enforcedMph(in zone: Zone) -> Int? { limit(in: zone).map { $0 + 11 } }
+
+    func fine(for mph: Double, in zone: Zone) -> Int? { Self.fine(for: mph, limit: limit(in: zone)) }
+
     /// Fine in dollars for a measured speed, or nil when no ticket applies
     /// (or the limit is unknown and the speed is under 100 mph).
     /// Tiers: +11–15 → $50, +16–25 → $100, +26 or more → $200, 100+ mph → $500.
-    func fine(for mph: Double) -> Int? {
+    static func fine(for mph: Double, limit: Int?) -> Int? {
         if mph >= 100 { return 500 }
-        guard let limit = speedLimitMph else { return nil }
+        guard let limit else { return nil }
         let over = mph - Double(limit)
         if over >= 26 { return 200 }
         if over >= 16 { return 100 }
