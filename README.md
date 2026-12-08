@@ -6,7 +6,7 @@ iOS 17+ SwiftUI app that shows San Jose's speed-safety cameras as directional en
 
 Part 1 (data pipeline, project scaffold, model layer). The app runs to an empty screen and prints the camera count.
 
-`SpeedWatch/Resources/cameras.json` holds the 33 cameras from the City of San Jose DOT, each with one 240 m enforcement zone per direction of travel snapped to OpenStreetMap roads. Speed limits are not joined yet (step 1.4), so `speedLimitMph` is null for now.
+`SpeedWatch/Resources/cameras.json` holds the 33 cameras from the City of San Jose DOT, each with one 240 m enforcement zone per direction of travel snapped to OpenStreetMap roads. Speed limits come from OpenStreetMap `maxspeed` (step 1.4); 20 of 33 cameras have one, the rest are null.
 
 ## Layout
 

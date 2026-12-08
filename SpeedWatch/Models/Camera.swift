@@ -18,6 +18,7 @@ struct Camera: Codable, Identifiable, Hashable {
 struct Zone: Codable, Hashable {
     let heading: Double       // city's labelled direction (EB = 90, ...)
     let bearing: Double       // the road's measured direction at the camera; use this for direction checks
+    let speedLimitMph: Int?   // posted limit on this carriageway, if known
     let line: [[Double]]      // [[lat, lng], ...], ordered in the direction of travel
 }
 

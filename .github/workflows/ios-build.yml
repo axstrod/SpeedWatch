@@ -44,6 +44,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
 
       - name: Launch in Simulator and check camera count
+        timeout-minutes: 15
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
           /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$APP/Info.plist"
@@ -59,12 +60,19 @@ jobs:
                       print(dev["udid"]); sys.exit()
           ')
           echo "Simulator: $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID"
+          echo "::group::boot"; date
+          xcrun simctl bootstatus "$UDID" -b
+          date; echo "::endgroup::"
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch
-          sleep 10
-          cat app.out app.err || true
+          echo "installed"; date
+          # launch can stay attached to the app's stdout, so run it in the background
+          xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch &
+          for i in $(seq 1 30); do
+            grep -q "CameraStore loaded" app.out 2>/dev/null && break
+            sleep 2
+          done
+          echo "--- app stdout"; cat app.out || true
+          echo "--- app stderr"; cat app.err || true
           EXPECTED=$(python3 -c "import json; print(len(json.load(open('SpeedWatch/Resources/cameras.json'))['cameras']))")
           echo "Expecting $EXPECTED cameras"
           grep "CameraStore loaded $EXPECTED cameras" app.out

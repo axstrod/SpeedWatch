@@ -17,6 +17,7 @@
     {
      "heading": 90,
      "bearing": 59.0,
+     "speedLimitMph": null,
      "line": [
       [
        37.3532855,
@@ -63,6 +64,7 @@
     {
      "heading": 270,
      "bearing": 239.8,
+     "speedLimitMph": null,
      "line": [
       [
        37.3545231,
@@ -125,6 +127,7 @@
     {
      "heading": 90,
      "bearing": 59.0,
+     "speedLimitMph": null,
      "line": [
       [
        37.3431126,
@@ -171,6 +174,7 @@
     {
      "heading": 270,
      "bearing": 239.0,
+     "speedLimitMph": null,
      "line": [
       [
        37.3442204,
@@ -233,6 +237,7 @@
     {
      "heading": 90,
      "bearing": 89.3,
+     "speedLimitMph": null,
      "line": [
       [
        37.2514188,
@@ -275,6 +280,7 @@
     {
      "heading": 270,
      "bearing": 273.8,
+     "speedLimitMph": null,
      "line": [
       [
        37.2513871,
@@ -337,6 +343,7 @@
     {
      "heading": 90,
      "bearing": 89.2,
+     "speedLimitMph": null,
      "line": [
       [
        37.2505306,
@@ -399,6 +406,7 @@
     {
      "heading": 270,
      "bearing": 269.7,
+     "speedLimitMph": null,
      "line": [
       [
        37.2506931,
@@ -478,13 +486,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.25738991079968,
    "lng": -121.89437105411162,
    "zones": [
     {
      "heading": 90,
      "bearing": 56.8,
+     "speedLimitMph": 35,
      "line": [
       [
        37.256769,
@@ -523,6 +532,7 @@
     {
      "heading": 270,
      "bearing": 237.6,
+     "speedLimitMph": 35,
      "line": [
       [
        37.2579366,
@@ -570,13 +580,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.257756615751084,
    "lng": -121.91634127045906,
    "zones": [
     {
      "heading": 0,
      "bearing": 330.5,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2568421,
@@ -607,6 +618,7 @@
     {
      "heading": 180,
      "bearing": 150.4,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2586705,
@@ -661,6 +673,7 @@
     {
      "heading": 0,
      "bearing": 309.0,
+     "speedLimitMph": null,
      "line": [
       [
        37.4008325,
@@ -727,6 +740,7 @@
     {
      "heading": 180,
      "bearing": 129.7,
+     "speedLimitMph": null,
      "line": [
       [
        37.402041,
@@ -778,13 +792,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.365570142906385,
    "lng": -121.83848946532856,
    "zones": [
     {
      "heading": 0,
      "bearing": 322.2,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3647694,
@@ -819,6 +834,7 @@
     {
      "heading": 180,
      "bearing": 142.2,
+     "speedLimitMph": null,
      "line": [
       [
        37.366347,
@@ -858,13 +874,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 45,
    "lat": 37.399886180936214,
    "lng": -121.93796598639068,
    "zones": [
     {
      "heading": 0,
      "bearing": 330.0,
+     "speedLimitMph": 45,
      "line": [
       [
        37.3990017,
@@ -895,6 +912,7 @@
     {
      "heading": 180,
      "bearing": 149.9,
+     "speedLimitMph": 45,
      "line": [
       [
        37.4007708,
@@ -941,6 +959,7 @@
     {
      "heading": 90,
      "bearing": 66.1,
+     "speedLimitMph": null,
      "line": [
       [
        37.2901594,
@@ -963,6 +982,7 @@
     {
      "heading": 270,
      "bearing": 246.1,
+     "speedLimitMph": null,
      "line": [
       [
        37.2910317,
@@ -1001,6 +1021,7 @@
     {
      "heading": 90,
      "bearing": 50.7,
+     "speedLimitMph": null,
      "line": [
       [
        37.2986374,
@@ -1035,6 +1056,7 @@
     {
      "heading": 270,
      "bearing": 229.7,
+     "speedLimitMph": null,
      "line": [
       [
        37.3001414,
@@ -1094,13 +1116,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.31015497644109,
    "lng": -121.84427950620886,
    "zones": [
     {
      "heading": 90,
      "bearing": 49.9,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3094327,
@@ -1135,6 +1158,7 @@
     {
      "heading": 270,
      "bearing": 229.5,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3109028,
@@ -1189,6 +1213,7 @@
     {
      "heading": 90,
      "bearing": 49.1,
+     "speedLimitMph": null,
      "line": [
       [
        37.3265141,
@@ -1239,6 +1264,7 @@
     {
      "heading": 270,
      "bearing": 230.1,
+     "speedLimitMph": null,
      "line": [
       [
        37.3280247,
@@ -1290,13 +1316,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.336343086472354,
    "lng": -121.79658682129318,
    "zones": [
     {
      "heading": 90,
      "bearing": 76.0,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3360379,
@@ -1327,6 +1354,7 @@
     {
      "heading": 270,
      "bearing": 256.1,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3366648,
@@ -1366,13 +1394,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.26918097766954,
    "lng": -121.9001483444062,
    "zones": [
     {
      "heading": 90,
      "bearing": 71.4,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2687887,
@@ -1407,6 +1436,7 @@
     {
      "heading": 270,
      "bearing": 250.7,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2695804,
@@ -1457,6 +1487,7 @@
     {
      "heading": 0,
      "bearing": 323.2,
+     "speedLimitMph": null,
      "line": [
       [
        37.353107,
@@ -1499,6 +1530,7 @@
     {
      "heading": 180,
      "bearing": 143.2,
+     "speedLimitMph": null,
      "line": [
       [
        37.3548427,
@@ -1550,13 +1582,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.37216254599704,
    "lng": -121.83994668068205,
    "zones": [
     {
      "heading": 90,
      "bearing": 49.4,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3714129,
@@ -1599,6 +1632,7 @@
     {
      "heading": 270,
      "bearing": 229.6,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3728974,
@@ -1662,13 +1696,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.357064631442064,
    "lng": -121.86224155842184,
    "zones": [
     {
      "heading": 90,
      "bearing": 49.6,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3563838,
@@ -1739,6 +1774,7 @@
     {
      "heading": 270,
      "bearing": 229.6,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3577963,
@@ -1810,13 +1846,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.309709055614036,
    "lng": -121.83126260971868,
    "zones": [
     {
      "heading": 0,
      "bearing": 322.2,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3088909,
@@ -1847,6 +1884,7 @@
     {
      "heading": 180,
      "bearing": 142.5,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3105421,
@@ -1898,13 +1936,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.22281566172387,
    "lng": -121.85535693268578,
    "zones": [
     {
      "heading": 90,
      "bearing": 109.0,
+     "speedLimitMph": 35,
      "line": [
       [
        37.2231416,
@@ -1951,6 +1990,7 @@
     {
      "heading": 270,
      "bearing": 289.0,
+     "speedLimitMph": 35,
      "line": [
       [
        37.2224598,
@@ -2006,13 +2046,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 35,
    "lat": 37.30654622996373,
    "lng": -121.8641072485246,
    "zones": [
     {
      "heading": 0,
      "bearing": 321.6,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3057476,
@@ -2055,6 +2096,7 @@
     {
      "heading": 180,
      "bearing": 141.8,
+     "speedLimitMph": 35,
      "line": [
       [
        37.3073482,
@@ -2110,13 +2152,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 45,
    "lat": 37.28547090069097,
    "lng": -121.84296618976286,
    "zones": [
     {
      "heading": 0,
      "bearing": 318.4,
+     "speedLimitMph": 45,
      "line": [
       [
        37.2847097,
@@ -2159,6 +2202,7 @@
     {
      "heading": 180,
      "bearing": 138.3,
+     "speedLimitMph": 45,
      "line": [
       [
        37.2862288,
@@ -2190,13 +2234,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 55,
    "lat": 37.25079651100461,
    "lng": -121.794338954481,
    "zones": [
     {
      "heading": 0,
      "bearing": 307.1,
+     "speedLimitMph": 55,
      "line": [
       [
        37.2502112,
@@ -2223,6 +2268,7 @@
     {
      "heading": 180,
      "bearing": 127.0,
+     "speedLimitMph": 55,
      "line": [
       [
        37.2513655,
@@ -2261,6 +2307,7 @@
     {
      "heading": 90,
      "bearing": 74.4,
+     "speedLimitMph": null,
      "line": [
       [
        37.3247484,
@@ -2295,6 +2342,7 @@
     {
      "heading": 270,
      "bearing": 254.4,
+     "speedLimitMph": null,
      "line": [
       [
        37.3253276,
@@ -2338,13 +2386,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.23692314676632,
    "lng": -121.8137933580028,
    "zones": [
     {
      "heading": 90,
      "bearing": 89.5,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2368502,
@@ -2375,6 +2424,7 @@
     {
      "heading": 270,
      "bearing": 269.5,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2369967,
@@ -2418,13 +2468,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 45,
    "lat": 37.22236326399956,
    "lng": -121.76347014839429,
    "zones": [
     {
      "heading": 0,
      "bearing": 322.0,
+     "speedLimitMph": 45,
      "line": [
       [
        37.2214645,
@@ -2475,6 +2526,7 @@
     {
      "heading": 180,
      "bearing": 144.6,
+     "speedLimitMph": 45,
      "line": [
       [
        37.2230528,
@@ -2526,13 +2578,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.29670708626801,
    "lng": -121.9863085930677,
    "zones": [
     {
      "heading": 0,
      "bearing": 42.4,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2958907,
@@ -2575,6 +2628,7 @@
     {
      "heading": 180,
      "bearing": 222.5,
+     "speedLimitMph": 40,
      "line": [
       [
        37.2975503,
@@ -2626,13 +2680,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.309671424987975,
    "lng": -121.97742035315635,
    "zones": [
     {
      "heading": 0,
      "bearing": 5.3,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3085969,
@@ -2691,6 +2746,7 @@
     {
      "heading": 180,
      "bearing": 185.4,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3107538,
@@ -2761,6 +2817,7 @@
     {
      "heading": 90,
      "bearing": 49.4,
+     "speedLimitMph": null,
      "line": [
       [
        37.3431762,
@@ -2823,6 +2880,7 @@
     {
      "heading": 270,
      "bearing": 229.6,
+     "speedLimitMph": null,
      "line": [
       [
        37.3446731,
@@ -2886,13 +2944,14 @@
     90,
     270
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.326719190711,
    "lng": -121.86323644117827,
    "zones": [
     {
      "heading": 90,
      "bearing": 64.7,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3261877,
@@ -2915,6 +2974,7 @@
     {
      "heading": 270,
      "bearing": 239.7,
+     "speedLimitMph": 40,
      "line": [
       [
        37.327316,
@@ -2953,6 +3013,7 @@
     {
      "heading": 0,
      "bearing": 324.1,
+     "speedLimitMph": null,
      "line": [
       [
        37.3510959,
@@ -3011,6 +3072,7 @@
     {
      "heading": 180,
      "bearing": 144.1,
+     "speedLimitMph": null,
      "line": [
       [
        37.3528101,
@@ -3089,6 +3151,7 @@
     {
      "heading": 0,
      "bearing": 324.4,
+     "speedLimitMph": null,
      "line": [
       [
        37.3410653,
@@ -3143,6 +3206,7 @@
     {
      "heading": 180,
      "bearing": 144.5,
+     "speedLimitMph": null,
      "line": [
       [
        37.3427459,
@@ -3194,13 +3258,14 @@
     0,
     180
    ],
-   "speedLimitMph": null,
+   "speedLimitMph": 40,
    "lat": 37.31804866685533,
    "lng": -121.7940801332241,
    "zones": [
     {
      "heading": 0,
      "bearing": 333.7,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3170804,
@@ -3231,6 +3296,7 @@
     {
      "heading": 180,
      "bearing": 153.7,
+     "speedLimitMph": 40,
      "line": [
       [
        37.3190165,
