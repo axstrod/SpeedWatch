@@ -51,3 +51,36 @@ extension Camera {
         source = try c.decode(String.self, forKey: .source)
     }
 }
+
+#if DEBUG
+extension Camera {
+    /// Hand-written records for previews. Not real camera data.
+    static let samples: [Camera] = [
+        Camera(id: "sample-alum-rock", street: "Alum Rock Ave", segment: "Alum Rock Ave near Kentucky Pl",
+               district: 5, headings: [90, 270], speedLimitMph: 30, lat: 37.35392, lng: -121.85324,
+               zones: [
+                   Zone(heading: 90, bearing: 62, speedLimitMph: 30,
+                        line: [[37.35290, -121.85530], [37.35392, -121.85324], [37.35495, -121.85120]]),
+                   Zone(heading: 270, bearing: 242, speedLimitMph: 30,
+                        line: [[37.35495, -121.85120], [37.35392, -121.85324], [37.35290, -121.85530]]),
+               ],
+               source: "Preview sample"),
+        Camera(id: "sample-curtner", street: "Curtner Ave", segment: "Curtner Ave near Canoas Garden Ave",
+               district: 6, headings: [90, 270], speedLimitMph: 35, lat: 37.29410, lng: -121.88270,
+               zones: [
+                   Zone(heading: 90, bearing: 75, speedLimitMph: 35,
+                        line: [[37.29350, -121.88530], [37.29410, -121.88270], [37.29470, -121.88010]]),
+                   Zone(heading: 270, bearing: 255, speedLimitMph: 40,
+                        line: [[37.29470, -121.88010], [37.29410, -121.88270], [37.29350, -121.88530]]),
+               ],
+               source: "Preview sample"),
+        Camera(id: "sample-tully", street: "Tully Rd", segment: "Tully Rd near Lucretia Ave",
+               district: 7, headings: [0], speedLimitMph: nil, lat: 37.31480, lng: -121.84650,
+               zones: [
+                   Zone(heading: 0, bearing: 30, speedLimitMph: nil,
+                        line: [[37.31380, -121.84730], [37.31480, -121.84650], [37.31580, -121.84570]]),
+               ],
+               source: "Preview sample"),
+    ]
+}
+#endif

@@ -10,9 +10,7 @@ struct SpeedWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            // Part 1: intentionally empty. The map arrives in Part 2.
-            Color(.systemBackground)
-                .ignoresSafeArea()
+            MapScreen()
         }
     }
 }

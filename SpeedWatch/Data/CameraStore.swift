@@ -17,6 +17,13 @@ final class CameraStore {
         load(from: bundle)
     }
 
+    /// A store seeded with in-memory cameras, for previews and tests.
+    init(cameras: [Camera], dataVersion: String? = "preview") {
+        self.cameras = cameras
+        self.dataVersion = dataVersion
+        self.index = Dictionary(cameras.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     var byDistrict: [Int: [Camera]] {
         Dictionary(grouping: cameras, by: \.district)
     }
