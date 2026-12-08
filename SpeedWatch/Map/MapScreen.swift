@@ -49,14 +49,19 @@ struct MapScreen: View {
     }
 
     #if DEBUG
-    /// CI screenshot hooks: `-SWDistrict N` filters, `-SWSelect first|<id>` opens a sheet.
+    /// CI screenshot hooks: `-SWDistrict N` filters, `-SWSelect first|limited|<id>` opens a sheet.
+    /// (Camera ids are wrapped in braces, which launch arguments parse as a dictionary, hence "limited".)
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
         if defaults.object(forKey: "SWDistrict") != nil {
             district = defaults.integer(forKey: "SWDistrict")
         }
         if let sel = defaults.string(forKey: "SWSelect") {
-            selectedID = sel == "first" ? visible.first?.id : sel
+            switch sel {
+            case "first": selectedID = visible.first?.id
+            case "limited": selectedID = visible.first { $0.speedLimitMph != nil }?.id
+            default: selectedID = sel
+            }
         }
     }
     #endif
@@ -98,7 +103,7 @@ struct MapScreen: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("\(visible.count) speed cameras")
+            Text(visible.count == 1 ? "1 speed camera" : "\(visible.count) speed cameras")
                 .font(.subheadline.weight(.semibold))
             Spacer()
             Button(action: fitAll) {
