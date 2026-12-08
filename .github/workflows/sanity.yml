@@ -1,0 +1,15 @@
+name: Sanity (Linux)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate cameras.json and Info.plist
+        run: |
+          python3 -c "import json; d=json.load(open('SpeedWatch/Resources/cameras.json')); print(len(d['cameras']), 'records')"
+          python3 -c "import plistlib; p=plistlib.load(open('SpeedWatch/Info.plist','rb')); assert 'location' in p['UIBackgroundModes']; print('plist ok')"
