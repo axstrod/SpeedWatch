@@ -43,7 +43,23 @@ struct MapScreen: View {
         .safeAreaInset(edge: .bottom) { legend }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .onChange(of: district) { fitAll() }
+        #if DEBUG
+        .task { applyDebugLaunchArguments() }
+        #endif
     }
+
+    #if DEBUG
+    /// CI screenshot hooks: `-SWDistrict N` filters, `-SWSelect first|<id>` opens a sheet.
+    private func applyDebugLaunchArguments() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "SWDistrict") != nil {
+            district = defaults.integer(forKey: "SWDistrict")
+        }
+        if let sel = defaults.string(forKey: "SWSelect") {
+            selectedID = sel == "first" ? visible.first?.id : sel
+        }
+    }
+    #endif
 
     // MARK: - Map content
 

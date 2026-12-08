@@ -76,13 +76,30 @@ jobs:
           EXPECTED=$(python3 -c "import json; print(len(json.load(open('SpeedWatch/Resources/cameras.json'))['cameras']))")
           echo "Expecting $EXPECTED cameras"
           grep "CameraStore loaded $EXPECTED cameras" app.out
-          # Screenshots for review: let map tiles load, then light and dark.
+
+      - name: Screenshots
+        timeout-minutes: 10
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          ID=com.axstrod.SpeedWatch
+          shot() {   # name, then app launch args
+            name=$1; shift
+            xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+            xcrun simctl launch "$UDID" $ID "$@" >/dev/null &
+            sleep 20
+            xcrun simctl io "$UDID" screenshot "screenshot-$name.png"
+            sips -s format jpeg -s formatOptions 60 -Z 900 "screenshot-$name.png" --out "small-$name.jpg" >/dev/null
+            echo "::group::SCREENSHOT $name (base64 jpeg)"
+            base64 -i "small-$name.jpg"
+            echo "::endgroup::"
+          }
           xcrun simctl ui "$UDID" appearance light
-          sleep 25
-          xcrun simctl io "$UDID" screenshot screenshot-light.png
+          shot map-light
+          shot sheet-light -SWSelect first
+          shot empty-light -SWDistrict 11
           xcrun simctl ui "$UDID" appearance dark
-          sleep 10
-          xcrun simctl io "$UDID" screenshot screenshot-dark.png
+          shot map-dark
+          shot sheet-dark -SWSelect first
 
       - name: Upload build log
         if: always()
