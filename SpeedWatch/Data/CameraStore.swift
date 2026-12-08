@@ -23,7 +23,7 @@ final class CameraStore {
 
     func camera(id: String) -> Camera? { index[id] }
 
-    /// Closest camera whose enforcement line is within `meters` of `coordinate`.
+    /// Closest camera with any enforcement zone within `meters` of `coordinate`.
     func nearest(to coordinate: CLLocationCoordinate2D, within meters: CLLocationDistance) -> Camera? {
         cameras
             .map { ($0, $0.distance(from: coordinate)) }
@@ -45,8 +45,12 @@ final class CameraStore {
                     log.warning("Skipping record \(i): \(entry.error ?? "decode failed", privacy: .public)")
                     continue
                 }
-                guard cam.lineCoordinates.count >= 2 else {
-                    log.warning("Skipping \(cam.id, privacy: .public): line has fewer than two points")
+                let dropped = cam.zones.count - cam.validZones.count
+                if dropped > 0 {
+                    log.warning("\(cam.id, privacy: .public): ignoring \(dropped) zone(s) with fewer than two points")
+                }
+                guard !cam.validZones.isEmpty else {
+                    log.warning("Skipping \(cam.id, privacy: .public): no zone has two or more points")
                     continue
                 }
                 kept.append(cam)

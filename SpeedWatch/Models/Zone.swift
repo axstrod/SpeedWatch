@@ -1,22 +1,49 @@
 import CoreLocation
 import MapKit
 
+extension Zone {
+    /// The line as coordinates, skipping malformed points.
+    var coordinates: [CLLocationCoordinate2D] {
+        line.compactMap { $0.count >= 2 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
+    }
+
+    var isValid: Bool { coordinates.count >= 2 }
+
+    var polyline: MKPolyline {
+        let coords = coordinates
+        return MKPolyline(coordinates: coords, count: coords.count)
+    }
+
+    /// Shortest distance in metres from `point` to this zone's line,
+    /// using a local equirectangular projection centred on `point`
+    /// (accurate to well under a metre at zone scale).
+    func distance(from point: CLLocationCoordinate2D) -> CLLocationDistance {
+        let proj = LocalProjection(origin: point)
+        let pts = coordinates.map(proj.meters)
+        guard pts.count >= 2 else { return pts.first?.length ?? .infinity }
+        var best = Double.infinity
+        for i in 0..<(pts.count - 1) {
+            best = min(best, LocalProjection.distanceFromOrigin(toSegment: pts[i], pts[i + 1]))
+        }
+        return best
+    }
+}
+
 extension Camera {
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: lat, longitude: lng)
     }
 
-    /// The trimmed enforcement line as coordinates, skipping malformed points.
-    var lineCoordinates: [CLLocationCoordinate2D] {
-        line.compactMap { $0.count >= 2 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
-    }
+    var validZones: [Zone] { zones.filter(\.isValid) }
 
-    var polyline: MKPolyline {
-        let coords = lineCoordinates
-        return MKPolyline(coordinates: coords, count: coords.count)
-    }
+    /// All zone lines as one multi-polyline, for drawing and hit-testing.
+    var polyline: MKMultiPolyline { MKMultiPolyline(validZones.map(\.polyline)) }
 
-    var boundingRect: MKMapRect { polyline.boundingMapRect }
+    var boundingRect: MKMapRect {
+        validZones.isEmpty
+            ? MKMapRect(origin: MKMapPoint(coordinate), size: MKMapSize(width: 0, height: 0))
+            : polyline.boundingMapRect
+    }
 
     /// San Jose tickets at 11 mph or more over the posted limit.
     var enforcedMph: Int? { speedLimitMph.map { $0 + 11 } }
@@ -37,18 +64,9 @@ extension Camera {
     /// Reserved for future camera status data.
     var isActive: Bool { true }
 
-    /// Shortest distance in metres from `point` to this camera's line,
-    /// using a local equirectangular projection centred on `point`
-    /// (accurate to well under a metre at zone scale).
+    /// Shortest distance in metres from `point` to any of this camera's zones.
     func distance(from point: CLLocationCoordinate2D) -> CLLocationDistance {
-        let proj = LocalProjection(origin: point)
-        let pts = lineCoordinates.map(proj.meters)
-        guard pts.count >= 2 else { return proj.meters(coordinate).length }
-        var best = Double.infinity
-        for i in 0..<(pts.count - 1) {
-            best = min(best, LocalProjection.distanceFromOrigin(toSegment: pts[i], pts[i + 1]))
-        }
-        return best
+        validZones.map { $0.distance(from: point) }.min() ?? .infinity
     }
 }
 

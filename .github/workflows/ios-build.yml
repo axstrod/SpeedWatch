@@ -65,7 +65,9 @@ jobs:
           xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch
           sleep 10
           cat app.out app.err || true
-          grep -E "CameraStore loaded [0-9]+ cameras" app.out
+          EXPECTED=$(python3 -c "import json; print(len(json.load(open('SpeedWatch/Resources/cameras.json'))['cameras']))")
+          echo "Expecting $EXPECTED cameras"
+          grep "CameraStore loaded $EXPECTED cameras" app.out
 
       - name: Upload build log
         if: always()
