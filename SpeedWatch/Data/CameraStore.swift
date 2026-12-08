@@ -1,0 +1,84 @@
+import CoreLocation
+import Foundation
+import Observation
+import os
+
+@Observable
+final class CameraStore {
+    static let shared = CameraStore()
+
+    private(set) var cameras: [Camera] = []
+    private(set) var dataVersion: String?
+
+    @ObservationIgnored private var index: [String: Camera] = [:]
+    @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "CameraStore")
+
+    private init(bundle: Bundle = .main) {
+        load(from: bundle)
+    }
+
+    var byDistrict: [Int: [Camera]] {
+        Dictionary(grouping: cameras, by: \.district)
+    }
+
+    func camera(id: String) -> Camera? { index[id] }
+
+    /// Closest camera whose enforcement line is within `meters` of `coordinate`.
+    func nearest(to coordinate: CLLocationCoordinate2D, within meters: CLLocationDistance) -> Camera? {
+        cameras
+            .map { ($0, $0.distance(from: coordinate)) }
+            .filter { $0.1 <= meters }
+            .min { $0.1 < $1.1 }?
+            .0
+    }
+
+    private func load(from bundle: Bundle) {
+        guard let url = bundle.url(forResource: "cameras", withExtension: "json") else {
+            log.error("cameras.json missing from bundle")
+            return
+        }
+        do {
+            let file = try JSONDecoder().decode(CameraFile.self, from: Data(contentsOf: url))
+            var kept: [Camera] = []
+            for (i, entry) in file.cameras.enumerated() {
+                guard let cam = entry.camera else {
+                    log.warning("Skipping record \(i): \(entry.error ?? "decode failed", privacy: .public)")
+                    continue
+                }
+                guard cam.lineCoordinates.count >= 2 else {
+                    log.warning("Skipping \(cam.id, privacy: .public): line has fewer than two points")
+                    continue
+                }
+                kept.append(cam)
+            }
+            cameras = kept
+            dataVersion = file.version
+            index = Dictionary(kept.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            log.info("Loaded \(kept.count) of \(file.cameras.count) cameras (data \(file.version ?? "?", privacy: .public))")
+        } catch {
+            log.error("Failed to decode cameras.json: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+}
+
+/// Top-level shape written by tools/build_cameras.py.
+private struct CameraFile: Decodable {
+    let version: String?
+    let cameras: [LossyCamera]
+}
+
+/// Decodes one record without failing the whole file.
+private struct LossyCamera: Decodable {
+    let camera: Camera?
+    let error: String?
+
+    init(from decoder: Decoder) throws {
+        do {
+            camera = try Camera(from: decoder)
+            error = nil
+        } catch {
+            camera = nil
+            self.error = String(describing: error)
+        }
+    }
+}
