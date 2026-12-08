@@ -211,6 +211,7 @@ struct MapScreen: View {
     }
 }
 
+#if DEBUG
 #Preview("Map, sample data") {
     MapScreen(store: CameraStore(cameras: Camera.samples))
 }
@@ -218,3 +219,4 @@ struct MapScreen: View {
 #Preview("Map, empty") {
     MapScreen(store: CameraStore(cameras: []))
 }
+#endif

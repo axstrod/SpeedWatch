@@ -61,6 +61,7 @@ struct CameraDetailSheet: View {
     }
 }
 
+#if DEBUG
 #Preview("Known limit") {
     Color.clear.sheet(isPresented: .constant(true)) {
         CameraDetailSheet(camera: Camera.samples[1])
@@ -72,3 +73,4 @@ struct CameraDetailSheet: View {
         CameraDetailSheet(camera: Camera.samples[2])
     }
 }
+#endif

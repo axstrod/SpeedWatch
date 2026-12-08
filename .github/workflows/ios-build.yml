@@ -9,6 +9,9 @@ concurrency:
   group: ios-build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write   # publish the sideload IPA to the "latest" release
+
 jobs:
   build:
     # macOS arm64 (macos-15) runners were capacity-constrained and never picked
@@ -194,6 +197,31 @@ jobs:
               echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "$name.jpg"; echo "::endgroup::"
             done
           done
+
+      - name: Build unsigned IPA for sideloading
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee device.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+          rm -rf Payload && mkdir Payload
+          cp -R build-device/Build/Products/Release-iphoneos/SpeedWatch.app Payload/
+          zip -qry SpeedWatch.ipa Payload
+          ls -la SpeedWatch.ipa
+
+      - name: Publish IPA to the "latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest SpeedWatch.ipa --target "$GITHUB_SHA" \
+            --title "Latest build for sideloading" \
+            --notes "Unsigned build of ${GITHUB_SHA::7}, published only after every check in this run passed. Install with Sideloadly and a free Apple ID; it expires after 7 days, then reinstall." \
+            --latest
 
       - name: Upload build log
         if: always()
