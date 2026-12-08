@@ -31,7 +31,6 @@ struct MapScreen: View {
             MapCompass()
             MapScaleView()
         }
-        .annotationTitles(.hidden)
         .overlay {
             if visible.isEmpty {
                 ContentUnavailableView("No cameras in this district", systemImage: "camera.metering.unknown")
@@ -75,6 +74,7 @@ struct MapScreen: View {
                                     ?? "limit unknown")
                 .accessibilityAddTraits(.isButton)
         }
+        .annotationTitles(.hidden)   // a MapContent modifier in iOS 17, so it goes on the Annotation
         .tag(cam.id)
     }
 
