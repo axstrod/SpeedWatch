@@ -44,7 +44,9 @@ struct MapScreen: View {
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
                 header
-                TripBanner(trip: trip)
+                if trip.isActive || trip.location.auth == .denied {
+                    TripBanner(trip: trip)
+                }
             }
         }
         .safeAreaInset(edge: .bottom) { legend }
