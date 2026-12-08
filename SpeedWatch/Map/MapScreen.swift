@@ -59,7 +59,7 @@ struct MapScreen: View {
         if let sel = defaults.string(forKey: "SWSelect") {
             switch sel {
             case "first": selectedID = visible.first?.id
-            case "limited": selectedID = visible.first { $0.speedLimitMph != nil }?.id
+            case "limited": selectedID = visible.first(where: { $0.speedLimitMph != nil })?.id
             default: selectedID = sel
             }
         }
