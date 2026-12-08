@@ -13,7 +13,7 @@ final class AlertPlayer: NSObject, AVSpeechSynthesizerDelegate {
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .mixWithOthers])
     }
 
-    static func text(for event: AlertEngine.Event) -> String {
+    nonisolated static func text(for event: AlertEngine.Event) -> String {
         switch event {
         case .approach(let c, let z):
             return c.limit(in: z).map { "Speed camera ahead, \($0) mile per hour limit" }
