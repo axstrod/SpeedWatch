@@ -86,7 +86,7 @@ jobs:
             name=$1; shift
             xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
             xcrun simctl launch "$UDID" $ID "$@" >/dev/null &
-            sleep 20
+            sleep 25
             xcrun simctl io "$UDID" screenshot "screenshot-$name.png"
             sips -s format jpeg -s formatOptions 60 -Z 900 "screenshot-$name.png" --out "small-$name.jpg" >/dev/null
             echo "::group::SCREENSHOT $name (base64 jpeg)"
@@ -96,6 +96,8 @@ jobs:
           xcrun simctl ui "$UDID" appearance light
           shot map-light
           shot sheet-light -SWSelect first
+          shot sheet-limit-light -SWSelect "{3087C474-F573-494D-A327-70B4E3F5010A}"
+          shot zoom-district6-light -SWDistrict 6
           shot empty-light -SWDistrict 11
           xcrun simctl ui "$UDID" appearance dark
           shot map-dark
