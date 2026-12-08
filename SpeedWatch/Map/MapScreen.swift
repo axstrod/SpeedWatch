@@ -94,6 +94,7 @@ struct MapScreen: View {
                 .accessibilityValue(cam.speedLimitMph.map { "limit \($0) miles per hour" }
                                     ?? "limit unknown")
                 .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("cameraPin")
         }
         .annotationTitles(.hidden)   // a MapContent modifier in iOS 17, so it goes on the Annotation
         .tag(cam.id)
@@ -105,6 +106,7 @@ struct MapScreen: View {
         HStack(spacing: 10) {
             Text(visible.count == 1 ? "1 speed camera" : "\(visible.count) speed cameras")
                 .font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier("cameraCount")
             Spacer()
             Button(action: fitAll) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -112,6 +114,7 @@ struct MapScreen: View {
             }
             .disabled(visible.isEmpty)
             .accessibilityLabel("Show all visible cameras")
+            .accessibilityIdentifier("fitAll")
             Menu {
                 Button("All districts") { district = nil }
                 ForEach(1...10, id: \.self) { d in
@@ -123,6 +126,7 @@ struct MapScreen: View {
                     .font(.subheadline)
             }
             .accessibilityHint("Filters cameras by council district")
+            .accessibilityIdentifier("districtMenu")
         }
         .padding(12)
         .background(.regularMaterial, in: .rect(cornerRadius: 12))

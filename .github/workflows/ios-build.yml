@@ -14,7 +14,7 @@ jobs:
     # macOS arm64 (macos-15) runners were capacity-constrained and never picked
     # the job up; the Intel image has the same Xcode 16 toolchain.
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -103,6 +103,51 @@ jobs:
           shot map-dark
           shot sheet-dark -SWSelect first
 
+      - name: UI acceptance tests
+        id: uitests
+        timeout-minutes: 40
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          xcrun simctl ui "$UDID" appearance light
+          mkdir -p uishots
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test \
+            -project SpeedWatch.xcodeproj -scheme SpeedWatch \
+            -destination "id=$UDID" -derivedDataPath build \
+            -parallel-testing-enabled NO -resultBundlePath TestResults.xcresult \
+            | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)"
+
+      - name: UI test screenshots and audit
+        if: always()
+        run: |
+          cat uishots/audit.txt 2>/dev/null || echo "no audit file"
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done
+
+      - name: Increased-contrast screenshots
+        if: always()
+        timeout-minutes: 10
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          ID=com.axstrod.SpeedWatch
+          xcrun simctl ui "$UDID" increase_contrast enabled || echo "increase_contrast not supported"
+          for mode in light dark; do
+            xcrun simctl ui "$UDID" appearance $mode
+            for args in "map" "sheet -SWSelect limited"; do
+              set -- $args; name=contrast-$mode-$1; shift
+              xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+              xcrun simctl launch "$UDID" $ID "$@" >/dev/null &
+              sleep 30
+              xcrun simctl io "$UDID" screenshot "$name.png"
+              sips -s format jpeg -s formatOptions 60 -Z 900 "$name.png" --out "$name.jpg" >/dev/null
+              echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "$name.jpg"; echo "::endgroup::"
+            done
+          done
+
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -113,4 +158,6 @@ jobs:
             app.out
             app.err
             screenshot-*.png
+            test.log
+            uishots/
           if-no-files-found: ignore
