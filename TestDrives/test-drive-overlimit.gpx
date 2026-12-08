@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<gpx version="1.1" creator="SpeedWatch tools/drive_route.py">
+  <!-- Branham Ln (Branham Ln near Sutcliff Ave), bearing 57, legs mph: 30,40,50,55,55,55,50,40,30,25,25 -->
+  <wpt lat="37.247385" lon="-121.913581"><time>2026-01-01T09:00:00Z</time></wpt>
+  <wpt lat="37.248704" lon="-121.911048"><time>2026-01-01T09:00:20Z</time></wpt>
+  <wpt lat="37.250463" lon="-121.907671"><time>2026-01-01T09:00:40Z</time></wpt>
+  <wpt lat="37.252662" lon="-121.903449"><time>2026-01-01T09:01:00Z</time></wpt>
+  <wpt lat="37.255081" lon="-121.898805"><time>2026-01-01T09:01:20Z</time></wpt>
+  <wpt lat="37.257500" lon="-121.894162"><time>2026-01-01T09:01:40Z</time></wpt>
+  <wpt lat="37.259919" lon="-121.889517"><time>2026-01-01T09:02:00Z</time></wpt>
+  <wpt lat="37.262118" lon="-121.885295"><time>2026-01-01T09:02:20Z</time></wpt>
+  <wpt lat="37.263877" lon="-121.881918"><time>2026-01-01T09:02:40Z</time></wpt>
+  <wpt lat="37.265196" lon="-121.879384"><time>2026-01-01T09:03:00Z</time></wpt>
+  <wpt lat="37.266296" lon="-121.877273"><time>2026-01-01T09:03:20Z</time></wpt>
+  <wpt lat="37.267395" lon="-121.875162"><time>2026-01-01T09:03:40Z</time></wpt>
+</gpx>

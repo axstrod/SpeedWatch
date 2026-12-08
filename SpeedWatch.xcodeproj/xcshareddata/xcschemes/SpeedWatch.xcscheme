@@ -11,6 +11,10 @@
    <TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
          <TestableReference skipped = "NO" parallelizable = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "5A0000000000000000000220" BuildableName = "SpeedWatchTests.xctest" BlueprintName = "SpeedWatchTests" ReferencedContainer = "container:SpeedWatch.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference skipped = "NO" parallelizable = "NO">
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "5A0000000000000000000120" BuildableName = "SpeedWatchUITests.xctest" BlueprintName = "SpeedWatchUITests" ReferencedContainer = "container:SpeedWatch.xcodeproj">
             </BuildableReference>
          </TestableReference>

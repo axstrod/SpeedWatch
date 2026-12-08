@@ -3,6 +3,7 @@ import MapKit
 
 struct MapScreen: View {
     @State private var store: CameraStore
+    @State private var trip: TripSession
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
@@ -11,6 +12,7 @@ struct MapScreen: View {
 
     init(store: CameraStore = .shared) {
         _store = State(initialValue: store)
+        _trip = State(initialValue: TripSession(store: store))
     }
 
     private var visible: [Camera] {
@@ -39,25 +41,37 @@ struct MapScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .safeAreaInset(edge: .top) { header }
+        .safeAreaInset(edge: .top) {
+            VStack(spacing: 8) {
+                header
+                TripBanner(trip: trip)
+            }
+        }
         .safeAreaInset(edge: .bottom) { legend }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .onChange(of: district) { fitAll() }
         // The brief's starting region (0.22° around downtown) leaves the
         // southernmost Santa Teresa Blvd camera just off screen, so frame all on launch.
-        .onAppear { fitAll(animated: false) }
+        .onAppear {
+            fitAll(animated: false)
+            trip.onFirstAppear()
+        }
         #if DEBUG
         .task { applyDebugLaunchArguments() }
         #endif
     }
 
     #if DEBUG
-    /// CI screenshot hooks: `-SWDistrict N` filters, `-SWSelect first|limited|<id>` opens a sheet.
+    /// CI hooks: `-SWDistrict N` filters, `-SWSelect first|limited|<id>` opens a sheet,
+    /// `-SWAutoTrip YES` starts a trip (for the simulated drive).
     /// (Camera ids are wrapped in braces, which launch arguments parse as a dictionary, hence "limited".)
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
         if defaults.object(forKey: "SWDistrict") != nil {
             district = defaults.integer(forKey: "SWDistrict")
+        }
+        if defaults.bool(forKey: "SWAutoTrip") {
+            trip.start()
         }
         if let sel = defaults.string(forKey: "SWSelect") {
             switch sel {
@@ -111,6 +125,18 @@ struct MapScreen: View {
                 .font(.subheadline.weight(.semibold))
                 .accessibilityIdentifier("cameraCount")
             Spacer()
+            Button {
+                trip.isActive ? trip.stop() : trip.start()
+            } label: {
+                Label(trip.isActive ? "Stop" : "Start",
+                      systemImage: trip.isActive ? "stop.fill" : "car.fill")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(trip.isActive ? .red : .accentColor)
+            .disabled(trip.location.auth == .denied)
+            .accessibilityIdentifier("tripButton")
+            .accessibilityHint(trip.isActive ? "Stops speed camera alerts" : "Starts speed camera alerts")
             Button(action: fitAll) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.subheadline)

@@ -1,0 +1,90 @@
+import CoreLocation
+import Observation
+import UIKit
+import os
+
+@MainActor
+@Observable
+final class TripSession {
+    let location: LocationService
+    private let store: CameraStore
+    @ObservationIgnored private let player = AlertPlayer()
+    @ObservationIgnored private var state = AlertEngine.State()
+    @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Trip")
+    @ObservationIgnored private var hasAskedAlways = UserDefaults.standard.bool(forKey: "hasAskedAlways")
+
+    private(set) var isActive = false
+    private(set) var speedMph: Double?
+    private(set) var nearestLimit: Int?
+    private(set) var lastEvent: AlertEngine.Event?
+
+    var isOver: Bool {
+        guard let s = speedMph, let l = nearestLimit else { return false }
+        return s > Double(l + 11)
+    }
+
+    init(store: CameraStore = .shared, location: LocationService = LocationService()) {
+        self.store = store
+        self.location = location
+        location.onFix = { [weak self] l in
+            MainActor.assumeIsolated { self?.handle(l) }
+        }
+    }
+
+    /// Ask for When In Use on first launch (not Always: asking cold gets denied).
+    func onFirstAppear() {
+        if location.auth == .unknown { location.requestWhenInUse() }
+    }
+
+    func start() {
+        guard !isActive else { return }
+        if location.auth == .denied { return }
+        // Always is requested only after the user taps Start on a first trip.
+        if location.auth == .whenInUse, !hasAskedAlways {
+            location.requestAlways()
+            hasAskedAlways = true
+            UserDefaults.standard.set(true, forKey: "hasAskedAlways")
+        }
+        state = AlertEngine.State()
+        lastEvent = nil
+        UIApplication.shared.isIdleTimerDisabled = true
+        location.start()
+        isActive = location.isRunning
+        if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
+        log.info("trip start, auth=\(String(describing: self.location.auth), privacy: .public)")
+    }
+
+    func stop() {
+        location.stop()
+        UIApplication.shared.isIdleTimerDisabled = false
+        isActive = false
+        speedMph = nil
+        nearestLimit = nil
+        state = AlertEngine.State()
+        log.info("trip stop")
+    }
+
+    func enableBackgroundAlerts() {
+        if location.auth == .whenInUse { location.requestAlways() }
+    }
+
+    private func handle(_ l: CLLocation) {
+        guard isActive else { return }
+        let fix = AlertEngine.Fix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
+                                  course: l.course, speed: l.speed)
+        // Bounding-box prefilter (~1 km) before any distance math.
+        let nearby = store.cameras.filter {
+            abs($0.lat - fix.lat) < 0.01 && abs($0.lng - fix.lng) < 0.01
+        }
+        speedMph = l.speed >= 0 ? fix.speedMph : nil
+        let near = AlertEngine.nearestZone(fix: fix, near: nearby)
+        nearestLimit = near.flatMap { $0.0.limit(in: $0.1) }
+        if let event = AlertEngine.evaluate(fix: fix, near: nearby, state: &state) {
+            lastEvent = event
+            let text = AlertPlayer.text(for: event)
+            print("SpeedWatch ALERT \(event.camera.street): \(text)")
+            fflush(stdout)
+            player.play(event)
+        }
+    }
+}

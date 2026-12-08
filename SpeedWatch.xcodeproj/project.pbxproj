@@ -14,11 +14,19 @@
 			remoteGlobalIDString = 5A0000000000000000000020;
 			remoteInfo = SpeedWatch;
 		};
+		5A0000000000000000000240 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5A0000000000000000000050 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A0000000000000000000020;
+			remoteInfo = SpeedWatch;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		5A0000000000000000000001 /* SpeedWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpeedWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000101 /* SpeedWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeedWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A0000000000000000000201 /* SpeedWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeedWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -45,6 +53,11 @@
 			path = SpeedWatchUITests;
 			sourceTree = "<group>";
 		};
+		5A0000000000000000000211 /* SpeedWatchTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SpeedWatchTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +75,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A0000000000000000000230 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -69,6 +89,7 @@
 			isa = PBXGroup;
 			children = (
 				5A0000000000000000000011 /* SpeedWatch */,
+				5A0000000000000000000211 /* SpeedWatchTests */,
 				5A0000000000000000000111 /* SpeedWatchUITests */,
 				5A0000000000000000000041 /* Products */,
 			);
@@ -79,6 +100,7 @@
 			children = (
 				5A0000000000000000000001 /* SpeedWatch.app */,
 				5A0000000000000000000101 /* SpeedWatchUITests.xctest */,
+				5A0000000000000000000201 /* SpeedWatchTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -131,6 +153,29 @@
 			productReference = 5A0000000000000000000101 /* SpeedWatchUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		5A0000000000000000000220 /* SpeedWatchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A0000000000000000000260 /* Build configuration list for PBXNativeTarget "SpeedWatchTests" */;
+			buildPhases = (
+				5A0000000000000000000231 /* Sources */,
+				5A0000000000000000000230 /* Frameworks */,
+				5A0000000000000000000232 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A0000000000000000000241 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5A0000000000000000000211 /* SpeedWatchTests */,
+			);
+			name = SpeedWatchTests;
+			packageProductDependencies = (
+			);
+			productName = SpeedWatchTests;
+			productReference = 5A0000000000000000000201 /* SpeedWatchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -143,6 +188,10 @@
 				TargetAttributes = {
 					5A0000000000000000000020 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					5A0000000000000000000220 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 5A0000000000000000000020;
 					};
 					5A0000000000000000000120 = {
 						CreatedOnToolsVersion = 16.0;
@@ -165,6 +214,7 @@
 			projectRoot = "";
 			targets = (
 				5A0000000000000000000020 /* SpeedWatch */,
+				5A0000000000000000000220 /* SpeedWatchTests */,
 				5A0000000000000000000120 /* SpeedWatchUITests */,
 			);
 		};
@@ -179,6 +229,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5A0000000000000000000132 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000232 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -202,6 +259,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A0000000000000000000231 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -209,6 +273,11 @@
 			isa = PBXTargetDependency;
 			target = 5A0000000000000000000020 /* SpeedWatch */;
 			targetProxy = 5A0000000000000000000140 /* PBXContainerItemProxy */;
+		};
+		5A0000000000000000000241 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A0000000000000000000020 /* SpeedWatch */;
+			targetProxy = 5A0000000000000000000240 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -350,6 +419,42 @@
 			};
 			name = Release;
 		};
+		5A0000000000000000000261 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axstrod.SpeedWatchTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpeedWatch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpeedWatch";
+			};
+			name = Debug;
+		};
+		5A0000000000000000000262 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axstrod.SpeedWatchTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpeedWatch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpeedWatch";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -376,6 +481,15 @@
 			buildConfigurations = (
 				5A0000000000000000000161 /* Debug */,
 				5A0000000000000000000162 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A0000000000000000000260 /* Build configuration list for PBXNativeTarget "SpeedWatchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A0000000000000000000261 /* Debug */,
+				5A0000000000000000000262 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

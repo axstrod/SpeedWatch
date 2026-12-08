@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<gpx version="1.1" creator="SpeedWatch tools/drive_route.py">
+  <!-- Alum Rock Ave (Alum Rock Ave near Kentucky Pl), bearing 59, legs mph: 30,30,30,30,30,30,30,30,30,30,30 -->
+  <wpt lat="37.347091" lon="-121.867531"><time>2026-01-01T09:00:00Z</time></wpt>
+  <wpt lat="37.348332" lon="-121.864933"><time>2026-01-01T09:00:20Z</time></wpt>
+  <wpt lat="37.349573" lon="-121.862335"><time>2026-01-01T09:00:40Z</time></wpt>
+  <wpt lat="37.350814" lon="-121.859737"><time>2026-01-01T09:01:00Z</time></wpt>
+  <wpt lat="37.352055" lon="-121.857139"><time>2026-01-01T09:01:20Z</time></wpt>
+  <wpt lat="37.353296" lon="-121.854541"><time>2026-01-01T09:01:40Z</time></wpt>
+  <wpt lat="37.354537" lon="-121.851943"><time>2026-01-01T09:02:00Z</time></wpt>
+  <wpt lat="37.355778" lon="-121.849344"><time>2026-01-01T09:02:20Z</time></wpt>
+  <wpt lat="37.357019" lon="-121.846746"><time>2026-01-01T09:02:40Z</time></wpt>
+  <wpt lat="37.358260" lon="-121.844148"><time>2026-01-01T09:03:00Z</time></wpt>
+  <wpt lat="37.359501" lon="-121.841549"><time>2026-01-01T09:03:20Z</time></wpt>
+  <wpt lat="37.360742" lon="-121.838951"><time>2026-01-01T09:03:40Z</time></wpt>
+</gpx>

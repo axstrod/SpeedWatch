@@ -64,6 +64,8 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           date; echo "::endgroup::"
           xcrun simctl install "$UDID" "$APP"
+          # Pre-grant location so the permission prompt doesn't cover tests and screenshots.
+          xcrun simctl privacy "$UDID" grant location-always com.axstrod.SpeedWatch || xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch
           echo "installed"; date
           # launch can stay attached to the app's stdout, so run it in the background
           xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch &
@@ -103,8 +105,53 @@ jobs:
           shot map-dark
           shot sheet-dark -SWSelect first
 
+      - name: Unit tests (AlertEngine)
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch \
+            -destination "id=$UDID" -derivedDataPath build -only-testing:SpeedWatchTests \
+            | tee unit.log | grep -E "Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)"
+
+      - name: Simulated drive (alerts, heading gating, over-limit, stationary)
+        if: always()
+        timeout-minutes: 20
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          ID=com.axstrod.SpeedWatch
+          xcrun simctl privacy "$UDID" grant location-always $ID || true
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          W() { python3 tools/drive_route.py waypoints "$@"; }
+          first() { W "$@" | cut -d' ' -f1; }
+          xcrun simctl location "$UDID" set "$(first "Alum Rock")"
+          : > drive.out; : > drive.result
+          xcrun simctl launch --stdout="$PWD/drive.out" "$UDID" $ID -SWAutoTrip YES >/dev/null &
+          sleep 30
+          phase() {   # name, expected alerts, sleep seconds, then simctl location args
+            name=$1; want=$2; secs=$3; shift 3
+            before=$(grep -c "ALERT" drive.out || true)
+            xcrun simctl location "$UDID" "$@"
+            sleep "$secs"
+            after=$(grep -c "ALERT" drive.out || true)
+            got=$((after - before))
+            echo "DRIVE $name: expected $want alert(s), got $got"
+            grep "ALERT" drive.out | tail -n "$got" | sed 's/^/    /' || true
+            [ "$got" = "$want" ] || echo "DRIVE MISMATCH $name" | tee -a drive.result
+          }
+          phase "Alum Rock eastbound 30 mph" 1 110 start --speed=13.4 --interval=1 $(W "Alum Rock")
+          phase "Alum Rock westbound 30 mph (return pass)" 1 110 start --speed=13.4 --interval=1 $(W "Alum Rock" --offset 180)
+          phase "Cross street through Alum Rock camera (90 deg off)" 0 110 start --speed=13.4 --interval=1 $(W "Alum Rock" --offset 90)
+          phase "Branham eastbound 55 mph (over limit)" 1 70 start --speed=24.6 --interval=1 $(W "Branham")
+          phase "Parked 150 m before Branham camera for 90 s" 1 90 set "$(W "Branham" --offset 180 --half 150 --n 2 | cut -d' ' -f2)"
+          xcrun simctl location "$UDID" clear || true
+          echo "--- full app output"; cat drive.out
+          grep -q "Slow down" drive.out && echo "DRIVE over-limit speech present" || echo "DRIVE MISMATCH no over-limit speech" | tee -a drive.result
+          if [ -s drive.result ]; then exit 1; fi
+
       - name: UI acceptance tests
         id: uitests
+        if: always()
         timeout-minutes: 40
         run: |
           set -o pipefail
@@ -114,7 +161,7 @@ jobs:
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test \
             -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build \
-            -parallel-testing-enabled NO -resultBundlePath TestResults.xcresult \
+            -parallel-testing-enabled NO -only-testing:SpeedWatchUITests \
             | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)"
 
       - name: UI test screenshots and audit
