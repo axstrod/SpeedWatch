@@ -67,7 +67,7 @@ jobs:
           echo "installed"; date
           # launch can stay attached to the app's stdout, so run it in the background
           xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch &
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             grep -q "CameraStore loaded" app.out 2>/dev/null && break
             sleep 2
           done
