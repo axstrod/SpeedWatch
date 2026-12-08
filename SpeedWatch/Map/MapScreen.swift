@@ -43,6 +43,9 @@ struct MapScreen: View {
         .safeAreaInset(edge: .bottom) { legend }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .onChange(of: district) { fitAll() }
+        // The brief's starting region (0.22° around downtown) leaves the
+        // southernmost Santa Teresa Blvd camera just off screen, so frame all on launch.
+        .onAppear { fitAll(animated: false) }
         #if DEBUG
         .task { applyDebugLaunchArguments() }
         #endif
@@ -160,13 +163,14 @@ struct MapScreen: View {
     }
 
     /// Frames every visible zone with a 15% margin.
-    private func fitAll() {
+    private func fitAll() { fitAll(animated: true) }
+
+    private func fitAll(animated: Bool) {
         guard let first = visible.first else { return }
         var rect = first.boundingRect
         for cam in visible.dropFirst() { rect = rect.union(cam.boundingRect) }
-        withAnimation {
-            position = .rect(rect.insetBy(dx: -rect.width * 0.15, dy: -rect.height * 0.15))
-        }
+        let target = MapCameraPosition.rect(rect.insetBy(dx: -rect.width * 0.15, dy: -rect.height * 0.15))
+        if animated { withAnimation { position = target } } else { position = target }
     }
 }
 

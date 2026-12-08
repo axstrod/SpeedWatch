@@ -36,11 +36,17 @@ final class MapAcceptanceUITests: XCTestCase {
         XCTAssertEqual(pins.count, n, "pin count", file: file, line: line)
     }
 
+    /// Coordinate tap: controls in a safeAreaInset over a Map can't be
+    /// "scrolled to visible", which plain .tap() insists on.
+    private func press(_ e: XCUIElement) {
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     private func chooseDistrict(_ title: String) {
-        app.buttons["districtMenu"].tap()
+        press(app.buttons["districtMenu"])
         let item = app.buttons[title]
         XCTAssertTrue(item.waitForExistence(timeout: 10), "menu item \(title) missing")
-        item.tap()
+        press(item)
     }
 
     private func snapshot(_ name: String) {
@@ -81,7 +87,7 @@ final class MapAcceptanceUITests: XCTestCase {
         // pan away, then fitAll should bring all six back into view
         app.maps.firstMatch.swipeLeft(); app.maps.firstMatch.swipeLeft()
         settle(2)
-        app.buttons["fitAll"].tap()
+        press(app.buttons["fitAll"])
         settle(5)
         waitForPinCount(6)
         let frame = app.windows.firstMatch.frame
@@ -104,14 +110,14 @@ final class MapAcceptanceUITests: XCTestCase {
         let pin = pins.firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 10))
         let street = pin.label
-        pin.tap()
+        press(pin)
         XCTAssertTrue(app.staticTexts["Posted limit"].waitForExistence(timeout: 10), "sheet for \(street) did not open")
         XCTAssertTrue(app.staticTexts["Ticketed at"].exists)
         XCTAssertTrue(app.staticTexts["11–15 mph over"].exists)
         XCTAssertTrue(app.staticTexts["$500"].exists)
         settle(2)
         snapshot("sheet-with-limit")
-        app.buttons["Done"].tap()
+        press(app.buttons["Done"])
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.staticTexts["Posted limit"])
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "sheet did not close")
     }
@@ -122,7 +128,7 @@ final class MapAcceptanceUITests: XCTestCase {
         chooseDistrict("District 6")          // Curtner Ave, no posted limit
         waitForCount("1 speed camera")
         settle(5)
-        pins.firstMatch.tap()
+        press(pins.firstMatch)
         XCTAssertTrue(app.staticTexts["Posted limit not available for this segment."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Posted limit"].exists)
         settle(2)
@@ -162,7 +168,7 @@ final class MapAcceptanceUITests: XCTestCase {
             return true
         }
         chooseDistrict("District 9"); settle(4)
-        pins.firstMatch.tap()
+        press(pins.firstMatch)
         _ = app.staticTexts["Posted limit"].waitForExistence(timeout: 10)
         try app.performAccessibilityAudit { issue in
             let who = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id=\($0.identifier)" } ?? "-"
