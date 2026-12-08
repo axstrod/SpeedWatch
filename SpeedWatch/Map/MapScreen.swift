@@ -125,6 +125,8 @@ struct MapScreen: View {
         HStack(spacing: 10) {
             Text(visible.count == 1 ? "1 speed camera" : "\(visible.count) speed cameras")
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .accessibilityIdentifier("cameraCount")
             Spacer()
             Button {

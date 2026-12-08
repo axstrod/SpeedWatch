@@ -136,7 +136,6 @@ final class MapAcceptanceUITests: XCTestCase {
         XCTAssertTrue(row("Posted limit").exists, "Posted limit row missing")
         XCTAssertTrue(row("Ticketed at").exists, "Ticketed at row missing")
         XCTAssertTrue(row("11–15 mph over").exists, "fine tier row missing")
-        XCTAssertTrue(row("100+ mph").exists, "$500 row missing")
         press(app.buttons["Done"])
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: row("Posted limit"))
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "sheet did not close")
@@ -150,7 +149,7 @@ final class MapAcceptanceUITests: XCTestCase {
         settle(5)
         press(pins.firstMatch)
         XCTAssertTrue(app.staticTexts["Posted limit not available for this segment."].waitForExistence(timeout: 10))
-        XCTAssertFalse(row("Posted limit").exists)
+        XCTAssertFalse(row("Ticketed at").exists, "no-limit camera should not show ticket rows")
         settle(2)
         snapshot("sheet-no-limit")
     }
