@@ -18,16 +18,50 @@ struct TripRecord: Codable, Identifiable, Equatable {
     /// Simplified path, [[lat, lng]], about one point every 30 m.
     var path: [[Double]] = []
     var vehicleID: UUID?
+    /// Vehicle type at the time of the trip (nil: car).
+    var kindRaw: VehicleKind?
+    var kind: VehicleKind { kindRaw ?? .car }
+    var isDeductible: Bool { isBusiness && kind.standardMileageRate }
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
     var startLabel: String { startAddress ?? String(format: "%.4f, %.4f", startLat, startLng) }
     var endLabel: String { endAddress ?? String(format: "%.4f, %.4f", endLat, endLng) }
 }
 
-/// A car in the garage.
+/// What kind of vehicle a trip was in. Changes alerts, GPS filtering and tax handling.
+enum VehicleKind: String, Codable, CaseIterable, Identifiable {
+    case car, motorcycle, bicycle, aircraft
+    var id: Self { self }
+    var title: String {
+        switch self { case .car: "Car"; case .motorcycle: "Motorcycle"; case .bicycle: "Bicycle"; case .aircraft: "Aircraft" }
+    }
+    var icon: String {
+        switch self { case .car: "car.side.fill"; case .motorcycle: "motorcycle"; case .bicycle: "bicycle"; case .aircraft: "airplane" }
+    }
+    /// "drive", "ride" or "flight".
+    var tripNoun: String {
+        switch self { case .car: "drive"; case .motorcycle, .bicycle: "ride"; case .aircraft: "flight" }
+    }
+    /// Road speed-camera, red-light and school-zone alerts apply.
+    var roadAlerts: Bool { self == .car || self == .motorcycle }
+    /// Faster than this between fixes is treated as a GPS jump.
+    var maxPlausibleMps: Double {
+        switch self { case .car, .motorcycle: 70; case .bicycle: 30; case .aircraft: 340 }
+    }
+    /// The IRS standard mileage rate covers four-wheeled vehicles only (Rev. Proc. 2019-46).
+    var standardMileageRate: Bool { self == .car }
+}
+
+/// A vehicle in the garage.
 struct Vehicle: Codable, Identifiable, Equatable, Hashable {
     var id = UUID()
     var name: String
+    /// nil in data saved before vehicle types existed: a car.
+    var kindRaw: VehicleKind?
+    var kind: VehicleKind {
+        get { kindRaw ?? .car }
+        set { kindRaw = newValue }
+    }
     var make = ""
     var model = ""
     var year: Int?
@@ -59,7 +93,8 @@ struct TripRecorder {
     struct Fix { var lat, lng: Double; var speed: Double; var time: Date }
 
     static let minMiles = 0.1          // shorter "trips" are discarded
-    static let maxPlausibleMps = 70.0  // ~157 mph: anything faster is a GPS jump
+    /// Faster than this between fixes is a GPS jump (70 m/s ≈ 157 mph for road vehicles).
+    var maxPlausibleMps = 70.0
     static let pathSpacingM = 30.0
 
     private(set) var startTime: Date?
@@ -70,6 +105,14 @@ struct TripRecorder {
     private(set) var path: [[Double]] = []
     var cameraPasses = 0
     var overLimitAlerts = 0
+    var kind: VehicleKind = .car
+    var vehicleID: UUID?
+
+    init(kind: VehicleKind = .car, vehicleID: UUID? = nil) {
+        self.kind = kind
+        self.vehicleID = vehicleID
+        self.maxPlausibleMps = kind.maxPlausibleMps
+    }
 
     var miles: Double { metres / 1609.344 }
 
@@ -78,10 +121,10 @@ struct TripRecorder {
         if let p = last {
             let d = Self.metres(p.lat, p.lng, f.lat, f.lng)
             let dt = f.time.timeIntervalSince(p.time)
-            if dt > 0, d / dt > Self.maxPlausibleMps { return }   // drop the jump, keep the last good fix
+            if dt > 0, d / dt > maxPlausibleMps { return }   // drop the jump, keep the last good fix
             metres += d
         }
-        if f.speed >= 0, f.speed <= Self.maxPlausibleMps { maxMps = max(maxMps, f.speed) }
+        if f.speed >= 0, f.speed <= maxPlausibleMps { maxMps = max(maxMps, f.speed) }
         if let tail = path.last, Self.metres(tail[0], tail[1], f.lat, f.lng) >= Self.pathSpacingM {
             path.append([f.lat, f.lng])
         }
@@ -96,7 +139,8 @@ struct TripRecorder {
         return TripRecord(start: start, end: max(b.time, start), miles: miles,
                           startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng,
                           cameraPasses: cameraPasses, overLimitAlerts: overLimitAlerts,
-                          maxSpeedMph: maxMps * 2.236936, path: pts)
+                          maxSpeedMph: maxMps * 2.236936, path: pts,
+                          vehicleID: vehicleID, kindRaw: kind)
     }
 
     static func metres(_ lat1: Double, _ lng1: Double, _ lat2: Double, _ lng2: Double) -> Double {
@@ -121,19 +165,19 @@ enum MileageLog {
         let rows = trips
             .filter { calendar.component(.year, from: $0.start) == year && (!businessOnly || $0.isBusiness) }
             .sorted { $0.start < $1.start }
-        var out = ["Date,Start time,End time,From,To,Miles,Business,Purpose,Deduction (USD)"]
+        var out = ["Date,Start time,End time,From,To,Vehicle,Miles,Business,Purpose,Deduction (USD)"]
         var businessMiles = 0.0
         for t in rows {
-            if t.isBusiness { businessMiles += t.miles }
+            if t.isDeductible { businessMiles += t.miles }
             out.append([
                 df.string(from: t.start), tf.string(from: t.start), tf.string(from: t.end),
-                field(t.startLabel), field(t.endLabel), String(format: "%.1f", t.miles),
+                field(t.startLabel), field(t.endLabel), t.kind.title, String(format: "%.1f", t.miles),
                 t.isBusiness ? "Yes" : "No", field(t.purpose),
-                t.isBusiness ? String(format: "%.2f", t.miles * rate) : "",
+                t.isDeductible ? String(format: "%.2f", t.miles * rate) : "",
             ].joined(separator: ","))
         }
         out.append("")
-        out.append("Total business miles,\(String(format: "%.1f", businessMiles))")
+        out.append("Total business miles (car),\(String(format: "%.1f", businessMiles))")
         out.append("IRS rate \(year) (USD per mile),\(String(format: "%.3f", rate))")
         out.append("Estimated deduction (USD),\(String(format: "%.2f", businessMiles * rate))")
         let readings = odometer.filter { calendar.component(.year, from: $0.date) == year }

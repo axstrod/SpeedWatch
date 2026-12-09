@@ -78,7 +78,7 @@ struct HistoryScreen: View {
         } header: {
             Text(String(year))
         } footer: {
-            Text("Deduction uses the IRS standard rate of \(String(format: "%g", MileageRate.rate(for: year) * 100))¢ per business mile. Check with a tax professional before you file.")
+            Text("Deduction covers business trips by car at the IRS standard rate of \(String(format: "%g", MileageRate.rate(for: year) * 100))¢ per business mile. Check with a tax professional before you file.")
         }
     }
 
@@ -109,7 +109,7 @@ struct TripRow: View {
                 Spacer()
                 Text(String(format: "%.1f mi", trip.miles)).font(.subheadline.monospacedDigit())
             }
-            Text("\(trip.startLabel) → \(trip.endLabel)")
+            Label("\(trip.startLabel) → \(trip.endLabel)", systemImage: trip.kind.icon)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             if trip.isBusiness {
                 Label(trip.purpose.isEmpty ? "Business" : trip.purpose, systemImage: "briefcase.fill")
@@ -144,7 +144,11 @@ struct TripDetailView: View {
                     Toggle("Business trip", isOn: binding(\.isBusiness))
                     TextField("Business purpose (e.g. client meeting)", text: binding(\.purpose), axis: .vertical)
                         .disabled(!t.isBusiness)
-                    if t.isBusiness {
+                    if t.isBusiness && !t.kind.standardMileageRate {
+                        Text("The IRS standard mileage rate only covers cars, vans and pickups. For a \(t.kind.title.lowercased()), ask a tax professional about deducting actual costs.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if t.isDeductible {
                         LabeledContent("Deduction",
                                        value: (t.miles * MileageRate.rate(for: Calendar.current.component(.year, from: t.start)))
                                            .formatted(.currency(code: "USD")))
@@ -152,16 +156,19 @@ struct TripDetailView: View {
                 }
                 if !history.vehicles.isEmpty {
                     Section {
-                        Picker("Car", selection: binding(\.vehicleID)) {
+                        Picker("Vehicle", selection: vehicleBinding) {
                             Text("None").tag(UUID?.none)
                             ForEach(history.vehicles) { v in Text(v.title).tag(Optional(v.id)) }
                         }
                     }
                 }
-                Section("Driving") {
+                Section("Trip") {
+                    LabeledContent("Vehicle", value: t.kind.title)
                     LabeledContent("Top speed", value: String(format: "%.0f mph", t.maxSpeedMph))
-                    LabeledContent("Speed cameras passed", value: "\(t.cameraPasses)")
-                    LabeledContent("Over-limit warnings", value: "\(t.overLimitAlerts)")
+                    if t.kind.roadAlerts {
+                        LabeledContent("Speed cameras passed", value: "\(t.cameraPasses)")
+                        LabeledContent("Over-limit warnings", value: "\(t.overLimitAlerts)")
+                    }
                 }
                 Section {
                     Button("Delete trip", role: .destructive) {
@@ -173,6 +180,15 @@ struct TripDetailView: View {
         .navigationTitle("Trip")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { trip = history.trip(id: id) }
+    }
+
+    private var vehicleBinding: Binding<UUID?> {
+        Binding(get: { trip?.vehicleID },
+                set: { id in
+                    trip?.vehicleID = id
+                    if let v = history.vehicle(id: id) { trip?.kindRaw = v.kind }
+                    if let trip { history.update(trip) }
+                })
     }
 
     private func binding<V>(_ key: WritableKeyPath<TripRecord, V>) -> Binding<V> {

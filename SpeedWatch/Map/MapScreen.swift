@@ -48,6 +48,10 @@ struct MapScreen: View {
         }
     }
 
+    private var defaultKind: VehicleKind {
+        trip.isActive ? trip.kind : (trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car)
+    }
+
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     private var visible: [Camera] {
@@ -288,13 +292,23 @@ struct MapScreen: View {
                 trip.isActive ? trip.stop() : trip.start()
             } label: {
                 Label(trip.isActive ? "Stop" : "Start",
-                      systemImage: trip.isActive ? "stop.fill" : "car.fill")
+                      systemImage: trip.isActive ? "stop.fill" : defaultKind.icon)
                     .font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.borderedProminent)
             .tint(trip.isActive ? .red : .accentColor)
             .disabled(trip.location.auth == .denied)
             .accessibilityIdentifier("tripButton")
+            .contextMenu {
+                if !trip.history.vehicles.isEmpty && !trip.isActive {
+                    Picker("Vehicle", selection: Binding(get: { trip.history.defaultVehicleID },
+                                                         set: { trip.history.setDefaultVehicle($0) })) {
+                        ForEach(trip.history.vehicles) { v in
+                            Label(v.title, systemImage: v.kind.icon).tag(Optional(v.id))
+                        }
+                    }
+                }
+            }
             .accessibilityHint(trip.isActive ? "Stops speed camera alerts" : "Starts speed camera alerts")
             Button(action: fitAll) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")

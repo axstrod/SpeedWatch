@@ -111,8 +111,9 @@ final class HistoryStore {
         let cal = Calendar.current
         let inYear = trips.filter { cal.component(.year, from: $0.start) == year }
         let business = inYear.filter(\.isBusiness).reduce(0) { $0 + $1.miles }
+        let deductible = inYear.filter(\.isDeductible).reduce(0) { $0 + $1.miles }
         return (inYear.reduce(0) { $0 + $1.miles }, business,
-                business * MileageRate.rate(for: year), inYear.count)
+                deductible * MileageRate.rate(for: year), inYear.count)
     }
 
     /// Writes the CSV to a temporary file for the share sheet.

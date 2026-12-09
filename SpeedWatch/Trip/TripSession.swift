@@ -23,6 +23,8 @@ final class TripSession {
     private(set) var isActive = false
     /// Started by drive auto-detection rather than the Start button.
     private(set) var autoStarted = false
+    /// Vehicle type for the current trip (from the default vehicle in the garage).
+    private(set) var kind: VehicleKind = .car
     /// Last time the car moved more than ~25 m (auto-stop uses it).
     private(set) var lastMovedAt = Date()
     @ObservationIgnored private var lastMovedPoint: CLLocation?
@@ -63,7 +65,9 @@ final class TripSession {
             UserDefaults.standard.set(true, forKey: "hasAskedAlways")
         }
         state = AlertEngine.State()
-        recorder = TripRecorder()
+        let v = history.vehicle(id: history.defaultVehicleID)
+        kind = v?.kind ?? .car
+        recorder = TripRecorder(kind: kind, vehicleID: v?.id)
         extraState = ExtraAlertEngine.State()
         lastEvent = nil
         UIApplication.shared.isIdleTimerDisabled = !auto
@@ -107,6 +111,7 @@ final class TripSession {
             abs($0.lat - fix.lat) < 0.01 && abs($0.lng - fix.lng) < 0.01
         }
         speedMph = l.speed >= 0 ? fix.speedMph : nil
+        guard kind.roadAlerts else { nearestLimit = nil; return }   // bikes and aircraft: no road alerts
         let near = AlertEngine.nearestZone(fix: fix, near: nearby)
         nearestLimit = near.flatMap { $0.0.limit(in: $0.1) }
         if let event = AlertEngine.evaluate(fix: fix, near: nearby, state: &state) {

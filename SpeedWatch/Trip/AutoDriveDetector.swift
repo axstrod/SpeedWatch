@@ -58,11 +58,23 @@ final class AutoDriveDetector {
         timer?.invalidate(); timer = nil
     }
 
+    /// Default vehicle type: bikes look for cycling, aircraft never auto-start.
+    private var kind: VehicleKind { trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car }
+
+    private func moving(_ a: CMMotionActivity) -> Bool {
+        guard a.confidence != .low else { return false }
+        switch kind {
+        case .car, .motorcycle: return a.automotive
+        case .bicycle: return a.cycling
+        case .aircraft: return false
+        }
+    }
+
     private func activity(_ a: CMMotionActivity) {
-        if a.automotive && a.confidence != .low {
+        if moving(a) {
             lastNotDriving = nil
             startIfNeeded(reason: "motion")
-        } else if a.walking || a.running || a.cycling || (a.stationary && !a.automotive) {
+        } else if a.walking || a.running || (a.stationary && !a.automotive) || (kind != .bicycle && a.cycling) {
             if lastNotDriving == nil { lastNotDriving = a.startDate }
         }
     }
@@ -70,16 +82,18 @@ final class AutoDriveDetector {
     /// Woken by a significant location change: confirm we're in a car, then start.
     private func passive(_ l: CLLocation) {
         guard isEnabled, !trip.isActive else { return }
-        if l.speed >= Self.drivingMps { return startIfNeeded(reason: "speed") }
+        if kind != .aircraft, kind != .bicycle, l.speed >= Self.drivingMps { return startIfNeeded(reason: "speed") }
         guard CMMotionActivityManager.isActivityAvailable() else { return }
         motion.queryActivityStarting(from: Date().addingTimeInterval(-300), to: Date(), to: .main) { [weak self] acts, _ in
-            let driving = (acts ?? []).contains { $0.automotive && $0.confidence != .low }
-            MainActor.assumeIsolated { if driving { self?.startIfNeeded(reason: "wake") } }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if (acts ?? []).contains(where: { self.moving($0) }) { self.startIfNeeded(reason: "wake") }
+            }
         }
     }
 
     private func startIfNeeded(reason: String) {
-        guard isEnabled, !trip.isActive, trip.location.auth == .always else { return }
+        guard isEnabled, !trip.isActive, trip.location.auth == .always, kind != .aircraft else { return }
         trip.start(auto: true)
         print("SpeedWatch AUTO trip started (\(reason))"); fflush(stdout)
     }

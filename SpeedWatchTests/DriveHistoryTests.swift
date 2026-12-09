@@ -56,10 +56,10 @@ final class DriveHistoryTests: XCTestCase {
         let odo = [OdometerReading(date: t0, miles: 42000, note: "start of year")]
         let all = MileageLog.csv(trips: trips, odometer: odo, year: 2026, businessOnly: false, calendar: cal)
         let lines = all.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        XCTAssertEqual(lines[0], "Date,Start time,End time,From,To,Miles,Business,Purpose,Deduction (USD)")
-        XCTAssertTrue(lines[1].contains("\"1 Main St, San Jose\",Office,10.0,Yes,\"Client \"\"Acme\"\" meeting\",7.25"), lines[1])
-        XCTAssertTrue(lines[2].contains(",'=HYPERLINK(1),Home,3.0,No,,"), lines[2])
-        XCTAssertTrue(all.contains("Total business miles,10.0"))
+        XCTAssertEqual(lines[0], "Date,Start time,End time,From,To,Vehicle,Miles,Business,Purpose,Deduction (USD)")
+        XCTAssertTrue(lines[1].contains("\"1 Main St, San Jose\",Office,Car,10.0,Yes,\"Client \"\"Acme\"\" meeting\",7.25"), lines[1])
+        XCTAssertTrue(lines[2].contains(",'=HYPERLINK(1),Home,Car,3.0,No,,"), lines[2])
+        XCTAssertTrue(all.contains("Total business miles (car),10.0"))
         XCTAssertTrue(all.contains("Estimated deduction (USD),7.25"))
         XCTAssertTrue(all.contains("42000,start of year"))
 
@@ -67,6 +67,28 @@ final class DriveHistoryTests: XCTestCase {
         XCTAssertFalse(business.contains("Home"))
         XCTAssertEqual(MileageLog.csv(trips: trips, odometer: [], year: 2025, businessOnly: false, calendar: cal)
             .split(separator: "\n").count, 4)   // header + 3 total lines, no trips
+    }
+
+    func testOnlyCarsGetTheStandardRate() {
+        var moto = TripRecord(start: t0, end: t0 + 600, miles: 20, startLat: 0, startLng: 0, endLat: 0, endLng: 0,
+                              isBusiness: true, kindRaw: .motorcycle)
+        XCTAssertFalse(moto.isDeductible)
+        let csv = MileageLog.csv(trips: [moto], odometer: [], year: 2026, businessOnly: true)
+        XCTAssertTrue(csv.contains("Motorcycle,20.0,Yes,,\n"), csv)
+        XCTAssertTrue(csv.contains("Estimated deduction (USD),0.00"))
+        moto.kindRaw = nil
+        XCTAssertTrue(moto.isDeductible)
+    }
+
+    func testAircraftSpeedsAreNotTreatedAsJumps() throws {
+        var r = TripRecorder(kind: .aircraft)
+        drive(&r, metres: 20_000, step: 200, speed: 200)    // 200 m/s ≈ 447 mph
+        let trip = try XCTUnwrap(r.finish())
+        XCTAssertEqual(trip.miles, 12.4, accuracy: 0.1)
+        XCTAssertEqual(trip.kind, .aircraft)
+        var car = TripRecorder(kind: .car)
+        drive(&car, metres: 20_000, step: 200, speed: 200)
+        XCTAssertLessThan(car.miles, 0.2)                 // a car can't do that: all jumps
     }
 
     func testMileageRate() {

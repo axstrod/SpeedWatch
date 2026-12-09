@@ -7,12 +7,28 @@ struct DrivesScreen: View {
     var history: HistoryStore = .shared
     var autoDrive: AutoDriveDetector? = AppModel.shared.autoDrive
     @State private var period: DriveStats.Period = .week
+    @State private var kindFilter: VehicleKind?
+    private var kindsUsed: [VehicleKind] {
+        VehicleKind.allCases.filter { k in history.trips.contains { $0.kind == k } }
+    }
+    private var trips: [TripRecord] {
+        guard let k = kindFilter else { return history.trips }
+        return history.trips.filter { $0.kind == k }
+    }
     @AppStorage("showHeatmap") private var showHeatmap = false
     private let cal = Calendar.current
 
     var body: some View {
         NavigationStack {
             List {
+                if kindsUsed.count > 1 {
+                    Picker("Vehicle type", selection: $kindFilter) {
+                        Text("All").tag(VehicleKind?.none)
+                        ForEach(kindsUsed) { k in Image(systemName: k.icon).tag(Optional(k)).accessibilityLabel(k.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                }
                 lifetime
                 recap
                 if !history.trips.isEmpty {
@@ -38,7 +54,7 @@ struct DrivesScreen: View {
     // MARK: Lifetime
 
     private var lifetime: some View {
-        let t = DriveStats.totals(history.trips)
+        let t = DriveStats.totals(trips)
         return Section {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Lifetime").font(.caption).foregroundStyle(.secondary).textCase(.uppercase)
@@ -47,7 +63,7 @@ struct DrivesScreen: View {
                     .monospacedDigit()
                     .accessibilityIdentifier("lifetimeMiles")
                 HStack(spacing: 0) {
-                    stat("\(t.drives)", t.drives == 1 ? "drive" : "drives")
+                    stat("\(t.drives)", t.drives == 1 ? "trip" : "trips")
                     stat(t.hours.formatted(.number.precision(.fractionLength(t.hours < 10 ? 1 : 0))), "hours")
                     stat("\(t.places)", t.places == 1 ? "place" : "places")
                 }
@@ -69,10 +85,10 @@ struct DrivesScreen: View {
 
     private var recap: some View {
         let now = Date()
-        let cur = DriveStats.trips(history.trips, in: DriveStats.interval(period, now: now, calendar: cal))
-        let prev = DriveStats.trips(history.trips, in: DriveStats.previous(period, now: now, calendar: cal))
+        let cur = DriveStats.trips(trips, in: DriveStats.interval(period, now: now, calendar: cal))
+        let prev = DriveStats.trips(trips, in: DriveStats.previous(period, now: now, calendar: cal))
         let t = DriveStats.totals(cur), p = DriveStats.totals(prev)
-        let bars = DriveStats.bars(history.trips, period: period, now: now, calendar: cal)
+        let bars = DriveStats.bars(trips, period: period, now: now, calendar: cal)
         let unit: Calendar.Component = (period == .week || period == .month) ? .day : .month
         return Section {
             Picker("Period", selection: $period) {
@@ -87,7 +103,7 @@ struct DrivesScreen: View {
                         .foregroundStyle(c >= 0 ? .green : .orange)
                 }
                 Spacer()
-                Text("\(t.drives) drives · \(formatDuration(t.hours * 3600))")
+                Text("\(t.drives) trips · \(formatDuration(t.hours * 3600))")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if bars.contains(where: { $0.miles > 0 }) {
@@ -100,7 +116,7 @@ struct DrivesScreen: View {
                 .frame(height: 160)
                 .accessibilityLabel("Miles per \(unit == .day ? "day" : "month")")
             } else {
-                Text("No drives in this \(period == .all ? "app yet" : period.rawValue).")
+                Text(period == .all ? "No trips yet." : "No trips this \(period.rawValue).")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         } header: {
@@ -111,11 +127,11 @@ struct DrivesScreen: View {
     // MARK: Records
 
     private var records: some View {
-        let r = DriveStats.records(history.trips, calendar: cal)
+        let r = DriveStats.records(trips, calendar: cal)
         return Section("Records") {
             if let d = r.longestDrive {
                 NavigationLink(value: d.id) {
-                    LabeledContent("Longest drive", value: String(format: "%.1f mi", d.miles))
+                    LabeledContent("Longest trip", value: String(format: "%.1f mi", d.miles))
                 }
             }
             if let d = r.longestDay {
@@ -139,10 +155,11 @@ struct DrivesScreen: View {
             ForEach(history.vehicles) { v in
                 NavigationLink { VehicleEditor(history: history, vehicle: v) } label: {
                     HStack {
-                        Image(systemName: "car.side.fill").foregroundStyle(VehicleColor.color(v.colorName))
+                        Image(systemName: v.kind.icon).foregroundStyle(VehicleColor.color(v.colorName))
+                            .frame(width: 28)
                         VStack(alignment: .leading) {
                             Text(v.title)
-                            Text(String(format: "%.1f mi", history.trips.filter { $0.vehicleID == v.id }.reduce(0) { $0 + $1.miles }))
+                            Text((v.subtitle.isEmpty || v.name.isEmpty ? "" : v.subtitle + " · ") + String(format: "%.1f mi", history.trips.filter { $0.vehicleID == v.id }.reduce(0) { $0 + $1.miles }))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -153,12 +170,14 @@ struct DrivesScreen: View {
                 }
             }
             NavigationLink { VehicleEditor(history: history, vehicle: Vehicle(name: "")) } label: {
-                Label("Add a car", systemImage: "plus")
+                Label("Add a vehicle", systemImage: "plus")
             }
         } header: {
             Text("Garage")
         } footer: {
-            if !history.vehicles.isEmpty { Text("New drives go to your default car. Change a drive's car from its details.") }
+            Text(history.vehicles.isEmpty
+                 ? "Add your car, motorcycle, bike or aircraft. Trips are recorded for your default vehicle."
+                 : "New trips go to your default vehicle; switch it here or by holding the Start button on the map. Speed-camera alerts are on for cars and motorcycles only.")
         }
     }
 
@@ -223,13 +242,29 @@ struct VehicleEditor: View {
     @State private var yearText = ""
     @Environment(\.dismiss) private var dismiss
     private var isNew: Bool { !history.vehicles.contains { $0.id == vehicle.id } }
+    private var makeHint: String {
+        switch vehicle.kind {
+        case .car: "Make (e.g. Toyota)"; case .motorcycle: "Make (e.g. Honda)"
+        case .bicycle: "Brand (e.g. Trek)"; case .aircraft: "Manufacturer (e.g. Cessna)"
+        }
+    }
+    private var modelHint: String {
+        switch vehicle.kind {
+        case .car: "Model (e.g. Camry)"; case .motorcycle: "Model (e.g. CBR600RR)"
+        case .bicycle: "Model (e.g. Domane)"; case .aircraft: "Model or tail number (e.g. 172, N12345)"
+        }
+    }
 
     var body: some View {
         Form {
             Section {
+                Picker("Type", selection: $vehicle.kind) {
+                    ForEach(VehicleKind.allCases) { k in Label(k.title, systemImage: k.icon).tag(k) }
+                }
+                .pickerStyle(.menu)
                 TextField("Nickname (optional)", text: $vehicle.name)
-                TextField("Make (e.g. Toyota)", text: $vehicle.make)
-                TextField("Model (e.g. Camry)", text: $vehicle.model)
+                TextField(makeHint, text: $vehicle.make)
+                TextField(modelHint, text: $vehicle.model)
                 TextField("Year", text: $yearText).keyboardType(.numberPad)
                 Picker("Color", selection: $vehicle.colorName) {
                     ForEach(VehicleColor.names, id: \.self) { Text($0.capitalized).tag($0) }
@@ -239,11 +274,11 @@ struct VehicleEditor: View {
                 Section {
                     Button("Make default") { history.setDefaultVehicle(vehicle.id) }
                         .disabled(history.defaultVehicleID == vehicle.id)
-                    Button("Remove car", role: .destructive) { history.deleteVehicle(vehicle.id); dismiss() }
+                    Button("Remove vehicle", role: .destructive) { history.deleteVehicle(vehicle.id); dismiss() }
                 }
             }
         }
-        .navigationTitle(isNew ? "Add a car" : vehicle.title)
+        .navigationTitle(isNew ? "Add a vehicle" : vehicle.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
