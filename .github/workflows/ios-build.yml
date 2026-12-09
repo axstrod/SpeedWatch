@@ -378,7 +378,9 @@ jobs:
   # Road survey for the drive-type picker runs in parallel so its numbers are
   # readable as soon as it finishes (job logs only exist once a job completes).
   survey:
-    runs-on: macos-15
+    # Only on the survey branch: main builds don't need to re-trace roads.
+    if: github.ref == 'refs/heads/claude/survey'
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

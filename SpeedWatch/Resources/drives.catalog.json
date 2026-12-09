@@ -1,0 +1,966 @@
+{
+ "as_of": "2026-12-09",
+ "center": [
+  37.3382,
+  -121.8863
+ ],
+ "radius_mi": 30,
+ "drives": [
+  {
+   "id": "hicks",
+   "name": "Hicks Road",
+   "segment": "Camden Ave to Mt Umunhum Rd",
+   "survey": "sv-hicks-north",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [
+    {
+     "name": "Hicks pull-off",
+     "lat": 37.1956,
+     "lng": -121.876285,
+     "note": "Guadalupe Reservoir"
+    }
+   ],
+   "notes": "Climbs past Guadalupe Reservoir with corners linked back to back. Mostly medium-radius bends with a few tight ones.",
+   "cautions": [
+    "Popular with cyclists",
+    "Blind corners"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "umunhum",
+   "name": "Mt Umunhum Road",
+   "segment": "Hicks Rd to the summit",
+   "survey": "sv-umunhum",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "The densest corners south of San Jose, climbing to the old radar tower at about 3,480 ft.",
+   "cautions": [
+    "Open space preserve road: the upper gate has opening hours"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "hamilton",
+   "name": "Mount Hamilton Road (CA-130)",
+   "segment": "Alum Rock to Lick Observatory",
+   "survey": "rd-130",
+   "types": [
+    "tight",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "The classic: hundreds of corners and many hairpins up to Lick Observatory. Long, slow and technical.",
+   "cautions": [
+    "Heavy cyclist traffic on weekends"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "calaveras",
+   "name": "Calaveras Road",
+   "segment": "Milpitas to Calaveras Reservoir",
+   "survey": "rd-calaveras",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Tight, narrow corners above the reservoir, close to Milpitas.",
+   "cautions": [
+    "Narrow with little shoulder"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "sierra",
+   "name": "Sierra Road",
+   "segment": "Piedmont Rd over the ridge",
+   "survey": "sv-sierra",
+   "types": [
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "A steep climb out of east San Jose with big valley views from the top.",
+   "cautions": [
+    "Very steep grades; popular with cyclists"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "felter",
+   "name": "Felter Road",
+   "segment": "Sierra Rd to Calaveras Rd (part)",
+   "survey": "sv-felter",
+   "types": [
+    "sweepers"
+   ],
+   "pullouts": [],
+   "notes": "Open ranch-land bends on the ridge behind Milpitas.",
+   "cautions": [],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "welch",
+   "name": "Welch Creek Road",
+   "segment": "Calaveras Rd up the canyon",
+   "survey": "sv-welch",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Tight and twisty, gaining about 2,400 ft in four miles.",
+   "cautions": [
+    "Narrow, often one lane"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "coe",
+   "name": "East Dunne Avenue",
+   "segment": "Morgan Hill to Henry Coe State Park",
+   "survey": "sv-coe",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Climbs past Anderson Lake to Henry Coe: about 3,700 ft of gain in eleven miles of corners.",
+   "cautions": [
+    "Narrows to one lane past the second switchback"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)",
+    "gribblenation.org road histories"
+   ]
+  },
+  {
+   "id": "metcalf",
+   "name": "Metcalf Road",
+   "segment": "Coyote Valley to the ridge",
+   "survey": "sv-metcalf",
+   "types": [
+    "tight"
+   ],
+   "pullouts": [],
+   "notes": "Short, steep and tight, with hairpins up to the ridge above Coyote Valley.",
+   "cautions": [
+    "Very steep; motorcycle park traffic near the top"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "coyote",
+   "name": "Coyote Lake Road",
+   "segment": "Leavesley Rd to Coyote Lake",
+   "survey": "sv-coyote-lake",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "A twisty run up to the lake near Gilroy.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "sanfelipe",
+   "name": "San Felipe Road",
+   "segment": "Evergreen to Metcalf Rd",
+   "survey": "sv-san-felipe",
+   "types": [
+    "sweepers",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Gentle bends through ranch land east of Evergreen. Low stress.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "mckean",
+   "name": "McKean / Uvas Road",
+   "segment": "Almaden to Uvas Reservoir",
+   "survey": "sv-mckean-uvas",
+   "types": [
+    "cruise",
+    "sweepers"
+   ],
+   "pullouts": [],
+   "notes": "Long, relaxed run past the reservoirs. Few real corners.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "croy",
+   "name": "Croy Road",
+   "segment": "Uvas Rd into the canyon",
+   "survey": "sv-croy",
+   "types": [
+    "sweepers",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Medium-to-open bends through a wooded canyon.",
+   "cautions": [
+    "Dead-end canyon road"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "hecker",
+   "name": "Hecker Pass Highway (CA-152)",
+   "segment": "Gilroy over the pass",
+   "survey": "sv-hecker",
+   "types": [
+    "sweepers",
+    "climb",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Open, well-paved bends over the pass west of Gilroy.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "palomares",
+   "name": "Palomares Road",
+   "segment": "Niles Canyon to Castro Valley",
+   "survey": "sv-palomares",
+   "types": [
+    "sweepers",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "A pleasant canyon road with open, medium bends.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "niles",
+   "name": "Niles Canyon Road (CA-84)",
+   "segment": "Fremont to Sunol",
+   "survey": "sv-niles",
+   "types": [
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Scenic canyon along the creek and railroad. Very few corners.",
+   "cautions": [
+    "2026 bridge work: occasional weekend full closures"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)",
+    "Caltrans District 4 project notices"
+   ]
+  },
+  {
+   "id": "skyline",
+   "name": "Skyline Boulevard (CA-35)",
+   "segment": "Page Mill Rd to Saratoga Gap",
+   "survey": "rd-35",
+   "types": [
+    "sweepers",
+    "cruise",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Ridge-top road with long views and open bends.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "skyline-south",
+   "name": "Skyline / Summit Road (CA-35)",
+   "segment": "Saratoga Gap to Hwy 17",
+   "survey": "sv-35-south",
+   "types": [
+    "cruise",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Ridge-top run to the highest stretch of CA-35, around 3,250 ft.",
+   "cautions": [
+    "One lane with rough pavement past Black Rd"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)",
+    "gribblenation.org road histories"
+   ]
+  },
+  {
+   "id": "h9",
+   "name": "Highway 9",
+   "segment": "Saratoga to Saratoga Gap",
+   "survey": "rd-h9",
+   "types": [
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Steady rhythm of medium corners climbing 3,200 ft through redwoods.",
+   "cautions": [
+    "24/7 temporary signal north of Clear Creek Rd (2026)",
+    "Heavy cyclist traffic"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)",
+    "Cruz511 incident list"
+   ]
+  },
+  {
+   "id": "236",
+   "name": "Big Basin Way (CA-236)",
+   "segment": "Hwy 9 to Big Basin",
+   "survey": "rd-236",
+   "types": [
+    "flowing",
+    "tight"
+   ],
+   "pullouts": [],
+   "notes": "Narrow, twisty redwood road with lots of corners.",
+   "cautions": [
+    "Narrow, often no center line"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "montebello",
+   "name": "Montebello Road",
+   "segment": "Stevens Canyon to the ridge",
+   "survey": "sv-montebello",
+   "types": [
+    "tight",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Steep and tight, climbing 1,500 ft in two miles.",
+   "cautions": [
+    "Very narrow; public road ends at a gate near the top"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "stevens",
+   "name": "Stevens Canyon Road",
+   "segment": "Stevens Creek Reservoir up the canyon",
+   "survey": "sv-stevens",
+   "types": [
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Shaded canyon road with linked medium corners.",
+   "cautions": [
+    "Narrow upper section; cyclists"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "mteden",
+   "name": "Mt Eden Road",
+   "segment": "Stevens Canyon to Pierce Rd",
+   "survey": "sv-mteden",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Short and twisty through the Saratoga hills.",
+   "cautions": [
+    "Narrow"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "pierce",
+   "name": "Pierce Road",
+   "segment": "Saratoga hills (part)",
+   "survey": "sv-pierce",
+   "types": [
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Rolling bends between Saratoga and Mt Eden.",
+   "cautions": [],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "redwoodgulch",
+   "name": "Redwood Gulch Road",
+   "segment": "Stevens Canyon to Hwy 9 (part)",
+   "survey": "sv-redwoodgulch",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Short, steep connector with tight corners.",
+   "cautions": [
+    "Very steep and narrow"
+   ],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "sanborn",
+   "name": "Sanborn Road",
+   "segment": "Hwy 9 to Sanborn Park (part)",
+   "survey": "sv-sanborn",
+   "types": [
+    "sweepers"
+   ],
+   "pullouts": [],
+   "notes": "Short climb to Sanborn County Park.",
+   "cautions": [],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "black",
+   "name": "Black Road",
+   "segment": "Los Gatos to Skyline",
+   "survey": "sv-black",
+   "types": [
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Climbs 2,600 ft from Lexington Reservoir to the ridge.",
+   "cautions": [
+    "Narrow upper section"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "alma",
+   "name": "Alma Bridge Road",
+   "segment": "Along Lexington Reservoir (part)",
+   "survey": "sv-alma",
+   "types": [
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Lakeside corners on the east shore of Lexington Reservoir.",
+   "cautions": [],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "summit",
+   "name": "Summit Road",
+   "segment": "Hwy 17 to Highland Way",
+   "survey": "sv-summit",
+   "types": [
+    "flowing",
+    "tight",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Ridge road with tight corners and views to Monterey Bay.",
+   "cautions": [
+    "Narrow sections"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "highland",
+   "name": "Highland Way",
+   "segment": "Summit Rd to Eureka Canyon",
+   "survey": "rd-highland",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Remote, narrow and twisty along the ridge.",
+   "cautions": [
+    "Narrow, rough pavement in places"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "lomaprieta",
+   "name": "Loma Prieta Avenue",
+   "segment": "Summit Rd (part)",
+   "survey": "sv-lomaprieta",
+   "types": [
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "High ridge road below Loma Prieta peak.",
+   "cautions": [],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "eureka",
+   "name": "Eureka Canyon Road",
+   "segment": "Highland Way to Corralitos",
+   "survey": "rd-eureka",
+   "types": [
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Long redwood canyon descent with linked corners.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "soquel",
+   "name": "Soquel–San Jose Road",
+   "segment": "Summit to Soquel",
+   "survey": "rd-soquel",
+   "types": [
+    "sweepers",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Open, wide bends down to Soquel.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "bearcreek",
+   "name": "Bear Creek Road",
+   "segment": "Hwy 17 to Boulder Creek",
+   "survey": "rd-bearcreek",
+   "types": [
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Long redwood road with a steady flow of corners.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "woodside",
+   "name": "Woodside Road (CA-84)",
+   "segment": "Woodside to Skyline",
+   "survey": "sv-84-woodside",
+   "types": [
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Linked medium corners through the redwoods up to Skylonda.",
+   "cautions": [
+    "Cyclists"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "lahonda",
+   "name": "La Honda Road (CA-84)",
+   "segment": "Skyline to La Honda",
+   "survey": "rd-84",
+   "types": [
+    "sweepers",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Fast, open bends down the coast side.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "kings",
+   "name": "Kings Mountain Road",
+   "segment": "Woodside to Skyline",
+   "survey": "sv-kings",
+   "types": [
+    "tight",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Tight corners all the way up, climbing about 2,400 ft.",
+   "cautions": [
+    "Narrow; cyclists"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "oldlahonda",
+   "name": "Old La Honda Road",
+   "segment": "Portola Rd to Skyline",
+   "survey": "rd-oldlahonda",
+   "types": [
+    "tight"
+   ],
+   "pullouts": [],
+   "notes": "The tightest measured road here: hairpins back to back.",
+   "cautions": [
+    "Very narrow, effectively one lane; cyclists"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "canada",
+   "name": "Cañada Road",
+   "segment": "Woodside to Crystal Springs",
+   "survey": "sv-canada",
+   "types": [
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Gentle reservoir-side cruise past Filoli.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "pagemill",
+   "name": "Page Mill Road",
+   "segment": "Arastradero to Skyline",
+   "survey": "rd-pagemill",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Narrow, twisty climb from Palo Alto to the ridge.",
+   "cautions": [
+    "Narrow; cyclists"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "alpine",
+   "name": "Alpine Road",
+   "segment": "Skyline down toward La Honda",
+   "survey": "rd-alpine",
+   "types": [
+    "tight",
+    "flowing"
+   ],
+   "pullouts": [],
+   "notes": "Twisty descent through the redwoods.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "tunitas",
+   "name": "Tunitas Creek Road",
+   "segment": "Skyline to the coast",
+   "survey": "rd-tunitas",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Steep, narrow redwood descent toward the coast.",
+   "cautions": [
+    "Narrow; rough pavement"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "chinagrade",
+   "name": "China Grade",
+   "segment": "Big Basin (part)",
+   "survey": "sv-chinagrade",
+   "types": [
+    "tight"
+   ],
+   "pullouts": [],
+   "notes": "Steep, narrow connector into Big Basin.",
+   "cautions": [
+    "Very narrow and steep"
+   ],
+   "verified": "partial",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "jamison",
+   "name": "Jamison Creek Road",
+   "segment": "Boulder Creek to Empire Grade",
+   "survey": "rd-jamison",
+   "types": [
+    "tight",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Brutally steep, tight climb.",
+   "cautions": [
+    "Very steep and narrow"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "empire",
+   "name": "Empire Grade",
+   "segment": "Santa Cruz to Bonny Doon",
+   "survey": "rd-empire",
+   "types": [
+    "sweepers",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Open ridge road above Santa Cruz.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "bonny",
+   "name": "Bonny Doon Road",
+   "segment": "Hwy 1 to Bonny Doon",
+   "survey": "rd-bonny",
+   "types": [
+    "sweepers",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Short climb from the coast with open bends.",
+   "cautions": [],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "mines",
+   "name": "Mines Road",
+   "segment": "Livermore to Del Puerto Canyon",
+   "survey": "rd-mines",
+   "types": [
+    "flowing",
+    "cruise"
+   ],
+   "pullouts": [],
+   "notes": "Long, remote back road with a steady flow of corners.",
+   "cautions": [
+    "Remote: no services, little cell coverage"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "hicks-south",
+   "name": "Hicks Road",
+   "segment": "Mt Umunhum Rd to Alamitos Rd",
+   "survey": "",
+   "types": [],
+   "pullouts": [],
+   "notes": "Not traced yet, so its corners aren't measured.",
+   "cautions": [],
+   "verified": "unverified",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "quimby",
+   "name": "Quimby Road",
+   "segment": "Evergreen to Mt Hamilton Rd",
+   "survey": "",
+   "types": [],
+   "pullouts": [],
+   "notes": "Not traced yet, so its corners aren't measured.",
+   "cautions": [],
+   "verified": "unverified",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "oldsc",
+   "name": "Old Santa Cruz Highway",
+   "segment": "Lexington to Summit Rd",
+   "survey": "",
+   "types": [],
+   "pullouts": [],
+   "notes": "Not traced yet, so its corners aren't measured.",
+   "cautions": [],
+   "verified": "unverified",
+   "sources": [
+    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  }
+ ]
+}

@@ -143,6 +143,10 @@ struct DriveResults: View {
             Section {
                 Text("Measured from Apple Maps road lines on \(catalog.asOf). Corner grades: 1 is a hairpin, 6 is a gentle sweeper. Road width, surface and closures are not measured; check conditions before you go.")
                     .font(.caption).foregroundStyle(.secondary)
+                if !catalog.unverified.isEmpty {
+                    Text("Not traced yet, so not recommended: " + catalog.unverified.map { "\($0.name) (\($0.segment))" }.joined(separator: ", ") + ".")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
         .appBackground()
@@ -213,6 +217,10 @@ struct DriveCard: View {
                 }
             } else {
                 Label("Not traced yet: shape unverified", systemImage: "questionmark.circle").font(.caption).foregroundStyle(.secondary)
+            }
+            if entry.verified == "partial" {
+                Label("Only part of this road was traced; numbers cover that part", systemImage: "exclamationmark.circle")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Text(entry.notes).font(.subheadline)
             if !entry.cautions.isEmpty {

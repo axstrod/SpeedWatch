@@ -39,7 +39,7 @@ final class FlyoverPathTests: XCTestCase {
         let player = FlyoverPlayer(path: path, destinationName: "Mt Umunhum")
         player.seek(toFraction: 0.5)
         XCTAssertEqual(player.along, path.total / 2, accuracy: 0.01)
-        XCTAssertEqual(player.camera.heading, path.pose(at: path.total / 2).heading, accuracy: 0.01)
+        XCTAssertEqual(player.camera.heading, FlyoverPlayer.camera(for: path, at: path.total / 2, mode: .chase).heading, accuracy: 0.01)
         XCTAssertFalse(player.finished)
         player.seek(toFraction: 2)
         XCTAssertTrue(player.finished)
@@ -53,5 +53,18 @@ final class FlyoverPathTests: XCTestCase {
         XCTAssertEqual(player.camera.heading, 90, accuracy: 1)
         XCTAssertEqual(player.camera.distance, 150, accuracy: 0.1)
         XCTAssertEqual(player.camera.centerCoordinate.longitude, east(540), accuracy: 1e-5)
+    }
+
+    @MainActor
+    func testBacksideIsCloseAndBirdIsHigh() {
+        let player = FlyoverPlayer(path: path, destinationName: "Mt Umunhum")
+        player.seek(toFraction: 0.2)
+        player.setMode(.chase)
+        XCTAssertLessThan(player.camera.distance, 300)
+        XCTAssertEqual(player.camera.heading, 90, accuracy: 1)
+        player.setMode(.bird)
+        XCTAssertGreaterThan(player.camera.distance, 1000)
+        XCTAssertLessThan(player.camera.pitch, 45)
+        XCTAssertEqual(FlyoverPlayer.Mode.allCases.map(\.title), ["First person", "Backside", "Bird view"])
     }
 }

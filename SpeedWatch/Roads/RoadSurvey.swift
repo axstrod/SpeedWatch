@@ -64,9 +64,11 @@ enum RoadSurvey {
         print("SpeedWatch SURVEY DONE \(out.count)/\(file.roads.count)"); fflush(stdout)
     }
 
-    /// Routes through the candidate's points and keeps the steps whose
-    /// instruction names one of its keys (the step's polyline is the stretch
-    /// driven on that road after the maneuver).
+    /// Routes through the candidate's points and keeps the stretches driven on
+    /// the named road. A step's instruction is the maneuver at the END of its
+    /// polyline, so a step's stretch is on the road named by the PREVIOUS
+    /// instruction; an unnamed stretch (route start) is named by reverse
+    /// geocoding its midpoint.
     private static func trace(_ c: Candidate) async throws -> ([CLLocationCoordinate2D], Double, Double, String) {
         var chunks: [[CLLocationCoordinate2D]] = []
         var matched = 0.0, total = 0.0
@@ -79,32 +81,55 @@ enum RoadSurvey {
             req.transportType = .automobile
             let resp = try await MKDirections(request: req).calculate()
             guard let r = resp.routes.first else { continue }
-            var current = ""      // name of the road being driven
+            var current = ""      // road driven along the next step's stretch
             for step in r.steps {
                 total += step.distance
-                if let n = roadName(step.instructions) { current = n }
-                if step.distance > 150 { names.append("\(current.isEmpty ? "?" : current)[\(String(format: "%.1f", step.distance / 1609.344))]") }
-                guard c.keys.contains(where: { current.localizedCaseInsensitiveContains($0) }) else { continue }
-                matched += step.distance
                 let leg = NavigationModel.coordinates(step.polyline)
-                if let last = chunks.last?.last, let first = leg.first,
-                   CLLocation(latitude: last.latitude, longitude: last.longitude)
-                    .distance(from: CLLocation(latitude: first.latitude, longitude: first.longitude)) < 60 {
-                    chunks[chunks.count - 1] += leg.dropFirst()
-                } else {
-                    chunks.append(leg)   // a stretch on another road was skipped
+                var road = current
+                if road.isEmpty, step.distance > 100, !leg.isEmpty {
+                    road = await geocodedStreet(leg[leg.count / 2]) ?? ""
                 }
+                if step.distance > 150 {
+                    names.append("\(road.isEmpty ? "?" : road)[\(String(format: "%.1f", step.distance / 1609.344))]")
+                }
+                if c.keys.contains(where: { road.localizedCaseInsensitiveContains($0) }) {
+                    matched += step.distance
+                    if let last = chunks.last?.last, let first = leg.first,
+                       CLLocation(latitude: last.latitude, longitude: last.longitude)
+                        .distance(from: CLLocation(latitude: first.latitude, longitude: first.longitude)) < 60 {
+                        chunks[chunks.count - 1] += leg.dropFirst()
+                    } else {
+                        chunks.append(leg)
+                    }
+                }
+                if let n = roadName(step.instructions) { current = n }
             }
             try? await Task.sleep(nanoseconds: 500_000_000)
         }
         // Keep the longest unbroken stretch so a skipped connector can't fake a corner.
         let coords = chunks.max { CornerFinder.length($0) < CornerFinder.length($1) } ?? []
         if chunks.count > 1 { names.append("chunks=\(chunks.count)") }
+        // Independent check: what Apple's geocoder calls points along the kept line.
+        if coords.count > 2 {
+            var seen: [String: Int] = [:]
+            for p in LineSimplifier.sample(coords, count: 5) {
+                if let n = await geocodedStreet(p) { seen[n, default: 0] += 1 }
+            }
+            names.append("geo=" + seen.sorted { $0.value > $1.value }.map { "\($0.key)x\($0.value)" }.joined(separator: ","))
+        }
         return (coords, matched, total, names.joined(separator: " | "))
+    }
+
+    private static func geocodedStreet(_ c: CLLocationCoordinate2D) async -> String? {
+        try? await Task.sleep(nanoseconds: 700_000_000)    // geocoder throttles bursts
+        let pm = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: c.latitude, longitude: c.longitude)).first
+        return pm?.thoroughfare
     }
 
     /// "Turn right onto Hicks Rd" → "Hicks Rd"; "Continue on CA-9" → "CA-9".
     static func roadName(_ s: String) -> String? {
+        let low = s.lowercased()
+        if low.contains("destination") || low.contains("park your car") || low.hasPrefix("arrive") { return nil }
         for marker in [" onto ", " on ", " toward ", " to "] {
             if let r = s.range(of: marker, options: .backwards) {
                 let n = s[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))

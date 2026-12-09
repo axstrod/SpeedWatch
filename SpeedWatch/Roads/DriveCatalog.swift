@@ -136,10 +136,14 @@ final class DriveCatalog {
                 asOf = f.asOf
             } catch { print("SpeedWatch: drives.catalog.json failed: \(error)"); fflush(stdout) }
         }
-        if let url = bundle.url(forResource: "drives.geometry", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let g = try? dec.decode(RoadStore.GeometryFile.self, from: data) {
-            geometry = g.roads
+        // Bundled road lines (rd-*) first, then the survey lines (sv-*).
+        for name in ["roads.geometry", "drives.geometry"] {
+            guard let url = bundle.url(forResource: name, withExtension: "json"),
+                  let data = try? Data(contentsOf: url) else { continue }
+            do {
+                let g = try dec.decode(RoadStore.GeometryFile.self, from: data)
+                geometry.merge(g.roads) { _, new in new }
+            } catch { print("SpeedWatch: \(name).json failed: \(error)"); fflush(stdout) }
         }
         computeStats()
     }
@@ -163,6 +167,9 @@ final class DriveCatalog {
             .filter { d in maxMi.map { m in (distanceMi(d, from: origin) ?? .infinity) <= m } ?? true }
             .sorted { (stats[$0.id]?.fit(t) ?? -1) > (stats[$1.id]?.fit(t) ?? -1) }
     }
+
+    /// Roads we know about but haven't traced, so their shape is unverified.
+    var unverified: [DriveEntry] { drives.filter { $0.verified == "unverified" } }
 
     func start(_ d: DriveEntry) -> CLLocationCoordinate2D? { line(d).first ?? d.pullouts.first?.coordinate }
 }
