@@ -132,9 +132,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             trip.start()
             startedTrip = trip.isActive
         }
-        if let first = route.steps.first(where: { !$0.instructions.isEmpty }) {
-            say(first.instructions)
-        }
+        if let text = progress?.openingAnnouncement() { say(text) }
         #if DEBUG
         printRoute(route)
         #endif

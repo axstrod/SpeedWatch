@@ -51,6 +51,21 @@ final class RouteProgressTests: XCTestCase {
         XCTAssertTrue(r.arrived)
     }
 
+    func testOpeningAnnouncementIsNotRepeated() {
+        var r = RouteProgress(points: (0...10).map { [lat0, east(Double($0) * 100)] }, maneuvers: [
+            .init(along: 20, instruction: "Turn left onto Silva Ave"),
+            .init(along: 1000, instruction: "Arrive"),
+        ])
+        XCTAssertEqual(r.openingAnnouncement(), "Turn left onto Silva Ave")
+        let spoken = drive(&r, from: 0, to: 30).compactMap { if case .speak(let s) = $0 { s } else { nil } }
+        XCTAssertFalse(spoken.contains("Turn left onto Silva Ave"))
+
+        var far = makeRoute()
+        XCTAssertEqual(far.openingAnnouncement(), "In three quarters of a mile, turn left onto A St")
+        let next = drive(&far, from: 0, to: 950).compactMap { if case .speak(let s) = $0 { s } else { nil } }
+        XCTAssertEqual(next, ["In a quarter mile, turn left onto A St", "Turn left onto A St"])
+    }
+
     func testNoRepeatWhenStationary() {
         var r = makeRoute()
         _ = drive(&r, from: 0, to: 700)

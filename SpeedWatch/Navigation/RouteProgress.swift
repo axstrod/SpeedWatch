@@ -59,6 +59,19 @@ struct RouteProgress {
     var thenManeuver: Maneuver? { next + 1 < maneuvers.count ? maneuvers[next + 1] : nil }
     var distanceToNext: Double? { nextManeuver.map { max(0, $0.along - along) } }
 
+    /// What to say when guidance starts. Marks the tiers it covers as spoken,
+    /// so the first fix doesn't repeat it.
+    mutating func openingAnnouncement() -> String? {
+        guard let m = nextManeuver else { return nil }
+        let d = max(0, m.along - along)
+        var text: String?
+        for (i, tier) in Self.tiers.enumerated() where d <= tier.m {
+            spoken.insert("\(next)#\(i)")
+            text = tier.sayDistance ? "In \(Self.spokenDistance(d)), \(Self.lowerFirst(m.instruction))" : m.instruction
+        }
+        return text ?? m.instruction
+    }
+
     // MARK: Update
 
     mutating func update(_ fix: Fix, now: Date = .now) -> [Event] {
