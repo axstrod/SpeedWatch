@@ -28,6 +28,7 @@ struct MapScreen: View {
     @State private var nav: NavigationModel
     @State private var showHistory = false
     @State private var flyover: FlyoverPlayer?
+    @State private var mapSpan = 1.0
     @State private var showLookAround = false
     @State private var lookAroundScene: MKLookAroundScene?
     @AppStorage("showSchools") private var showSchools = true
@@ -82,7 +83,7 @@ struct MapScreen: View {
                 }
                 .annotationTitles(.hidden)
             }
-            if showSchools {
+            if showSchools && mapSpan < 0.08 {      // only once zoomed in: 300+ schools would bury the map
                 ForEach(extras.schools) { s in
                     Annotation(s.name, coordinate: s.coordinate, anchor: .center) {
                         Image(systemName: "figure.and.child.holdinghands")
@@ -96,6 +97,7 @@ struct MapScreen: View {
                 }
             }
         }
+        .onMapCameraChange(frequency: .onEnd) { ctx in mapSpan = ctx.region.span.latitudeDelta }
         .mapStyle(flyover != nil ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll) : baseMap.style)
         .mapControls {
             MapUserLocationButton()

@@ -57,7 +57,9 @@ final class ExtrasStore {
             return
         }
         let red = (file.redLightCameras ?? []).compactMap(\.value)
+        // School-zone limits are for K–12 schools, not colleges.
         let schools = (file.schools ?? []).compactMap(\.value)
+            .filter { !["College", "University"].contains($0.kind ?? "") }
         Logger(subsystem: "SpeedWatch", category: "Extras")
             .info("extras: \(red.count) red-light cameras, \(schools.count) schools")
         self.init(redLights: red, schools: schools, version: file.version)
