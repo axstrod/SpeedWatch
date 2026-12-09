@@ -54,8 +54,8 @@ enum ExtraAlertEngine {
         for s in schools where abs(s.lat - lat) < 0.01 && abs(s.lng - lng) < 0.01 {
             let key = "S" + s.id
             let d = metres(lat, lng, s.lat, s.lng)
-            if d > rearmM { state.fired.remove(key); continue }
-            guard d <= schoolEnterM, !state.fired.contains(key) else { continue }
+            if d > rearmM + s.campusRadiusM { state.fired.remove(key); continue }
+            guard d <= schoolEnterM + s.campusRadiusM, !state.fired.contains(key) else { continue }
             state.fired.insert(key)
             guard hours, result == nil,
                   now.timeIntervalSince(state.lastSchoolAt) >= schoolQuiet,

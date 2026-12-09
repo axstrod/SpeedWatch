@@ -20,6 +20,9 @@ struct School: Codable, Hashable, Identifiable {
     var kind: String?
     var lat: Double
     var lng: Double
+    var acres: Double?
+    /// Rough campus radius in metres (a circle with the campus's area).
+    var campusRadiusM: Double { min(250, sqrt(max(0, acres ?? 0) * 4046.86 / .pi)) }
     var id: String { String(format: "%@@%.5f,%.5f", name, lat, lng) }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
 }

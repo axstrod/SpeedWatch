@@ -76,11 +76,17 @@ def main():
             if not f.get("geometry"):
                 continue
             p = f["properties"]
+            status = (first(p, "STATUS") or "Open").lower()
+            if status not in ("open", "active"):
+                continue
             lat, lng = point(f["geometry"])
+            acres = first(p, "SCHOOLAREA")
             schools.append({
                 "name": first(p, "NAME", "SCHOOLNAME", "SCHOOL_NAME", "SCHOOL", "FACILITY") or "School",
                 "kind": first(p, "TYPE", "SCHOOLTYPE", "SCHOOL_TYPE", "CATEGORY", "LEVEL_", "GRADES"),
                 "lat": round(lat, 6), "lng": round(lng, 6),
+                # Campus size, so the 500 ft zone is measured from its edge, not its middle.
+                "acres": round(float(acres), 2) if acres else None,
             })
         if len(page) < 1000:
             break
