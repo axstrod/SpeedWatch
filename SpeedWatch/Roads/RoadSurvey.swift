@@ -1,0 +1,117 @@
+#if DEBUG
+import CoreLocation
+import Foundation
+import MapKit
+
+/// CI-only road survey (`-SWSurvey YES`): routes each candidate in
+/// roads.survey.json with Apple Maps, keeps only the steps on the named road,
+/// measures corners, radius and climb, and prints the results plus the trimmed
+/// geometry (base64) so the drive-type catalogue rests on measured data.
+@MainActor
+enum RoadSurvey {
+    struct Candidate: Codable { var id: String; var name: String; var keys: [String]; var pts: [[Double]] }
+    struct File: Codable { var roads: [Candidate] }
+
+    static func run() async {
+        guard let url = Bundle.main.url(forResource: "roads.survey", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data) else {
+            print("SpeedWatch SURVEY ERROR no file"); fflush(stdout); return
+        }
+        var out: [String: RoadGeometry] = [:]
+        for c in file.roads {
+            do {
+                let (coords, matched, total, names) = try await trace(c)
+                guard coords.count > 2 else {
+                    print("SpeedWatch SURVEY \(c.id) NOMATCH total=\(String(format: "%.1f", total / 1609.344))mi names=\(names)"); fflush(stdout)
+                    continue
+                }
+                let simple = LineSimplifier.simplify(coords, toleranceM: 2)
+                var elev: [Double] = []
+                let samples = LineSimplifier.sample(simple, count: 100)
+                for attempt in 0..<3 where elev.isEmpty {
+                    if attempt > 0 { try? await Task.sleep(nanoseconds: UInt64(attempt) * 3_000_000_000) }
+                    elev = (try? await RoadStore.elevations(for: samples)) ?? []
+                }
+                let corners = CornerFinder.corners(in: simple)
+                let m = RoadMetrics(coordinates: simple, elevations: elev, corners: corners)
+                var grades = [Int](repeating: 0, count: 7)
+                for k in corners { grades[min(max(k.grade, 1), 6)] += 1 }
+                let miles = m.lengthM / 1609.344
+                print(String(format: "SpeedWatch SURVEY %@ match=%.2f len=%.2fmi corners=%d perMile=%.1f medR=%.0f minR=%.0f tight=%.2f g1=%d g2=%d g3=%d g4=%d g5=%d g6=%d gain=%.0fm loss=%.0fm max=%.0fm names=%@",
+                             c.id, total > 0 ? matched / total : 0, miles, m.cornerCount, m.cornersPerMile,
+                             m.medianRadiusM ?? 0, m.minRadiusM ?? 0, m.tightShare,
+                             grades[1], grades[2], grades[3], grades[4], grades[5], grades[6],
+                             m.elevationGainM ?? -1, m.elevationLossM ?? -1, m.maxElevationM ?? -1, names))
+                fflush(stdout)
+                out[c.id] = RoadGeometry(points: simple.map { [($0.latitude * 1e6).rounded() / 1e6, ($0.longitude * 1e6).rounded() / 1e6] },
+                                         elevations: elev, source: "Apple Maps routing (survey)", derivedAt: Date())
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            } catch {
+                print("SpeedWatch SURVEY \(c.id) ERROR \(error)"); fflush(stdout)
+            }
+        }
+        let enc = RoadStore.encoder
+        if let data = try? enc.encode(RoadStore.GeometryFile(source: "survey", asOf: ISO8601DateFormatter().string(from: Date()), roads: out)) {
+            let b64 = data.base64EncodedString()
+            var i = b64.startIndex
+            while i < b64.endIndex {
+                let j = b64.index(i, offsetBy: 3000, limitedBy: b64.endIndex) ?? b64.endIndex
+                print("SpeedWatch SURVEYGEOM \(b64[i..<j])")
+                i = j
+            }
+        }
+        print("SpeedWatch SURVEY DONE \(out.count)/\(file.roads.count)"); fflush(stdout)
+    }
+
+    /// Routes through the candidate's points and keeps the steps whose
+    /// instruction names one of its keys (the step's polyline is the stretch
+    /// driven on that road after the maneuver).
+    private static func trace(_ c: Candidate) async throws -> ([CLLocationCoordinate2D], Double, Double, String) {
+        var chunks: [[CLLocationCoordinate2D]] = []
+        var matched = 0.0, total = 0.0
+        var names: [String] = []
+        let pts = c.pts.map { CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) }
+        for k in 1..<pts.count {
+            let req = MKDirections.Request()
+            req.source = MKMapItem(placemark: MKPlacemark(coordinate: pts[k - 1]))
+            req.destination = MKMapItem(placemark: MKPlacemark(coordinate: pts[k]))
+            req.transportType = .automobile
+            let resp = try await MKDirections(request: req).calculate()
+            guard let r = resp.routes.first else { continue }
+            var current = ""      // name of the road being driven
+            for step in r.steps {
+                total += step.distance
+                if let n = roadName(step.instructions) { current = n }
+                if step.distance > 150 { names.append("\(current.isEmpty ? "?" : current)[\(String(format: "%.1f", step.distance / 1609.344))]") }
+                guard c.keys.contains(where: { current.localizedCaseInsensitiveContains($0) }) else { continue }
+                matched += step.distance
+                let leg = NavigationModel.coordinates(step.polyline)
+                if let last = chunks.last?.last, let first = leg.first,
+                   CLLocation(latitude: last.latitude, longitude: last.longitude)
+                    .distance(from: CLLocation(latitude: first.latitude, longitude: first.longitude)) < 60 {
+                    chunks[chunks.count - 1] += leg.dropFirst()
+                } else {
+                    chunks.append(leg)   // a stretch on another road was skipped
+                }
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+        // Keep the longest unbroken stretch so a skipped connector can't fake a corner.
+        let coords = chunks.max { CornerFinder.length($0) < CornerFinder.length($1) } ?? []
+        if chunks.count > 1 { names.append("chunks=\(chunks.count)") }
+        return (coords, matched, total, names.joined(separator: " | "))
+    }
+
+    /// "Turn right onto Hicks Rd" → "Hicks Rd"; "Continue on CA-9" → "CA-9".
+    static func roadName(_ s: String) -> String? {
+        for marker in [" onto ", " on ", " toward ", " to "] {
+            if let r = s.range(of: marker, options: .backwards) {
+                let n = s[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+                if !n.isEmpty { return n }
+            }
+        }
+        return nil
+    }
+}
+#endif

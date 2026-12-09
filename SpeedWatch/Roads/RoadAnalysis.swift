@@ -58,6 +58,14 @@ enum CornerFinder {
     }
 
     /// Points every `step` metres along the line.
+    /// Polyline length in metres.
+    static func length(_ coords: [CLLocationCoordinate2D]) -> Double {
+        let p = project(coords)
+        var len = 0.0
+        for i in 1..<max(1, p.count) { len += simd_length(p[i] - p[i - 1]) }
+        return len
+    }
+
     static func resample(_ pts: [SIMD2<Double>], step: Double) -> [SIMD2<Double>] {
         guard pts.count > 1 else { return pts }
         var out = [pts[0]]

@@ -43,7 +43,7 @@ final class Appearance {
     }
 
     static let presets: [Preset] = [
-        Preset(id: "dash", name: "Dash", accent: Self.defaultAccent, background: nil, font: .classic),
+        Preset(id: "dash", name: "Dash", accent: Appearance.defaultAccent, background: nil, font: .classic),
         Preset(id: "cabin", name: "Cabin", accent: "#E0893A", background: "#2A1D15", font: .serif),
         Preset(id: "cream", name: "Coffee & cream", accent: "#8B5A2B", background: "#F4ECDD", font: .serif),
         Preset(id: "forest", name: "Forest", accent: "#7CC47F", background: "#13211A", font: .rounded),

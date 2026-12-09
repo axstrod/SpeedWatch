@@ -58,6 +58,9 @@ struct RootView: View {
         case "you": router.tab = .you
         default: break
         }
+        if d.bool(forKey: "SWSurvey") {
+            Task { await RoadSurvey.run() }
+        }
         if d.bool(forKey: "SWRoadDump") {
             Task {
                 await RoadStore.shared.deriveMissing(force: true)

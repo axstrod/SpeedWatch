@@ -263,6 +263,22 @@ jobs:
           grep -q "RUN FINISH" run.out && echo "RUN finished" || echo "RUN MISMATCH no finish"
           [ "$calls" -gt 3 ] || echo "RUN MISMATCH too few corner call-outs"
 
+      - name: Road survey (drive-type catalogue)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          ID=com.axstrod.SpeedWatch
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          : > survey.out
+          xcrun simctl launch --stdout="$PWD/survey.out" "$UDID" $ID -SWSurvey YES -SWTab roads >/dev/null &
+          for i in $(seq 1 210); do grep -q "SURVEY DONE" survey.out && break; sleep 5; done
+          grep "SpeedWatch SURVEY " survey.out || true
+          grep -c "SURVEYGEOM" survey.out || true
+          grep "SURVEYGEOM" survey.out || true
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+
       - name: UI acceptance tests
         id: uitests
         if: always()
