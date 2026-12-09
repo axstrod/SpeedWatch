@@ -292,7 +292,7 @@ struct MapScreen: View {
     }
 
     private func fitRoute() {
-        guard let r = nav.route else { return }
+        guard flyover == nil, let r = nav.route else { return }   // never fight the preview camera
         let rect = r.polyline.boundingMapRect
         withAnimation {
             position = .rect(rect.insetBy(dx: -rect.width * 0.2, dy: -rect.height * 0.35))
