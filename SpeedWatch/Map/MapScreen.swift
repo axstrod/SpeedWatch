@@ -27,6 +27,8 @@ struct MapScreen: View {
     @State private var trip: TripSession
     @State private var nav: NavigationModel
     @State private var showHistory = false
+    @AppStorage("showSchools") private var showSchools = true
+    private let extras = ExtrasStore.shared
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
@@ -53,6 +55,31 @@ struct MapScreen: View {
             ForEach(visible) { cam in
                 zones(for: cam)
                 marker(for: cam)
+            }
+            ForEach(extras.redLights) { c in
+                Annotation(c.name, coordinate: c.coordinate, anchor: .center) {
+                    Image(systemName: "light.beacon.max.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 26, height: 26)
+                        .background(Circle().fill(.orange))
+                        .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                        .accessibilityLabel("Red-light camera, \(c.name)")
+                }
+                .annotationTitles(.hidden)
+            }
+            if showSchools {
+                ForEach(extras.schools) { s in
+                    Annotation(s.name, coordinate: s.coordinate, anchor: .center) {
+                        Image(systemName: "figure.and.child.holdinghands")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(width: 18, height: 18)
+                            .background(Circle().fill(.yellow))
+                            .accessibilityLabel("School zone, \(s.name)")
+                    }
+                    .annotationTitles(.hidden)
+                }
             }
         }
         .mapStyle(baseMap.style)
@@ -293,6 +320,9 @@ struct MapScreen: View {
                     ForEach(BaseMap.allCases) { m in
                         Label(m.title, systemImage: m.icon).tag(m)
                     }
+                }
+                if !extras.schools.isEmpty {
+                    Toggle(isOn: $showSchools) { Label("School zones", systemImage: "figure.and.child.holdinghands") }
                 }
             } label: {
                 Image(systemName: baseMap.icon)

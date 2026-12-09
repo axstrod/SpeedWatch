@@ -9,6 +9,8 @@ final class TripSession {
     let location: LocationService
     private let store: CameraStore
     let history: HistoryStore
+    private let extras: ExtrasStore
+    @ObservationIgnored private var extraState = ExtraAlertEngine.State()
     @ObservationIgnored private var recorder = TripRecorder()
     @ObservationIgnored private let player = AlertPlayer()
     @ObservationIgnored private var state = AlertEngine.State()
@@ -29,8 +31,9 @@ final class TripSession {
     }
 
     init(store: CameraStore = .shared, location: LocationService = LocationService(),
-         history: HistoryStore? = nil) {
+         history: HistoryStore? = nil, extras: ExtrasStore = .shared) {
         self.store = store
+        self.extras = extras
         self.history = history ?? .shared
         self.location = location
         location.onFix = { [weak self] l in
@@ -54,6 +57,7 @@ final class TripSession {
         }
         state = AlertEngine.State()
         recorder = TripRecorder()
+        extraState = ExtraAlertEngine.State()
         lastEvent = nil
         UIApplication.shared.isIdleTimerDisabled = true
         location.start()
@@ -102,6 +106,14 @@ final class TripSession {
             print("SpeedWatch ALERT \(event.camera.street): \(text)")
             fflush(stdout)
             player.play(event)
+        }
+        if let extra = ExtraAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, now: l.timestamp,
+                                                 redLights: extras.redLights, schools: extras.schools,
+                                                 state: &extraState) {
+            let text = ExtraAlertEngine.text(for: extra)
+            print("SpeedWatch ALERT \(text)"); fflush(stdout)
+            if case .redLight = extra { recorder.cameraPasses += 1 }
+            player.say(text)
         }
     }
 }
