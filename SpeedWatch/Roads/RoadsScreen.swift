@@ -48,6 +48,7 @@ struct RoadsScreen: View {
                     .frame(height: 260)
                 list
             }
+            .appBackground()
             .navigationTitle(SectionName.title)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in

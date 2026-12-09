@@ -42,6 +42,7 @@ struct BriefingView: View {
                 } label: { Label(route.templateID != nil && !routes.records.contains(where: { $0.id == route.id }) ? "Copy to my routes and edit" : "Duplicate and edit", systemImage: "doc.on.doc") }
             }
         }
+        .appBackground()
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { armButton }
@@ -183,6 +184,7 @@ struct RouteEditor: View {
             }
         }
         .environment(\.editMode, .constant(.active))
+        .appBackground()
         .navigationTitle("Edit route")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

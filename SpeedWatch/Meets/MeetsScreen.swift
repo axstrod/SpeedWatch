@@ -39,6 +39,7 @@ struct MeetsScreen: View {
                 }
                 .font(.subheadline)
             }
+            .appBackground()
             .navigationTitle("Meets")
         }
     }

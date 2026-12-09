@@ -184,6 +184,7 @@ struct RunView: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("Bail-outs")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -218,6 +219,7 @@ struct PostRunView: View {
                 }
                 .padding(.vertical)
             }
+            .appBackground()
             .navigationTitle("Run complete")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) } }

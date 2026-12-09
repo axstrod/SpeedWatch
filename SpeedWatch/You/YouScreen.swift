@@ -7,6 +7,7 @@ struct YouScreen: View {
     var bookmarks: BookmarkStore = .shared
     var cameras: CameraStore = .shared
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
+    @State private var showAppearance = false
 
     var body: some View {
         NavigationStack {
@@ -52,6 +53,10 @@ struct YouScreen: View {
                 }
 
                 Section("Settings") {
+                    NavigationLink { AppearanceScreen() } label: {
+                        Label("Appearance: colours, background, font", systemImage: "paintpalette")
+                    }
+                    .accessibilityIdentifier("youAppearance")
                     Picker(selection: $displayMode) {
                         ForEach(DisplayMode.allCases) { Text($0.title).tag($0) }
                     } label: {
@@ -67,9 +72,14 @@ struct YouScreen: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
+            .appBackground()
             .navigationTitle("You")
             .navigationDestination(for: UUID.self) { id in TripDetailView(history: history, id: id) }
+            .navigationDestination(isPresented: $showAppearance) { AppearanceScreen() }
         }
+        #if DEBUG
+        .task { if UserDefaults.standard.bool(forKey: "SWAppearance") { showAppearance = true } }
+        #endif
     }
 
     private var streak: Int {
@@ -117,6 +127,7 @@ struct BookmarksList: View {
             .onDelete { idx in idx.map { bookmarks.records[$0].id }.forEach(bookmarks.delete(id:)) }
             .onMove { bookmarks.move(from: $0, to: $1) }
         }
+        .appBackground()
         .navigationTitle("Bookmarks")
         .toolbar { EditButton() }
         .alert("Rename", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {

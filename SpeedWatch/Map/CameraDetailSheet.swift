@@ -38,6 +38,7 @@ struct CameraDetailSheet: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .appBackground()
             .navigationTitle(camera.street)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) {

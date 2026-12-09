@@ -8,6 +8,7 @@ struct RootView: View {
     @State private var router = AppRouter.shared
     @State private var showCameras = false
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
+    @State private var look = Appearance.shared
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -27,8 +28,11 @@ struct RootView: View {
                 .tabItem { Label("You", systemImage: "person.crop.circle") }
                 .tag(Tab.you)
         }
-        .tint(Theme.accent)
-        .preferredColorScheme(displayMode.scheme)
+        .tint(look.accent)
+        .fontDesign(look.font.design)
+        .fontWeight(look.weight.fontWeight)
+        .dynamicTypeSize(look.typeSize)
+        .preferredColorScheme(look.scheme(for: displayMode))
         .overlay {
             if displayMode.dimming > 0 {
                 Color.black.opacity(displayMode.dimming).ignoresSafeArea().allowsHitTesting(false)

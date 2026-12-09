@@ -539,6 +539,7 @@ struct LayerSheet: View {
                     Text("Every San José speed camera with its limit, fines and directions.")
                 }
             }
+            .appBackground()
             .navigationTitle("Layers")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

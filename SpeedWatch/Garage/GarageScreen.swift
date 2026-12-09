@@ -15,6 +15,7 @@ struct GarageScreen: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .appBackground()
             .navigationTitle("Garage")
         }
     }

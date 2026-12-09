@@ -41,6 +41,7 @@ struct RoadDetailView: View {
                 .listRowBackground(Color.clear)
             }
         }
+        .appBackground()
         .navigationTitle(road.name)
         .navigationBarTitleDisplayMode(.inline)
         .task { await lookUpBailOuts() }

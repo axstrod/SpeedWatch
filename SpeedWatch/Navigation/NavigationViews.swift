@@ -41,6 +41,7 @@ struct DestinationSearchSheet: View {
             .searchable(text: $nav.query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: "Search for a place or address")
             .onSubmit(of: .search) { Task { await nav.submit() } }
+            .appBackground()
             .navigationTitle("Where to?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

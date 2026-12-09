@@ -49,6 +49,7 @@ struct HistoryScreen: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("Drive history")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { id in TripDetailView(history: history, id: id) }
@@ -177,6 +178,7 @@ struct TripDetailView: View {
                 }
             }
         }
+        .appBackground()
         .navigationTitle("Trip")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { trip = history.trip(id: id) }
@@ -250,6 +252,7 @@ struct OdometerView: View {
                 .onDelete { idx in history.deleteOdometer(Set(idx.map { history.odometer[$0].id })) }
             }
         }
+        .appBackground()
         .navigationTitle("Odometer")
         .navigationBarTitleDisplayMode(.inline)
     }

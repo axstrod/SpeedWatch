@@ -26,6 +26,7 @@ struct CamerasScreen: View {
             case .list: listView
             }
         }
+        .appBackground()
         .navigationTitle("Cameras")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

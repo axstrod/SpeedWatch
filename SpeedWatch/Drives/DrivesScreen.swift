@@ -45,6 +45,7 @@ struct DrivesScreen: View {
                 }
                 autoSection
             }
+            .appBackground()
             .navigationTitle("Drives")
     }
 
@@ -171,6 +172,7 @@ struct HistoryList: View {
             ForEach(history.trips) { t in NavigationLink(value: t.id) { TripRow(trip: t) } }
                 .onDelete { idx in history.delete(Set(idx.map { history.trips[$0].id })) }
         }
+        .appBackground()
         .navigationTitle("All drives")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -242,6 +244,7 @@ struct VehicleEditor: View {
                 }
             }
         }
+        .appBackground()
         .navigationTitle(isNew ? "Add a vehicle" : vehicle.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

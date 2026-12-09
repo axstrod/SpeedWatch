@@ -2,11 +2,11 @@ import SwiftUI
 
 /// Dash-style look: dark by default, one accent, numbers read as instruments.
 enum Theme {
-    /// The single accent colour (signal amber).
-    static let accent = Color(red: 1.0, green: 0.62, blue: 0.09)
-    static let panel = Color(white: 0.09)
-    static let panelStroke = Color.white.opacity(0.10)
-    static let dim = Color.white.opacity(0.55)
+    /// The single accent colour (signal amber unless changed in You › Appearance).
+    static var accent: Color { Appearance.shared.accent }
+    static var panel: Color { Appearance.shared.panel }
+    static var panelStroke: Color { Color.primary.opacity(0.10) }
+    static var dim: Color { Color.primary.opacity(0.55) }
 
     /// Telemetry numerals.
     static func instrument(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
@@ -14,7 +14,7 @@ enum Theme {
     }
     /// Condensed caps for labels.
     static func label(_ style: Font.TextStyle = .caption) -> Font {
-        .system(style, design: .default).weight(.semibold).width(.condensed)
+        .system(style).weight(.semibold).width(.condensed)
     }
 }
 
