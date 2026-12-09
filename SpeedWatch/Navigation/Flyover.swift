@@ -62,8 +62,21 @@ final class FlyoverPlayer {
     static let speeds: [Double] = [2, 4, 8, 16]      // × a 45 mph drive
     static let baseMps = 20.0
 
+    enum Mode: String, CaseIterable, Identifiable {
+        case chase, driver
+        var id: Self { self }
+        var title: String { self == .chase ? "Chase" : "Driver" }
+    }
+
     let path: FlyoverPath
     let destinationName: String
+    /// Chase: from behind and above. Driver: windshield height, looking down the road.
+    private(set) var mode: Mode = .chase
+
+    func setMode(_ m: Mode) {
+        mode = m
+        camera = Self.camera(for: path, at: along, mode: m)
+    }
     private(set) var along = 0.0
     private(set) var isPlaying = false
     var speed = 4.0
@@ -74,8 +87,11 @@ final class FlyoverPlayer {
     init(path: FlyoverPath, destinationName: String) {
         self.path = path
         self.destinationName = destinationName
-        camera = Self.camera(for: path.pose(at: 0))
+        camera = Self.camera(for: path, at: 0, mode: .chase)
     }
+
+    /// Simulated speed in mph for the dashboard readout.
+    var displayMph: Double { Self.baseMps * 2.236936 * (isPlaying ? 1 : 0) }
 
     var progress: Double { path.total > 0 ? along / path.total : 0 }
     var finished: Bool { along >= path.total }
@@ -101,18 +117,28 @@ final class FlyoverPlayer {
 
     func seek(toFraction f: Double) {
         along = path.total * min(max(0, f), 1)
-        camera = Self.camera(for: path.pose(at: along))
+        camera = Self.camera(for: path, at: along, mode: mode)
     }
 
     private func step() {
         along = min(path.total, along + Self.baseMps * speed * Self.tick)
-        camera = Self.camera(for: path.pose(at: along))
+        camera = Self.camera(for: path, at: along, mode: mode)
         if finished { pause() }
     }
 
-    static func camera(for p: FlyoverPath.Pose) -> MapCamera {
-        MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng),
-                  distance: 420, heading: p.heading, pitch: 70)
+    static func camera(for path: FlyoverPath, at m: Double, mode: Mode) -> MapCamera {
+        switch mode {
+        case .chase:
+            let p = path.pose(at: m)
+            return MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng),
+                             distance: 420, heading: p.heading, pitch: 70)
+        case .driver:
+            // A steep, close camera sits roughly above the car while looking at a
+            // point ~75 m ahead, so centre on that point and face along the road.
+            let ahead = path.pose(at: m + 75, lookBehind: 75, lookAhead: 60)
+            return MapCamera(centerCoordinate: .init(latitude: ahead.lat, longitude: ahead.lng),
+                             distance: 80, heading: ahead.heading, pitch: 85)
+        }
     }
 
     static func make(route: MKRoute, destinationName: String) -> FlyoverPlayer {
@@ -149,6 +175,11 @@ struct FlyoverControls: View {
                 .accessibilityLabel("Close preview")
                 .accessibilityIdentifier("closeFlyover")
             }
+            Picker("View", selection: Binding(get: { player.mode }, set: { player.setMode($0) })) {
+                ForEach(FlyoverPlayer.Mode.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("flyoverMode")
             Slider(value: Binding(get: { player.progress }, set: { player.seek(toFraction: $0) }))
                 .accessibilityLabel("Preview position")
                 .accessibilityValue("\(Int(player.progress * 100)) percent")
@@ -174,5 +205,53 @@ struct FlyoverControls: View {
         .padding(14)
         .background(.regularMaterial, in: .rect(cornerRadius: 16))
         .padding(.horizontal)
+    }
+}
+
+/// Windshield frame for the driver view: dark hood and dash at the bottom, pillars at the sides.
+struct DriverDashOverlay: View {
+    let mph: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .bottom) {
+                // A-pillars
+                HStack {
+                    LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: g.size.width * 0.09)
+                    Spacer()
+                    LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: g.size.width * 0.09)
+                }
+                // Hood and dash
+                DashShape()
+                    .fill(LinearGradient(colors: [Color(white: 0.16), .black], startPoint: .top, endPoint: .bottom))
+                    .frame(height: g.size.height * 0.2)
+                    .overlay(alignment: .center) {
+                        VStack(spacing: 0) {
+                            Text("\(Int(mph.rounded()))").font(.system(size: 30, weight: .semibold, design: .rounded))
+                            Text("mph").font(.caption2)
+                        }
+                        .foregroundStyle(.white.opacity(0.9))
+                        .monospacedDigit()
+                        .offset(y: g.size.height * 0.02)
+                    }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .ignoresSafeArea()
+    }
+}
+
+private struct DashShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: r.height * 0.35))
+        p.addQuadCurve(to: CGPoint(x: r.width, y: r.height * 0.35),
+                       control: CGPoint(x: r.width / 2, y: -r.height * 0.25))
+        p.addLine(to: CGPoint(x: r.width, y: r.height))
+        p.addLine(to: CGPoint(x: 0, y: r.height))
+        p.closeSubpath()
+        return p
     }
 }

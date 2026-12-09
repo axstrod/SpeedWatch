@@ -103,7 +103,12 @@ struct MapScreen: View {
             MapScaleView()
         }
         .overlay {
-            if visible.isEmpty {
+            if let flyover, flyover.mode == .driver {
+                DriverDashOverlay(mph: flyover.displayMph)
+            }
+        }
+        .overlay {
+            if visible.isEmpty && flyover == nil {
                 ContentUnavailableView("No cameras in this district", systemImage: "camera.metering.unknown")
                     .background(.regularMaterial, in: .rect(cornerRadius: 16))
                     .padding(40)
@@ -186,6 +191,7 @@ struct MapScreen: View {
             Task {
                 await nav.debugPlan(to: dest)
                 startFlyover()
+                if defaults.string(forKey: "SWFlyoverMode") == "driver" { flyover?.setMode(.driver) }
                 print("SpeedWatch FLYOVER started \(flyover.map { Int($0.path.total) } ?? -1) m"); fflush(stdout)
             }
         }

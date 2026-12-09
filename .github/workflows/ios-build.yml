@@ -195,6 +195,12 @@ jobs:
           xcrun simctl io "$UDID" screenshot screenshot-flyover.png
           sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-flyover.png --out small-flyover.jpg >/dev/null
           echo "::group::SCREENSHOT flyover (base64 jpeg)"; base64 -i small-flyover.jpg; echo "::endgroup::"
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl launch "$UDID" $ID -SWFlyoverTo "37.1606,-121.8986" -SWFlyoverMode driver >/dev/null &
+          sleep 50
+          xcrun simctl io "$UDID" screenshot screenshot-driver.png
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-driver.png --out small-driver.jpg >/dev/null
+          echo "::group::SCREENSHOT flyover-driver (base64 jpeg)"; base64 -i small-driver.jpg; echo "::endgroup::"
           cat fly.out
           grep -q "FLYOVER started" fly.out && echo "NAV flyover started" || { echo "NAV MISMATCH flyover did not start"; fail=1; }
           xcrun simctl location "$UDID" clear || true
