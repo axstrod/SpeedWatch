@@ -243,7 +243,7 @@ struct MapScreen: View {
         }
         if defaults.bool(forKey: "SWSeedBookmarks") && bookmarks.records.isEmpty {
             bookmarks.upsert(Bookmark(name: "Four Corners", lat: 37.2583, lng: -122.1214, symbol: "flag.checkered"))
-            bookmarks.upsert(Bookmark(name: "Hicks Staging", lat: 37.2285, lng: -121.8800, symbol: "mountain.2.fill"))
+            bookmarks.upsert(Bookmark(name: "Hicks at Alamitos Rd", lat: 37.1612, lng: -121.8432, symbol: "mountain.2.fill"))
             bookmarks.upsert(Bookmark(name: "Home", lat: 37.3382, lng: -121.8863, symbol: "house.fill"))
         }
     }

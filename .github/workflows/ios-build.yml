@@ -239,7 +239,7 @@ jobs:
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           ID=com.axstrod.SpeedWatch
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-          xcrun simctl location "$UDID" set 37.2285,-121.8800
+          xcrun simctl location "$UDID" set 37.1612,-121.8432
           : > run.out
           xcrun simctl launch --stdout="$PWD/run.out" "$UDID" $ID -SWTab roads -SWRunTemplate tpl-hicks-umunhum -SWRunAuto YES >/dev/null &
           for i in $(seq 1 60); do grep -q "RUN ROUTE\|RUN ERROR" run.out && break; sleep 2; done
