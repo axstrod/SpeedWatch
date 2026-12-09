@@ -104,6 +104,8 @@ jobs:
           shot sheet-limit-light -SWSelect limited
           shot zoom-district6-light -SWDistrict 6
           shot empty-light -SWDistrict 11
+          shot hybrid-light -baseMap hybrid
+          shot satellite-light -baseMap satellite
           xcrun simctl ui "$UDID" appearance dark
           shot map-dark
           shot sheet-dark -SWSelect first

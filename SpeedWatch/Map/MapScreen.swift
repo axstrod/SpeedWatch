@@ -1,7 +1,28 @@
 import SwiftUI
 import MapKit
 
+/// Base map look, remembered between launches.
+enum BaseMap: String, CaseIterable, Identifiable {
+    case standard, satellite, hybrid
+    var id: Self { self }
+    var title: String {
+        switch self { case .standard: "Map"; case .satellite: "Satellite"; case .hybrid: "Hybrid" }
+    }
+    var icon: String {
+        switch self { case .standard: "map"; case .satellite: "globe.americas"; case .hybrid: "square.2.layers.3d" }
+    }
+    /// POIs stay suppressed so the camera pins own the screen.
+    var style: MapStyle {
+        switch self {
+        case .standard: .standard(elevation: .flat, pointsOfInterest: .excludingAll)
+        case .satellite: .imagery(elevation: .flat)
+        case .hybrid: .hybrid(elevation: .flat, pointsOfInterest: .excludingAll)
+        }
+    }
+}
+
 struct MapScreen: View {
+    @AppStorage("baseMap") private var baseMap: BaseMap = .standard
     @State private var store: CameraStore
     @State private var trip: TripSession
     @State private var position: MapCameraPosition = .region(
@@ -27,7 +48,7 @@ struct MapScreen: View {
                 marker(for: cam)
             }
         }
-        .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
+        .mapStyle(baseMap.style)
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -168,6 +189,20 @@ struct MapScreen: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
+            Menu {
+                Picker("Map style", selection: $baseMap) {
+                    ForEach(BaseMap.allCases) { m in
+                        Label(m.title, systemImage: m.icon).tag(m)
+                    }
+                }
+            } label: {
+                Image(systemName: baseMap.icon)
+                    .font(.body)
+                    .frame(minWidth: 44, minHeight: 32)
+            }
+            .accessibilityLabel("Map style, \(baseMap.title)")
+            .accessibilityHint("Switch between map, satellite and hybrid")
+            .accessibilityIdentifier("mapStyleMenu")
             Label { Text("Speed zone") } icon: {
                 Capsule().fill(.blue.opacity(0.75)).frame(width: 18, height: 5)
             }
