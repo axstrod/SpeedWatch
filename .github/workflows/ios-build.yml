@@ -276,7 +276,7 @@ jobs:
             : > snap.out
             xcrun simctl launch --stdout="$PWD/snap.out" "$UDID" $ID "$@" >/dev/null &
             sleep "$wait"
-            grep "PREVIEW" snap.out || true
+            grep -E "PREVIEW|PHOTODRIVE" snap.out || true
             xcrun simctl io "$UDID" screenshot "s-$name.png"
             sips -s format jpeg -s formatOptions 60 -Z 900 "s-$name.png" --out "small-$name.jpg" >/dev/null
             echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "small-$name.jpg"; echo "::endgroup::"
@@ -284,6 +284,7 @@ jobs:
           snap preview-backside 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode chase
           snap preview-bird 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode bird
           snap preview-firstperson 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode driver
+          snap preview-photo 60 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPhotoDrive YES
           snap twisties-collapsed-hybrid 25 -SWTab roads -roadsListCollapsed YES -roadsMapStyle hybrid
           snap picker 25 -SWTab roads -SWDriveType none
           snap picker-tight 30 -SWTab roads -SWDriveType tight -premiumPreview YES

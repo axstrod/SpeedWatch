@@ -13,8 +13,17 @@ struct RoutePreviewScreen: View {
     @State private var line: [CLLocationCoordinate2D] = []
     @State private var showLookAround = false
     @State private var scene: MKLookAroundScene?
+    @State private var photo: PhotoDrivePlayer?
 
     var body: some View {
+        if let photo {
+            PhotoDriveView(player: photo, title: route.name, onExit: exitPhotoDrive, onClose: close)
+        } else {
+            preview
+        }
+    }
+
+    private var preview: some View {
         ZStack {
             if let player {
                 FlyoverMap(player: player, line: line).ignoresSafeArea()
@@ -41,7 +50,8 @@ struct RoutePreviewScreen: View {
             if let player {
                 VStack(spacing: 0) {
                     if player.mode == .driver { DriverDashOverlay(mph: player.displayMph) }
-                    FlyoverControls(player: player, onLookAround: lookAround, onClose: close, title: "Preview: \(route.name)")
+                    FlyoverControls(player: player, onLookAround: lookAround, onClose: close, title: "Preview: \(route.name)",
+                                    onPhotoDrive: startPhotoDrive)
                 }
             }
         }
@@ -62,7 +72,24 @@ struct RoutePreviewScreen: View {
 
     private func close() {
         player?.pause()
+        photo?.pause()
         dismiss()
+    }
+
+    private func startPhotoDrive() {
+        guard let p = player else { return }
+        p.pause()
+        let d = PhotoDrivePlayer(path: p.path)
+        d.seek(toFraction: p.progress)
+        photo = d
+        d.play()
+    }
+
+    private func exitPhotoDrive() {
+        guard let d = photo else { return }
+        d.pause()
+        player?.seek(toFraction: d.progress)
+        photo = nil
     }
 
     private func load() async {
@@ -87,6 +114,9 @@ struct RoutePreviewScreen: View {
             position = .camera(p.camera)
             player = p
             print("SpeedWatch PREVIEW started \(route.templateID ?? route.name) \(Int(p.path.total)) m mode=\(p.mode.rawValue)"); fflush(stdout)
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "SWPhotoDrive") { player = p; startPhotoDrive(); return }
+            #endif
             p.play()
         } catch {
             self.error = "Couldn't load the route. Check your signal and try again."

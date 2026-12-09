@@ -251,6 +251,8 @@ struct FlyoverControls: View {
     var onLookAround: () -> Void
     var onClose: () -> Void
     var title: String?
+    /// When set, shows a "Photos" button that switches to the Look Around photo drive.
+    var onPhotoDrive: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -291,6 +293,13 @@ struct FlyoverControls: View {
                     ForEach(FlyoverPlayer.speeds, id: \.self) { Text("\(Int($0))×").tag($0) }
                 }
                 .pickerStyle(.segmented)
+                if let onPhotoDrive {
+                    Button(action: onPhotoDrive) {
+                        Image(systemName: "photo.stack.fill").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Photo drive: street photos with your car")
+                    .accessibilityIdentifier("photoDrive")
+                }
                 Button(action: onLookAround) {
                     Image(systemName: "binoculars.fill").font(.title3).frame(width: 44, height: 44)
                 }
