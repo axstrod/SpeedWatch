@@ -8,6 +8,7 @@ struct YouScreen: View {
     var cameras: CameraStore = .shared
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
     @State private var showAppearance = false
+    @AppStorage("premiumPreview") private var premiumPreview = false
 
     var body: some View {
         NavigationStack {
@@ -63,6 +64,10 @@ struct YouScreen: View {
                         Label("Display", systemImage: "moon")
                     }
                     .accessibilityIdentifier("displayMode")
+                    Toggle(isOn: $premiumPreview) {
+                        Label("Premium preview (testing)", systemImage: "crown")
+                    }
+                    .accessibilityIdentifier("premiumPreview")
                 }
 
                 Section {

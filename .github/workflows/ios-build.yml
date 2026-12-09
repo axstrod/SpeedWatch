@@ -263,20 +263,31 @@ jobs:
           grep -q "RUN FINISH" run.out && echo "RUN finished" || echo "RUN MISMATCH no finish"
           [ "$calls" -gt 3 ] || echo "RUN MISMATCH too few corner call-outs"
 
-      - name: Road survey (drive-type catalogue)
+      - name: Route preview modes and drive picker screenshots
         if: always()
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 10
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           ID=com.axstrod.SpeedWatch
-          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-          : > survey.out
-          xcrun simctl launch --stdout="$PWD/survey.out" "$UDID" $ID -SWSurvey YES -SWTab roads >/dev/null &
-          for i in $(seq 1 210); do grep -q "SURVEY DONE" survey.out && break; sleep 5; done
-          grep "SpeedWatch SURVEY " survey.out || true
-          grep -c "SURVEYGEOM" survey.out || true
-          grep "SURVEYGEOM" survey.out || true
+          snap() {   # name, wait seconds, then launch args
+            name=$1; wait=$2; shift 2
+            xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+            : > snap.out
+            xcrun simctl launch --stdout="$PWD/snap.out" "$UDID" $ID "$@" >/dev/null &
+            sleep "$wait"
+            grep "PREVIEW" snap.out || true
+            xcrun simctl io "$UDID" screenshot "s-$name.png"
+            sips -s format jpeg -s formatOptions 60 -Z 900 "s-$name.png" --out "small-$name.jpg" >/dev/null
+            echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "small-$name.jpg"; echo "::endgroup::"
+          }
+          snap preview-backside 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode chase
+          snap preview-bird 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode bird
+          snap preview-firstperson 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode driver
+          snap twisties-collapsed-hybrid 25 -SWTab roads -roadsListCollapsed YES -roadsMapStyle hybrid
+          snap picker 25 -SWTab roads -SWDriveType none
+          snap picker-tight 30 -SWTab roads -SWDriveType tight -premiumPreview YES
+          snap picker-flowing 30 -SWTab roads -SWDriveType flowing -drivePickerUses 9
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
 
       - name: UI acceptance tests
@@ -363,3 +374,44 @@ jobs:
             test.log
             uishots/
           if-no-files-found: ignore
+
+  # Road survey for the drive-type picker runs in parallel so its numbers are
+  # readable as soon as it finishes (job logs only exist once a job completes).
+  survey:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Road survey (drive-type catalogue)
+        timeout-minutes: 30
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+          for k in reversed(ios):
+              for dev in d[k]:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["udid"]); sys.exit()
+          ')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch || true
+          : > survey.out
+          xcrun simctl launch --stdout="$PWD/survey.out" "$UDID" com.axstrod.SpeedWatch -SWSurvey YES -SWTab roads >/dev/null &
+          for i in $(seq 1 300); do grep -q "SURVEY DONE" survey.out && break; sleep 5; done
+          grep "SpeedWatch SURVEY " survey.out || true
+          grep -c "SURVEYGEOM" survey.out || true
+          grep "SURVEYGEOM" survey.out || true

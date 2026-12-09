@@ -79,6 +79,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
     /// Search the typed text directly (Return key).
     func submit() async {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        if let c = CoordinateParser.parse(query) { await plan(to: c, name: "Pin \(CoordinateParser.format(c))"); return }
         let r = MKLocalSearch.Request()
         r.naturalLanguageQuery = query
         r.region = completer.region
@@ -97,6 +98,13 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     // MARK: Routes
+
+    /// Routes to a typed coordinate or a pin dropped on the map.
+    func plan(to c: CLLocationCoordinate2D, name: String) async {
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: c))
+        item.name = name
+        await plan(to: item)
+    }
 
     func plan(to item: MKMapItem) async {
         destination = item

@@ -83,6 +83,14 @@ final class AppRouter {
     enum Tab: Hashable { case meets, roads, drive, garage, you }
     var tab: Tab = .drive
 
+    /// Plans a route to a point (a drive's start or a pull-off) on the Drive map.
+    func drive(to c: CLLocationCoordinate2D, name: String) {
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: c))
+        item.name = name
+        tab = .drive
+        Task { await AppModel.shared.nav.plan(to: item) }
+    }
+
     /// Plans a route to the start of a road and shows it on the Drive map.
     func drive(to road: Road) {
         guard let s = road.start else { return }

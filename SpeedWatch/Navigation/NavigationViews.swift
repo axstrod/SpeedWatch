@@ -23,6 +23,19 @@ struct DestinationSearchSheet: View {
                 if let e = nav.errorText {
                     Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                 }
+                if let c = CoordinateParser.parse(nav.query) {
+                    Button {
+                        Task { await nav.plan(to: c, name: "Pin \(CoordinateParser.format(c))") }
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Go to these coordinates").foregroundStyle(.primary)
+                                Text(CoordinateParser.format(c)).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.accent) }
+                    }
+                    .accessibilityIdentifier("coordinateResult")
+                }
                 ForEach(Array(nav.suggestions.enumerated()), id: \.offset) { _, s in
                     Button {
                         Task { await nav.choose(s) }
@@ -38,8 +51,12 @@ struct DestinationSearchSheet: View {
                 }
             }
             .listStyle(.plain)
+            .safeAreaInset(edge: .bottom) {
+                Text("Tip: type coordinates like 37.1956, -121.8763, or press and hold anywhere on the map to drop a pin.")
+                    .font(.caption).foregroundStyle(.secondary).padding()
+            }
             .searchable(text: $nav.query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Search for a place or address")
+                        prompt: "Place, address, or coordinates")
             .onSubmit(of: .search) { Task { await nav.submit() } }
             .appBackground()
             .navigationTitle("Where to?")

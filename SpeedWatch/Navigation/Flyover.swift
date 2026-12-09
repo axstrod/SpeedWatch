@@ -62,20 +62,23 @@ final class FlyoverPlayer {
     static let speeds: [Double] = [2, 4, 8, 16]      // × a 45 mph drive
     static let baseMps = 20.0
 
+    /// First person: windshield view. Backside: close follow cam behind the
+    /// car. Bird view: high aerial looking down the road.
     enum Mode: String, CaseIterable, Identifiable {
-        case chase, driver
+        case driver, chase, bird
         var id: Self { self }
-        var title: String { self == .chase ? "Chase" : "Driver" }
+        var title: String {
+            switch self { case .driver: "First person"; case .chase: "Backside"; case .bird: "Bird view" }
+        }
     }
 
     let path: FlyoverPath
     let destinationName: String
-    /// Chase: from behind and above. Driver: windshield height, looking down the road.
     private(set) var mode: Mode = .chase
 
     func setMode(_ m: Mode) {
         mode = m
-        if m == .driver, speed > 4 { speed = 4 }   // close-up 3D tiles need time to load
+        if m != .bird, speed > 4 { speed = 4 }   // close-up 3D tiles need time to load
         heading = nil
         updateCamera(dt: 0)
     }
@@ -151,9 +154,14 @@ final class FlyoverPlayer {
     static func camera(for path: FlyoverPath, at m: Double, mode: Mode) -> MapCamera {
         switch mode {
         case .chase:
-            let p = path.pose(at: m)
+            // Close follow cam: just behind and above the car, looking past it.
+            let p = path.pose(at: m + 30, lookBehind: 60, lookAhead: 80)
             return MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng),
-                             distance: 420, heading: p.heading, pitch: 70)
+                             distance: 230, heading: p.heading, pitch: 74)
+        case .bird:
+            let p = path.pose(at: m + 150, lookBehind: 200, lookAhead: 200)
+            return MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng),
+                             distance: 1600, heading: p.heading, pitch: 30)
         case .driver:
             // A steep, close camera sits roughly above the car while looking at a
             // point ~75 m ahead, so centre on that point and face along the road.
@@ -171,17 +179,36 @@ final class FlyoverPlayer {
 }
 
 
+/// The car marker during Backside and Bird view (the camera faces along the
+/// road, so the car always points up the screen).
+struct FlyoverCar: MapContent {
+    let player: FlyoverPlayer
+    var body: some MapContent {
+        if player.mode != .driver {
+            Annotation("", coordinate: player.coordinate, anchor: .center) {
+                Image(systemName: player.mode == .chase ? "car.rear.fill" : "location.north.fill")
+                    .font(.system(size: player.mode == .chase ? 30 : 22, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                    .shadow(color: .black.opacity(0.6), radius: 3)
+                    .accessibilityHidden(true)
+            }
+            .annotationTitles(.hidden)
+        }
+    }
+}
+
 /// Controls shown while a route preview plays.
 struct FlyoverControls: View {
     @Bindable var player: FlyoverPlayer
     var onLookAround: () -> Void
     var onClose: () -> Void
+    var title: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Preview drive to \(player.destinationName)").font(.headline).lineLimit(1)
+                    Text(title ?? "Preview drive to \(player.destinationName)").font(.headline).lineLimit(1)
                     if let (m, d) = player.path.upcoming(after: player.along) {
                         Label("\(RouteProgress.shortDistance(d)): \(m.instruction)", systemImage: maneuverIcon(m.instruction))
                             .font(.subheadline).lineLimit(2)

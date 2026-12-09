@@ -33,6 +33,7 @@ struct MapScreen: View {
     @State private var showLayers = false
     @State private var showCameras = false
     @State private var flyover: FlyoverPlayer?
+    @State private var droppedPin: CLLocationCoordinate2D?
     @State private var mapRegion: MKCoordinateRegion?
     @State private var showLookAround = false
     @State private var lookAroundScene: MKLookAroundScene?
@@ -122,10 +123,15 @@ struct MapScreen: View {
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     var body: some View {
+        MapReader { proxy in
         Map(position: $position, selection: $selectedID) {
             if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }
             UserAnnotation()
             routeContent
+            if let pin = droppedPin, nav.phase == .idle || nav.phase == .searching {
+                Marker("Dropped pin", systemImage: "mappin", coordinate: pin).tint(.purple)
+            }
+            if let flyover { FlyoverCar(player: flyover) }
             // During a preview drive only the route is drawn: fewer views per frame.
             if flyover == nil { overlays }
         }
@@ -138,6 +144,17 @@ struct MapScreen: View {
             MapUserLocationButton()
             MapCompass()
             MapScaleView()
+        }
+        // Press and hold anywhere to drop a pin and get routes to it.
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45)
+                .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .local))
+                .onEnded { value in
+                    guard flyover == nil, !isGuiding, case .second(true, let drag?) = value,
+                          let c = proxy.convert(drag.location, from: .local) else { return }
+                    dropPin(at: c)
+                }
+        )
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
@@ -234,7 +251,7 @@ struct MapScreen: View {
             Task {
                 await nav.debugPlan(to: dest)
                 startFlyover()
-                if defaults.string(forKey: "SWFlyoverMode") == "driver" { flyover?.setMode(.driver) }
+                if let m = defaults.string(forKey: "SWFlyoverMode").flatMap(FlyoverPlayer.Mode.init(rawValue:)) { flyover?.setMode(m) }
                 print("SpeedWatch FLYOVER started \(flyover.map { Int($0.path.total) } ?? -1) m"); fflush(stdout)
             }
         }
@@ -400,6 +417,17 @@ struct MapScreen: View {
             bookmarks.delete(id: existing.id)
         } else {
             bookmarks.upsert(Bookmark(name: d.name ?? "Saved spot", lat: c.latitude, lng: c.longitude))
+        }
+    }
+
+    // MARK: - Dropped pin
+
+    private func dropPin(at c: CLLocationCoordinate2D) {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        droppedPin = c
+        Task {
+            await nav.plan(to: c, name: "Dropped pin")
+            droppedPin = nil
         }
     }
 

@@ -18,6 +18,17 @@ struct RoadsScreen: View {
         MKCoordinateRegion(center: .init(latitude: 37.25, longitude: -122.05),
                            span: .init(latitudeDelta: 0.75, longitudeDelta: 0.75)))
     @State private var path = NavigationPath()
+    @State private var showPicker = false
+    @State private var previewing: SavedRoute?
+    @AppStorage("roadsMapStyle") private var mapStyle: BaseMap = .standard
+    @AppStorage("roadsListCollapsed") private var listCollapsed = false
+
+    private var previewMode: FlyoverPlayer.Mode {
+        #if DEBUG
+        if let m = UserDefaults.standard.string(forKey: "SWPreviewMode").flatMap(FlyoverPlayer.Mode.init(rawValue:)) { return m }
+        #endif
+        return .chase
+    }
 
     private var origin: CLLocationCoordinate2D {
         location?.fix?.coordinate ?? .init(latitude: 37.3382, longitude: -121.8863)
@@ -45,8 +56,12 @@ struct RoadsScreen: View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 map
-                    .frame(height: 260)
-                list
+                    .frame(maxHeight: listCollapsed ? .infinity : 260)
+                    .overlay(alignment: .topTrailing) { mapStyleMenu }
+                panelHeader
+                if !listCollapsed {
+                    list.transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
             .appBackground()
             .navigationTitle(SectionName.title)
@@ -55,7 +70,17 @@ struct RoadsScreen: View {
                 if let r = store.road(id: id) { RoadDetailView(road: r) }
             }
             .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
+            .fullScreenCover(item: $previewing) { r in
+                RoutePreviewScreen(route: r, initialMode: previewMode)
+            }
+            .sheet(isPresented: $showPicker) {
+                DrivePickerView(origin: origin) { c, name in AppRouter.shared.drive(to: c, name: name) }
+            }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showPicker = true } label: { Label("What kind of drive?", systemImage: "wand.and.stars") }
+                        .accessibilityIdentifier("drivePickerButton")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker("Sort by", selection: $sort) {
@@ -71,6 +96,8 @@ struct RoadsScreen: View {
             .onAppear {
                 let d = UserDefaults.standard
                 if let id = d.string(forKey: "SWRoad"), path.isEmpty { path.append(id) }
+                if d.string(forKey: "SWDriveType") != nil { showPicker = true }
+                if let t = d.string(forKey: "SWPreviewRoute"), let r = RouteTemplates.all.first(where: { $0.templateID == t }) { previewing = r }
                 if let t = d.string(forKey: "SWRunTemplate"), path.isEmpty,
                    let r = RouteTemplates.all.first(where: { $0.templateID == t }) { path.append(r) }
             }
@@ -102,8 +129,60 @@ struct RoadsScreen: View {
                 }
             }
         }
-        .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
-        .mapControls { MapUserLocationButton() }
+        .mapStyle(roadsStyle)
+        .mapControls { MapUserLocationButton(); MapCompass() }
+    }
+
+    private var roadsStyle: MapStyle {
+        switch mapStyle {
+        case .standard: .standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll)
+        case .satellite: .imagery(elevation: .realistic)
+        case .hybrid: .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
+        }
+    }
+
+    /// Map / Satellite / Hybrid for the Twisties map.
+    private var mapStyleMenu: some View {
+        Menu {
+            Picker("Map style", selection: $mapStyle) {
+                ForEach(BaseMap.allCases) { Label($0.title, systemImage: $0.icon).tag($0) }
+            }
+        } label: {
+            Image(systemName: mapStyle.icon)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .dashPanel(radius: 10)
+        }
+        .padding(.top, 8).padding(.trailing, 8)
+        .padding(.top, 48)          // below the location and compass buttons
+        .accessibilityLabel("Map style, \(mapStyle.title)")
+        .accessibilityIdentifier("roadsMapStyle")
+    }
+
+    /// Top edge of the road panel, with the arrow that hides it to show more map.
+    private var panelHeader: some View {
+        Button {
+            withAnimation(.snappy) { listCollapsed.toggle() }
+        } label: {
+            HStack {
+                Text(listCollapsed ? "\(store.roads.count) roads · runs · drive picker" : "Roads and runs")
+                    .font(Theme.label(.subheadline)).foregroundStyle(Theme.dim)
+                Spacer()
+                Image(systemName: listCollapsed ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.panel, in: .circle)
+                    .overlay(Circle().stroke(Theme.panelStroke))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 6)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background(Theme.panel)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.panelStroke).frame(height: 1) }
+        .accessibilityLabel(listCollapsed ? "Show roads list" : "Hide roads list to see more map")
+        .accessibilityIdentifier("roadsPanelToggle")
     }
 
     private var list: some View {
@@ -115,12 +194,41 @@ struct RoadsScreen: View {
                 Label(e, systemImage: "wifi.slash").font(.footnote).foregroundStyle(.secondary)
             }
             Section {
+                Button { showPicker = true } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "wand.and.stars").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("What kind of drive?").font(.headline).foregroundStyle(.primary)
+                            Text("Tight and technical, flowing, sweepers, climbs or a cruise. Get roads near you that fit.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium")
+                    }
+                    .padding(12)
+                    .dashPanel(radius: 14)
+                }
+                .buttonStyle(.plain)
+                .listRowSeparator(.hidden)
+            }
+            Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(routes.records + RouteTemplates.all) { t in
-                            NavigationLink(value: t) { RouteTile(route: t, roads: store) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("routeTemplate")
+                            VStack(spacing: 6) {
+                                NavigationLink(value: t) { RouteTile(route: t, roads: store) }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("routeTemplate")
+                                Button { previewing = t } label: {
+                                    Label("Preview", systemImage: "play.circle.fill")
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered)
+                                .accessibilityLabel("Preview \(t.name)")
+                                .accessibilityIdentifier("previewRoute")
+                            }
+                            .frame(width: 170)
                         }
                     }
                     .padding(.horizontal)
