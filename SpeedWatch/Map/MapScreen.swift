@@ -21,43 +21,51 @@ enum BaseMap: String, CaseIterable, Identifiable {
     }
 }
 
+/// The Drive tab's map: "Where to?" and bookmarks on top, controls at the
+/// bottom, speed cameras as a toggleable layer.
 struct MapScreen: View {
     @AppStorage("baseMap") private var baseMap: BaseMap = .standard
     @State private var store: CameraStore
     @State private var trip: TripSession
     @State private var nav: NavigationModel
+    @State private var bookmarks: BookmarkStore
     @State private var showHistory = false
+    @State private var showLayers = false
+    @State private var showCameras = false
     @State private var flyover: FlyoverPlayer?
     @State private var mapRegion: MKCoordinateRegion?
     @State private var showLookAround = false
     @State private var lookAroundScene: MKLookAroundScene?
+    @State private var naming: Bookmark?
+    @State private var bookmarkName = ""
     @AppStorage("showSchools") private var showSchools = true
     @AppStorage("showHeatmap") private var showHeatmap = false
+    @AppStorage("layerCameras") private var showCameraLayer = true
+    @AppStorage("layerRedLights") private var showRedLights = true
     private let extras = ExtrasStore.shared
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
     @State private var selectedID: String?
-    @State private var district: Int?          // nil == all
 
     init(store: CameraStore = .shared) {
         _store = State(initialValue: store)
         if store === CameraStore.shared {
             _trip = State(initialValue: AppModel.shared.trip)
             _nav = State(initialValue: AppModel.shared.nav)
+            _bookmarks = State(initialValue: BookmarkStore.shared)
         } else {                                  // previews
             let trip = TripSession(store: store)
             _trip = State(initialValue: trip)
             _nav = State(initialValue: NavigationModel(trip: trip))
+            _bookmarks = State(initialValue: BookmarkStore(filename: nil))
         }
     }
 
     @MapContentBuilder
     private var overlays: some MapContent {
-        ForEach(visible) { cam in
-                zones(for: cam)
-                marker(for: cam)
-            }
+        if showCameraLayer { CameraLayer(cameras: store.cameras) }
+        if showRedLights {
             ForEach(extras.redLights) { c in
                 Annotation(c.name, coordinate: c.coordinate, anchor: .center) {
                     Image(systemName: "light.beacon.max.fill")
@@ -70,19 +78,32 @@ struct MapScreen: View {
                 }
                 .annotationTitles(.hidden)
             }
-            if showSchools {      // only once zoomed in (schoolsInView is empty at city scale)
-                ForEach(schoolsInView) { s in
-                    Annotation(s.name, coordinate: s.coordinate, anchor: .center) {
-                        Image(systemName: "figure.and.child.holdinghands")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.black)
-                            .frame(width: 18, height: 18)
-                            .background(Circle().fill(.yellow))
-                            .accessibilityLabel("School zone, \(s.name)")
-                    }
-                    .annotationTitles(.hidden)
+        }
+        if showSchools {      // only once zoomed in (schoolsInView is empty at city scale)
+            ForEach(schoolsInView) { s in
+                Annotation(s.name, coordinate: s.coordinate, anchor: .center) {
+                    Image(systemName: "figure.and.child.holdinghands")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(width: 18, height: 18)
+                        .background(Circle().fill(.yellow))
+                        .accessibilityLabel("School zone, \(s.name)")
                 }
+                .annotationTitles(.hidden)
             }
+        }
+        ForEach(bookmarks.records) { b in
+            Annotation(b.name, coordinate: b.coordinate, anchor: .bottom) {
+                Image(systemName: b.symbol)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 24, height: 24)
+                    .background(Theme.accent, in: Circle())
+                    .overlay(Circle().stroke(.black.opacity(0.6), lineWidth: 1))
+                    .accessibilityLabel("Bookmark, \(b.name)")
+            }
+            .annotationTitles(.hidden)
+        }
     }
 
     /// Schools inside the current view (with margin), so only a few dozen views exist at once.
@@ -99,10 +120,6 @@ struct MapScreen: View {
     }
 
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
-
-    private var visible: [Camera] {
-        district.map { d in store.cameras.filter { $0.district == d } } ?? store.cameras
-    }
 
     var body: some View {
         Map(position: $position, selection: $selectedID) {
@@ -122,22 +139,15 @@ struct MapScreen: View {
             MapCompass()
             MapScaleView()
         }
-        .overlay {
-            if visible.isEmpty && flyover == nil {
-                ContentUnavailableView("No cameras in this district", systemImage: "camera.metering.unknown")
-                    .background(.regularMaterial, in: .rect(cornerRadius: 16))
-                    .padding(40)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
                 if flyover != nil {
                     EmptyView()
                 } else if nav.phase == .navigating {
                     NavigationBanner(nav: nav)
-                } else if !isGuiding {
-                    header
+                } else if nav.phase == .idle || nav.phase == .searching {
+                    whereToBar
+                    BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
                 }
                 if trip.isActive || trip.location.auth == .denied {
                     TripBanner(trip: trip)
@@ -180,9 +190,27 @@ struct MapScreen: View {
         .onChange(of: nav.selectedRoute) { fitRoute() }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .sheet(isPresented: $showHistory) { HistoryScreen(history: trip.history) }
-        .onChange(of: district) { fitAll() }
-        // The brief's starting region (0.22° around downtown) leaves the
-        // southernmost Santa Teresa Blvd camera just off screen, so frame all on launch.
+        .sheet(isPresented: $showLayers) {
+            LayerSheet(baseMap: $baseMap, cameras: $showCameraLayer, redLights: $showRedLights,
+                       schools: $showSchools, heatmap: $showHeatmap,
+                       cameraCount: store.cameras.count, hasSchools: !extras.schools.isEmpty,
+                       openCameras: { showLayers = false; showCameras = true })
+                .presentationDetents([.medium, .large])
+        }
+        .fullScreenCover(isPresented: $showCameras) {
+            NavigationStack { CamerasScreen(store: store, onClose: { showCameras = false }) }
+        }
+        .alert("Name this bookmark", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
+            TextField("Name", text: $bookmarkName)
+            Button("Save") {
+                if var b = naming {
+                    b.name = bookmarkName.trimmingCharacters(in: .whitespaces).isEmpty ? "Saved spot" : bookmarkName
+                    bookmarks.upsert(b)
+                }
+                naming = nil
+            }
+            Button("Cancel", role: .cancel) { naming = nil }
+        }
         .onAppear {
             fitAll(animated: false)
             trip.onFirstAppear()
@@ -193,14 +221,11 @@ struct MapScreen: View {
     }
 
     #if DEBUG
-    /// CI hooks: `-SWDistrict N` filters, `-SWSelect first|limited|<id>` opens a sheet,
-    /// `-SWAutoTrip YES` starts a trip (for the simulated drive).
-    /// (Camera ids are wrapped in braces, which launch arguments parse as a dictionary, hence "limited".)
+    /// CI hooks: `-SWAutoTrip YES` starts a trip (for the simulated drive), `-SWShowHistory`,
+    /// `-SWFlyoverTo lat,lng [-SWFlyoverMode driver]`, `-SWNavigateTo lat,lng`.
+    /// (Camera hooks `-SWDistrict` / `-SWSelect` live on the Cameras screen.)
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
-        if defaults.object(forKey: "SWDistrict") != nil {
-            district = defaults.integer(forKey: "SWDistrict")
-        }
         if defaults.bool(forKey: "SWAutoTrip") {
             trip.start()
         }
@@ -216,12 +241,10 @@ struct MapScreen: View {
         if let dest = defaults.string(forKey: "SWNavigateTo") {
             Task { await nav.debugNavigate(to: dest) }
         }
-        if let sel = defaults.string(forKey: "SWSelect") {
-            switch sel {
-            case "first": selectedID = visible.first?.id
-            case "limited": selectedID = visible.first(where: { $0.speedLimitMph != nil })?.id
-            default: selectedID = sel
-            }
+        if defaults.bool(forKey: "SWSeedBookmarks") && bookmarks.records.isEmpty {
+            bookmarks.upsert(Bookmark(name: "Four Corners", lat: 37.2583, lng: -122.1214, symbol: "flag.checkered"))
+            bookmarks.upsert(Bookmark(name: "Hicks Staging", lat: 37.2285, lng: -121.8800, symbol: "mountain.2.fill"))
+            bookmarks.upsert(Bookmark(name: "Home", lat: 37.3382, lng: -121.8863, symbol: "house.fill"))
         }
     }
     #endif
@@ -249,41 +272,138 @@ struct MapScreen: View {
         }
     }
 
+    // MARK: - Chrome
+
+    private var whereToBar: some View {
+        Button { nav.beginSearch() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.accent)
+                Text("Where to?").font(.headline).foregroundStyle(.primary)
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.horizontal, 16)
+            .dashPanel(radius: 25)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
+        .accessibilityIdentifier("whereTo")
+    }
+
     @ViewBuilder
     private var bottomBar: some View {
         switch nav.phase {
         case .idle, .searching:
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Button { nav.beginSearch() } label: {
-                        Label("Where to?", systemImage: "magnifyingglass")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .padding(.horizontal, 14)
-                            .background(.regularMaterial, in: Capsule())
-                    }
-                    .accessibilityIdentifier("whereTo")
-                    Button { showHistory = true } label: {
-                        Image(systemName: "clock.arrow.circlepath")
-                            .font(.headline)
-                            .frame(width: 44, height: 44)
-                            .background(.regularMaterial, in: Circle())
-                    }
-                    .accessibilityLabel("Drive history")
-                    .accessibilityIdentifier("historyButton")
-                }
-                .padding(.horizontal)
-                legend
-            }
+            controlBar
         case .preview:
-            RoutePreviewCard(nav: nav, onPreviewDrive: startFlyover)
+            RoutePreviewCard(nav: nav, onPreviewDrive: startFlyover,
+                             isBookmarked: nav.destination.map { bookmarks.contains($0.placemark.coordinate) } ?? false,
+                             onBookmark: bookmarkDestination)
         case .navigating:
             NavigationBottomBar(nav: nav)
         case .arrived:
             ArrivedCard(nav: nav)
         }
     }
+
+    /// What used to be the top bar: layers, camera count, history and a big Start/Stop.
+    private var controlBar: some View {
+        HStack(spacing: 10) {
+            Button { showLayers = true } label: {
+                Image(systemName: "square.3.layers.3d")
+                    .font(.title3)
+                    .frame(width: 50, height: 50)
+                    .dashPanel(radius: 25)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Map layers")
+            .accessibilityHint("Map style, speed cameras, red-light cameras, schools and heatmap")
+            .accessibilityIdentifier("mapStyleMenu")
+            Button { showCameras = true } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(showCameraLayer ? "\(store.cameras.count)" : "OFF")
+                        .font(Theme.instrument(20, weight: .bold))
+                        .foregroundStyle(showCameraLayer ? .primary : .secondary)
+                    DashLabel("Cameras")
+                }
+                .frame(minWidth: 64, minHeight: 50, alignment: .leading)
+                .padding(.horizontal, 12)
+                .dashPanel(radius: 14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(showCameraLayer ? "\(store.cameras.count) speed cameras" : "Camera layer off")
+            .accessibilityHint("Opens the Cameras screen")
+            .accessibilityIdentifier("driveCameraCount")
+            Button { showHistory = true } label: {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.title3)
+                    .frame(width: 50, height: 50)
+                    .dashPanel(radius: 25)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Drive history")
+            .accessibilityIdentifier("historyButton")
+            Spacer(minLength: 0)
+            tripButton
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 6)
+    }
+
+    private var tripButton: some View {
+        Button {
+            trip.isActive ? trip.stop() : trip.start()
+        } label: {
+            Label(trip.isActive ? "Stop" : "Start",
+                  systemImage: trip.isActive ? "stop.fill" : defaultKind.icon)
+                .font(.headline.width(.condensed))
+                .textCase(.uppercase)
+                .frame(minWidth: 96, minHeight: 50)
+                .foregroundStyle(trip.isActive ? .white : .black)
+                .background(trip.isActive ? Color.red : Theme.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(trip.location.auth == .denied)
+        .opacity(trip.location.auth == .denied ? 0.4 : 1)
+        .accessibilityIdentifier("tripButton")
+        .contextMenu {
+            if !trip.history.vehicles.isEmpty && !trip.isActive {
+                Picker("Vehicle", selection: Binding(get: { trip.history.defaultVehicleID },
+                                                     set: { trip.history.setDefaultVehicle($0) })) {
+                    ForEach(trip.history.vehicles) { v in
+                        Label(v.title, systemImage: v.kind.icon).tag(Optional(v.id))
+                    }
+                }
+            }
+        }
+        .accessibilityHint(trip.isActive ? "Stops recording and alerts" : "Records the drive with camera alerts")
+    }
+
+    // MARK: - Bookmarks
+
+    private func route(to b: Bookmark) {
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: b.coordinate))
+        item.name = b.name
+        Task { await nav.plan(to: item) }
+    }
+
+    private func bookmarkHere() {
+        guard let c = trip.location.fix?.coordinate ?? mapRegion?.center else { return }
+        bookmarkName = ""
+        naming = Bookmark(name: "", lat: c.latitude, lng: c.longitude)
+    }
+
+    private func bookmarkDestination() {
+        guard let d = nav.destination else { return }
+        let c = d.placemark.coordinate
+        if let existing = bookmarks.records.first(where: { abs($0.lat - c.latitude) < 0.0005 && abs($0.lng - c.longitude) < 0.0005 }) {
+            bookmarks.delete(id: existing.id)
+        } else {
+            bookmarks.upsert(Bookmark(name: d.name ?? "Saved spot", lat: c.latitude, lng: c.longitude))
+        }
+    }
+
+    // MARK: - Preview drive
 
     private func startFlyover() {
         guard let route = nav.route else { return }
@@ -317,132 +437,6 @@ struct MapScreen: View {
         }
     }
 
-    /// One polyline per direction of travel. The polyline is the enforcement zone;
-    /// the pin is just the handle.
-    @MapContentBuilder
-    private func zones(for cam: Camera) -> some MapContent {
-        ForEach(Array(cam.validZones.enumerated()), id: \.offset) { _, zone in
-            MapPolyline(coordinates: zone.coordinates)
-                .stroke(cam.isActive ? Color.blue.opacity(0.75) : Color.gray.opacity(0.5),
-                        style: StrokeStyle(lineWidth: 6, lineCap: .round))
-        }
-    }
-
-    @MapContentBuilder
-    private func marker(for cam: Camera) -> some MapContent {
-        Annotation(cam.street, coordinate: cam.coordinate, anchor: .center) {
-            Image(systemName: "camera.fill")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(cam.isActive ? Color.red : .gray, in: Circle())
-                .overlay(Circle().stroke(.white, lineWidth: 2))
-                .shadow(radius: 2)
-                .accessibilityElement()
-                .accessibilityLabel("Speed camera, \(cam.street)")
-                .accessibilityValue(cam.speedLimitMph.map { "limit \($0) miles per hour" }
-                                    ?? "limit unknown")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("cameraPin")
-        }
-        .annotationTitles(.hidden)   // a MapContent modifier in iOS 17, so it goes on the Annotation
-        .tag(cam.id)
-    }
-
-    // MARK: - Chrome
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            Text(visible.count == 1 ? "1 speed camera" : "\(visible.count) speed cameras")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .accessibilityIdentifier("cameraCount")
-            Spacer()
-            Button {
-                trip.isActive ? trip.stop() : trip.start()
-            } label: {
-                Label(trip.isActive ? "Stop" : "Start",
-                      systemImage: trip.isActive ? "stop.fill" : defaultKind.icon)
-                    .font(.subheadline.weight(.semibold))
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(trip.isActive ? .red : .accentColor)
-            .disabled(trip.location.auth == .denied)
-            .accessibilityIdentifier("tripButton")
-            .contextMenu {
-                if !trip.history.vehicles.isEmpty && !trip.isActive {
-                    Picker("Vehicle", selection: Binding(get: { trip.history.defaultVehicleID },
-                                                         set: { trip.history.setDefaultVehicle($0) })) {
-                        ForEach(trip.history.vehicles) { v in
-                            Label(v.title, systemImage: v.kind.icon).tag(Optional(v.id))
-                        }
-                    }
-                }
-            }
-            .accessibilityHint(trip.isActive ? "Stops speed camera alerts" : "Starts speed camera alerts")
-            Button(action: fitAll) {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.subheadline)
-            }
-            .disabled(visible.isEmpty)
-            .accessibilityLabel("Show all visible cameras")
-            .accessibilityIdentifier("fitAll")
-            Menu {
-                Button("All districts") { district = nil }
-                ForEach(1...10, id: \.self) { d in
-                    Button("District \(d)") { district = d }
-                }
-            } label: {
-                Label(district.map { "District \($0)" } ?? "All",
-                      systemImage: "line.3.horizontal.decrease")
-                    .font(.subheadline)
-            }
-            .accessibilityHint("Filters cameras by council district")
-            .accessibilityIdentifier("districtMenu")
-        }
-        .padding(12)
-        .background(.regularMaterial, in: .rect(cornerRadius: 12))
-        .padding(.horizontal)
-    }
-
-    private var legend: some View {
-        HStack(spacing: 14) {
-            Menu {
-                Picker("Map style", selection: $baseMap) {
-                    ForEach(BaseMap.allCases) { m in
-                        Label(m.title, systemImage: m.icon).tag(m)
-                    }
-                }
-                Toggle(isOn: $showHeatmap) { Label("Heatmap of my drives", systemImage: "flame") }
-                if !extras.schools.isEmpty {
-                    Toggle(isOn: $showSchools) { Label("School zones", systemImage: "figure.and.child.holdinghands") }
-                }
-            } label: {
-                Image(systemName: baseMap.icon)
-                    .font(.body)
-                    .frame(minWidth: 44, minHeight: 32)
-            }
-            .accessibilityLabel("Map style, \(baseMap.title)")
-            .accessibilityHint("Switch between map, satellite and hybrid")
-            .accessibilityIdentifier("mapStyleMenu")
-            Label { Text("Speed zone") } icon: {
-                Capsule().fill(.blue.opacity(0.75)).frame(width: 18, height: 5)
-            }
-            Label { Text("Camera") } icon: {
-                Image(systemName: "camera.fill").foregroundStyle(.red)
-            }
-            Spacer()
-            Text("City of San José DOT · \(store.dataVersion ?? "")")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .font(.caption)
-        .padding(12)
-        .background(.regularMaterial, in: .rect(cornerRadius: 12))
-        .padding(.horizontal)
-    }
-
     // MARK: - Selection and framing
 
     private var selectedCamera: Binding<Camera?> {
@@ -450,18 +444,12 @@ struct MapScreen: View {
                 set: { selectedID = $0?.id })
     }
 
-    /// Frames every visible zone with a 15% margin.
     private func fitAll() { fitAll(animated: true) }
 
+    /// Frames all cameras (the city), which is also where most bookmarks sit.
     private func fitAll(animated: Bool) {
-        guard let first = visible.first else { return }
-        var rect = first.boundingRect
-        for cam in visible.dropFirst() { rect = rect.union(cam.boundingRect) }
-        // Extra vertical margin so pins clear the header and legend bars.
-        let target = MapCameraPosition.rect(rect.insetBy(dx: -rect.width * 0.15, dy: -rect.height * 0.25))
+        guard let target = CameraLayer.frame(store.cameras) else { return }
         guard animated else { position = target; return }
-        // Panning doesn't update `position`, so re-assigning the same rect is a
-        // no-op. Reset first, then animate to the target on the next run loop.
         position = .automatic
         DispatchQueue.main.async {
             withAnimation { position = target }
@@ -469,12 +457,97 @@ struct MapScreen: View {
     }
 }
 
-#if DEBUG
-#Preview("Map, sample data") {
-    MapScreen(store: CameraStore(cameras: Camera.samples))
+/// Saved places under "Where to?". Tap to plan a route; hold to remove.
+struct BookmarksBar: View {
+    let bookmarks: BookmarkStore
+    var onSelect: (Bookmark) -> Void
+    var onAdd: () -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(bookmarks.records) { b in
+                    Button { onSelect(b) } label: {
+                        Label(b.name, systemImage: b.symbol)
+                            .font(.subheadline.weight(.semibold).width(.condensed))
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 36)
+                            .dashPanel(radius: 18)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Plans a route here")
+                    .contextMenu {
+                        Button("Remove bookmark", systemImage: "trash", role: .destructive) { bookmarks.delete(id: b.id) }
+                    }
+                }
+                Button(action: onAdd) {
+                    Label(bookmarks.records.isEmpty ? "Bookmark this spot" : "Add", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold).width(.condensed))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .dashPanel(radius: 18)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("addBookmark")
+            }
+            .padding(.horizontal)
+        }
+        .accessibilityIdentifier("bookmarksBar")
+    }
 }
 
-#Preview("Map, empty") {
-    MapScreen(store: CameraStore(cameras: []))
+/// Map style and layers. Speed cameras are a layer now, not the whole app.
+struct LayerSheet: View {
+    @Binding var baseMap: BaseMap
+    @Binding var cameras: Bool
+    @Binding var redLights: Bool
+    @Binding var schools: Bool
+    @Binding var heatmap: Bool
+    let cameraCount: Int
+    let hasSchools: Bool
+    var openCameras: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Map") {
+                    Picker("Style", selection: $baseMap) {
+                        ForEach(BaseMap.allCases) { m in Label(m.title, systemImage: m.icon).tag(m) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section {
+                    Toggle(isOn: $cameras) { Label("Speed cameras (\(cameraCount))", systemImage: "camera.fill") }
+                        .accessibilityIdentifier("cameraLayerToggle")
+                    Toggle(isOn: $redLights) { Label("Red-light cameras", systemImage: "light.beacon.max.fill") }
+                    if hasSchools {
+                        Toggle(isOn: $schools) { Label("School zones", systemImage: "figure.and.child.holdinghands") }
+                    }
+                    Toggle(isOn: $heatmap) { Label("Heatmap of my drives", systemImage: "flame") }
+                } header: { Text("Layers") } footer: {
+                    Text("Camera alerts follow your alert settings, whether or not the layer is showing.")
+                }
+                Section {
+                    Button(action: openCameras) {
+                        Label("Open Cameras screen", systemImage: "list.bullet.rectangle")
+                    }
+                    .accessibilityIdentifier("openCameras")
+                } footer: {
+                    Text("Every San José speed camera with its limit, fines and directions.")
+                }
+            }
+            .navigationTitle("Layers")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+#if DEBUG
+#Preview("Drive map, sample data") {
+    MapScreen(store: CameraStore(cameras: Camera.samples))
 }
 #endif

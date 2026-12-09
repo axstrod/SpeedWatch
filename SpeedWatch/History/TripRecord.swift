@@ -1,7 +1,7 @@
 import Foundation
 
 /// One recorded drive. Stored on the phone only.
-struct TripRecord: Codable, Identifiable, Equatable {
+struct TripRecord: SyncedRecord {
     var id = UUID()
     var start: Date
     var end: Date
@@ -20,6 +20,10 @@ struct TripRecord: Codable, Identifiable, Equatable {
     var vehicleID: UUID?
     /// Vehicle type at the time of the trip (nil: car).
     var kindRaw: VehicleKind?
+    // Sync seam (older files decode with defaults).
+    @Defaulted<DefaultNow> var createdAt: Date = Date()
+    @Defaulted<DefaultNow> var updatedAt: Date = Date()
+    @Defaulted<DefaultLocalOnly> var syncState: SyncState = .localOnly
     var kind: VehicleKind { kindRaw ?? .car }
     var isDeductible: Bool { isBusiness && kind.standardMileageRate }
 
@@ -53,7 +57,7 @@ enum VehicleKind: String, Codable, CaseIterable, Identifiable {
 }
 
 /// A vehicle in the garage.
-struct Vehicle: Codable, Identifiable, Equatable, Hashable {
+struct Vehicle: SyncedRecord, Hashable {
     var id = UUID()
     var name: String
     /// nil in data saved before vehicle types existed: a car.
@@ -66,16 +70,24 @@ struct Vehicle: Codable, Identifiable, Equatable, Hashable {
     var model = ""
     var year: Int?
     var colorName = "blue"
+    // Sync seam (older files decode with defaults).
+    @Defaulted<DefaultNow> var createdAt: Date = Date()
+    @Defaulted<DefaultNow> var updatedAt: Date = Date()
+    @Defaulted<DefaultLocalOnly> var syncState: SyncState = .localOnly
     var title: String { name.isEmpty ? [year.map(String.init), make, model].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") : name }
     var subtitle: String { [year.map(String.init), make, model].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
 }
 
 /// Odometer reading, for the start/end-of-year figures a mileage log needs.
-struct OdometerReading: Codable, Identifiable, Equatable {
+struct OdometerReading: SyncedRecord {
     var id = UUID()
     var date: Date
     var miles: Double
     var note = ""
+    // Sync seam (older files decode with defaults).
+    @Defaulted<DefaultNow> var createdAt: Date = Date()
+    @Defaulted<DefaultNow> var updatedAt: Date = Date()
+    @Defaulted<DefaultLocalOnly> var syncState: SyncState = .localOnly
 }
 
 /// IRS business standard mileage rate in dollars per mile, by tax year.

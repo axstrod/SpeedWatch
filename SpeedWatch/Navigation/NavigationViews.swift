@@ -57,6 +57,8 @@ struct DestinationSearchSheet: View {
 struct RoutePreviewCard: View {
     @Bindable var nav: NavigationModel
     var onPreviewDrive: () -> Void = {}
+    var isBookmarked = false
+    var onBookmark: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -68,6 +70,15 @@ struct RoutePreviewCard: View {
                     }
                 }
                 Spacer()
+                if let onBookmark {
+                    Button(action: onBookmark) {
+                        Image(systemName: isBookmarked ? "star.fill" : "star")
+                            .font(.title2)
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .accessibilityLabel(isBookmarked ? "Remove bookmark" : "Bookmark this place")
+                    .accessibilityIdentifier("bookmarkDestination")
+                }
                 Button { nav.cancel() } label: {
                     Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
                 }

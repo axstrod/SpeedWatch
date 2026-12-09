@@ -2,7 +2,8 @@ import Charts
 import MapKit
 import SwiftUI
 
-/// The Drives tab: lifetime totals, recaps, chart, records, heatmap and garage.
+/// Drive stats (in You): lifetime totals, recaps, chart, records and heatmap.
+/// Pushed inside You's navigation stack.
 struct DrivesScreen: View {
     var history: HistoryStore = .shared
     var autoDrive: AutoDriveDetector? = AppModel.shared.autoDrive
@@ -19,7 +20,6 @@ struct DrivesScreen: View {
     private let cal = Calendar.current
 
     var body: some View {
-        NavigationStack {
             List {
                 if kindsUsed.count > 1 {
                     Picker("Vehicle type", selection: $kindFilter) {
@@ -43,12 +43,9 @@ struct DrivesScreen: View {
                         }
                     }
                 }
-                garage
                 autoSection
             }
             .navigationTitle("Drives")
-            .navigationDestination(for: UUID.self) { id in TripDetailView(history: history, id: id) }
-        }
     }
 
     // MARK: Lifetime
@@ -145,39 +142,6 @@ struct DrivesScreen: View {
                 }
             }
             LabeledContent("Longest streak", value: r.longestStreakDays == 1 ? "1 day" : "\(r.longestStreakDays) days")
-        }
-    }
-
-    // MARK: Garage
-
-    private var garage: some View {
-        Section {
-            ForEach(history.vehicles) { v in
-                NavigationLink { VehicleEditor(history: history, vehicle: v) } label: {
-                    HStack {
-                        Image(systemName: v.kind.icon).foregroundStyle(VehicleColor.color(v.colorName))
-                            .frame(width: 28)
-                        VStack(alignment: .leading) {
-                            Text(v.title)
-                            Text((v.subtitle.isEmpty || v.name.isEmpty ? "" : v.subtitle + " · ") + String(format: "%.1f mi", history.trips.filter { $0.vehicleID == v.id }.reduce(0) { $0 + $1.miles }))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if history.defaultVehicleID == v.id {
-                            Text("Default").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-            NavigationLink { VehicleEditor(history: history, vehicle: Vehicle(name: "")) } label: {
-                Label("Add a vehicle", systemImage: "plus")
-            }
-        } header: {
-            Text("Garage")
-        } footer: {
-            Text(history.vehicles.isEmpty
-                 ? "Add your car, motorcycle, bike or aircraft. Trips are recorded for your default vehicle."
-                 : "New trips go to your default vehicle; switch it here or by holding the Start button on the map. Speed-camera alerts are on for cars and motorcycles only.")
         }
     }
 

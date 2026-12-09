@@ -10,13 +10,6 @@ struct SpeedWatchApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            TabView {
-                MapScreen()
-                    .tabItem { Label("Map", systemImage: "map") }
-                DrivesScreen()
-                    .tabItem { Label("Drives", systemImage: "road.lanes") }
-            }
-        }
+        WindowGroup { RootView() }
     }
 }

@@ -58,6 +58,8 @@ final class HistoryStore {
 
     func update(_ trip: TripRecord) {
         guard let i = trips.firstIndex(where: { $0.id == trip.id }) else { return }
+        var trip = trip
+        trip.updatedAt = Date()
         trips[i] = trip
         save()
     }
@@ -72,6 +74,8 @@ final class HistoryStore {
     // MARK: Garage
 
     func saveVehicle(_ v: Vehicle) {
+        var v = v
+        v.updatedAt = Date()
         if let i = vehicles.firstIndex(where: { $0.id == v.id }) { vehicles[i] = v } else { vehicles.append(v) }
         if defaultVehicleID == nil || vehicles.count == 1 { setDefaultVehicle(v.id) }
         save()

@@ -1,0 +1,131 @@
+import SwiftUI
+
+/// You tab: drives and history, saved places, the Cameras screen, settings,
+/// and plain-language privacy.
+struct YouScreen: View {
+    var history: HistoryStore = .shared
+    var bookmarks: BookmarkStore = .shared
+    var cameras: CameraStore = .shared
+    @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 14) {
+                        Image(systemName: "person.crop.circle.fill")
+                            .font(.system(size: 44))
+                            .foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Driver").font(.headline)
+                            Text("No account needed. Everything here lives on this phone.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    HStack {
+                        stat(String(format: "%.0f", history.trips.reduce(0) { $0 + $1.miles }), "miles")
+                        stat("\(history.trips.count)", "drives")
+                        stat("\(streak)", "day streak")
+                    }
+                }
+
+                Section("Driving") {
+                    NavigationLink { DrivesScreen(history: history) } label: {
+                        Label("Drive stats", systemImage: "chart.bar.xaxis")
+                    }
+                    NavigationLink { HistoryList(history: history) } label: {
+                        Label("History (\(history.trips.count))", systemImage: "clock.arrow.circlepath")
+                    }
+                    Label("Saved routes arrive with navigation templates", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Saved") {
+                    NavigationLink { BookmarksList(bookmarks: bookmarks) } label: {
+                        Label("Bookmarks (\(bookmarks.records.count))", systemImage: "star")
+                    }
+                    NavigationLink { CamerasScreen(store: cameras) } label: {
+                        Label("Cameras (\(cameras.cameras.count))", systemImage: "camera")
+                    }
+                    .accessibilityIdentifier("youCameras")
+                }
+
+                Section("Settings") {
+                    Picker(selection: $displayMode) {
+                        ForEach(DisplayMode.allCases) { Text($0.title).tag($0) }
+                    } label: {
+                        Label("Display", systemImage: "moon")
+                    }
+                    .accessibilityIdentifier("displayMode")
+                }
+
+                Section {
+                    Text("Drives, cars and bookmarks are stored on this phone only, until you delete them. Nothing is uploaded and there is no account.")
+                    Text("Location is used while you record or navigate, and for automatic drive detection if you turn it on.")
+                } header: { Text("Privacy") }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            .navigationTitle("You")
+            .navigationDestination(for: UUID.self) { id in TripDetailView(history: history, id: id) }
+        }
+    }
+
+    private var streak: Int {
+        DriveStats.records(history.trips, calendar: .current).longestStreakDays
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(Theme.instrument(22, weight: .bold))
+            DashLabel(label)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Rename, reorder and delete bookmarks.
+struct BookmarksList: View {
+    let bookmarks: BookmarkStore
+    @State private var editing: Bookmark?
+    @State private var name = ""
+
+    var body: some View {
+        List {
+            if bookmarks.records.isEmpty {
+                Text("Tap \"Bookmark this spot\" under Where to? on the Drive map, or the star on a route.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(bookmarks.records) { b in
+                Button { name = b.name; editing = b } label: {
+                    HStack {
+                        Image(systemName: b.symbol).foregroundStyle(Theme.accent).frame(width: 26)
+                        Text(b.name).foregroundStyle(.primary)
+                        Spacer()
+                        Text(String(format: "%.4f, %.4f", b.lat, b.lng))
+                            .font(Theme.instrument(11)).foregroundStyle(.secondary)
+                    }
+                }
+                .contextMenu {
+                    ForEach(Bookmark.symbols, id: \.self) { sym in
+                        Button { var c = b; c.symbol = sym; bookmarks.upsert(c) } label: { Image(systemName: sym) }
+                    }
+                }
+            }
+            .onDelete { idx in idx.map { bookmarks.records[$0].id }.forEach(bookmarks.delete(id:)) }
+            .onMove { bookmarks.move(from: $0, to: $1) }
+        }
+        .navigationTitle("Bookmarks")
+        .toolbar { EditButton() }
+        .alert("Rename", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            TextField("Name", text: $name)
+            Button("Save") {
+                if var b = editing, !name.trimmingCharacters(in: .whitespaces).isEmpty { b.name = name; bookmarks.upsert(b) }
+                editing = nil
+            }
+            Button("Cancel", role: .cancel) { editing = nil }
+        }
+    }
+}

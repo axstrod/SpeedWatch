@@ -1,6 +1,8 @@
 import XCTest
 
-/// Part 2 acceptance checks, run on the CI simulator.
+/// Part 2 acceptance checks, run on the CI simulator. Since v2 phase 1 the camera
+/// map is the Cameras screen (from the Drive map's layer sheet or You), opened here
+/// with `-SWCameras YES`; the Drive map's camera layer is switched off so pins aren't counted twice.
 /// Screenshots go to $SCREENSHOT_DIR (set via TEST_RUNNER_SCREENSHOT_DIR) when present.
 final class MapAcceptanceUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -19,7 +21,7 @@ final class MapAcceptanceUITests: XCTestCase {
     private var countLabel: XCUIElement { app.staticTexts["cameraCount"] }
 
     private func launch(_ args: [String] = []) {
-        app.launchArguments = args
+        app.launchArguments = ["-SWCameras", "YES", "-layerCameras", "NO"] + args
         app.launch()
         XCTAssertTrue(countLabel.waitForExistence(timeout: 60), "header never appeared")
     }
@@ -134,7 +136,7 @@ final class MapAcceptanceUITests: XCTestCase {
         let pin = centralPin()
         let street = pin.label
         press(pin)
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10), "sheet for \(street) did not open")
+        XCTAssertTrue(row("Posted limit").waitForExistence(timeout: 10), "sheet for \(street) did not open")
         settle(2)
         snapshot("sheet-with-limit")
         XCTAssertTrue(row("Posted limit").exists, "Posted limit row missing")
@@ -207,7 +209,7 @@ final class MapAcceptanceUITests: XCTestCase {
         audit("map", into: &lines)
         chooseDistrict("District 9"); settle(4)
         press(pins.firstMatch)
-        _ = app.navigationBars.firstMatch.waitForExistence(timeout: 10)
+        _ = row("Posted limit").waitForExistence(timeout: 10)
         settle(2)
         audit("sheet", into: &lines)
         print("AUDIT issues: \(lines.count)")

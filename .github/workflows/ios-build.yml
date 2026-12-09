@@ -98,17 +98,17 @@ jobs:
             base64 -i "small-$name.jpg"
             echo "::endgroup::"
           }
-          xcrun simctl ui "$UDID" appearance light
-          shot map-light
-          shot sheet-light -SWSelect first
-          shot sheet-limit-light -SWSelect limited
-          shot zoom-district6-light -SWDistrict 6
-          shot empty-light -SWDistrict 11
-          shot hybrid-light -baseMap hybrid
-          shot satellite-light -baseMap satellite
-          xcrun simctl ui "$UDID" appearance dark
-          shot map-dark
-          shot sheet-dark -SWSelect first
+          # v2 is dark by default, so one appearance is enough.
+          shot drive -SWSeedBookmarks YES
+          shot cameras -SWCameras YES
+          shot sheet-limit -SWSelect limited
+          shot empty -SWDistrict 11
+          shot meets -SWTab meets
+          shot roads -SWTab roads
+          shot garage -SWTab garage
+          shot you -SWTab you
+          shot hybrid -baseMap hybrid -SWSeedBookmarks YES
+          shot night -displayMode night -SWSeedBookmarks YES
 
       - name: Unit tests (AlertEngine)
         timeout-minutes: 20
@@ -241,7 +241,7 @@ jobs:
           xcrun simctl ui "$UDID" increase_contrast enabled || echo "increase_contrast not supported"
           for mode in light dark; do
             xcrun simctl ui "$UDID" appearance $mode
-            for args in "map" "sheet -SWSelect limited"; do
+            for args in "drive -SWSeedBookmarks YES" "sheet -SWSelect limited"; do
               set -- $args; name=contrast-$mode-$1; shift
               xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
               xcrun simctl launch "$UDID" $ID "$@" >/dev/null &
