@@ -165,7 +165,14 @@ final class DriveCatalog {
     func recommendations(_ t: DriveType, from origin: CLLocationCoordinate2D, maxMi: Double?) -> [DriveEntry] {
         drives.filter { $0.types.contains(t) }
             .filter { d in maxMi.map { m in (distanceMi(d, from: origin) ?? .infinity) <= m } ?? true }
-            .sorted { (stats[$0.id]?.fit(t) ?? -1) > (stats[$1.id]?.fit(t) ?? -1) }
+            .sorted { score($0, t) > score($1, t) }
+    }
+
+    /// Fit for ordering. Partly traced roads rank below fully measured ones
+    /// (a short traced piece can look twistier than the whole road is).
+    func score(_ d: DriveEntry, _ t: DriveType) -> Double {
+        guard let s = stats[d.id] else { return -1_000 }
+        return s.fit(t) - (d.verified == "partial" ? 100 : 0)
     }
 
     /// Roads we know about but haven't traced, so their shape is unverified.

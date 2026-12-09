@@ -181,11 +181,12 @@ final class FlyoverPlayer {
             return MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng),
                              distance: 1600, heading: p.heading, pitch: 30)
         case .driver:
-            // A steep, close camera sits roughly above the car while looking at a
-            // point ~75 m ahead, so centre on that point and face along the road.
-            let ahead = path.pose(at: m + 140, lookBehind: 140, lookAhead: 60)
+            // The camera sits ~45 m up, roughly above the car, looking at a point
+            // ~250 m ahead: centre on that point and face along the road. Lower
+            // than this and it clips into hillsides on mountain roads.
+            let ahead = path.pose(at: m + 250, lookBehind: 250, lookAhead: 60)
             return MapCamera(centerCoordinate: .init(latitude: ahead.lat, longitude: ahead.lng),
-                             distance: 150, heading: ahead.heading, pitch: 85)
+                             distance: 260, heading: ahead.heading, pitch: 80)
         }
     }
 
