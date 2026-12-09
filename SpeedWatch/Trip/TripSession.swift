@@ -19,6 +19,8 @@ final class TripSession {
 
     /// Extra listener for every fix during a trip (turn-by-turn guidance).
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
+    /// Run mode listens here (navigation owns `onFix`).
+    @ObservationIgnored var onRunFix: ((CLLocation) -> Void)?
 
     private(set) var isActive = false
     /// Started by drive auto-detection rather than the Start button.
@@ -99,6 +101,7 @@ final class TripSession {
     private func handle(_ l: CLLocation) {
         guard isActive else { return }
         onFix?(l)
+        onRunFix?(l)
         if lastMovedPoint.map({ l.distance(from: $0) > 25 }) ?? true {
             lastMovedPoint = l; lastMovedAt = l.timestamp
         }

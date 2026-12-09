@@ -118,10 +118,12 @@ final class AppModel {
     let trip: TripSession
     let nav: NavigationModel
     let autoDrive: AutoDriveDetector
+    let run: RunModel
 
     private init() {
         trip = TripSession(store: .shared)
         nav = NavigationModel(trip: trip)
         autoDrive = AutoDriveDetector(trip: trip)
+        run = RunModel(trip: trip)
     }
 }

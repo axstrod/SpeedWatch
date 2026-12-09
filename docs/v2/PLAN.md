@@ -73,3 +73,11 @@ Reference data (cameras, roads, spots seeds) is read-only and keeps its source i
 9. **Battery**: location runs at best accuracy for the whole trip. Pause when stationary and drop to low power under 15 mph (phase 3/7).
 10. **CI and UI tests assume the camera map is the home screen.** Phase 1 moves them to the Cameras screen (launch argument `-SWCameras YES`).
 11. **Free-tier limits** (one car, one saved route, three runs) need a single `Entitlements` gate; not present yet (phase 9, but the seam is one flag).
+
+## 5. Status (2026-12-09, overnight)
+
+- Phase 1 shipped: five tabs, Drive map ("Where to?" and bookmarks on top, layers/cameras/history/Start at the bottom), cameras as a layer, Cameras screen, dark dash theme with night dim, store seam on bookmarks, routes, runs and history records.
+- Phase 2 shipped: 22 roads, corner finder (numbered corners, pace-note grades, tightening), technical and car-punishment scores computed in `RoadScoring`, cyclist-weighted best time, clean-run odds, road index (map + 5 sorts) and road detail (corner map, segments, surface/hazards with age and confidence, bail-outs with live gas/tow lookup, camera sites).
+- Road lines: 18 of 22 bundled (Apple Maps routing trimmed to each road). Redwood Gulch, Sierra and China Grade need endpoints checked in a car; Hicks derives on device. Elevation comes from Open-Meteo when online and is cached.
+- Found and fixed: MKRoute step text describes the maneuver at the END of its polyline, so turn prompts were placed one step early. Seed coordinates for Alice's look wrong (it's at Skylonda, ~37.386, -122.264).
+- CI: the camera-drive test failed after 7 AM UTC because school-zone alerts were counted as camera alerts; fixed.

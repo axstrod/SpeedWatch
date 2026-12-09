@@ -231,6 +231,34 @@ jobs:
           sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-road-detail.png --out small-road-detail.jpg >/dev/null
           echo "::group::SCREENSHOT road-detail (base64 jpeg)"; base64 -i small-road-detail.jpg; echo "::endgroup::"
 
+      - name: Simulated run (Hicks to Umunhum gate, corner call-outs, finish)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 16
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          ID=com.axstrod.SpeedWatch
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl location "$UDID" set 37.2285,-121.8800
+          : > run.out
+          xcrun simctl launch --stdout="$PWD/run.out" "$UDID" $ID -SWTab roads -SWRunTemplate tpl-hicks-umunhum -SWRunAuto YES >/dev/null &
+          for i in $(seq 1 60); do grep -q "RUN ROUTE\|RUN ERROR" run.out && break; sleep 2; done
+          grep "RUN BRIEF\|RUN ERROR" run.out || true
+          ROUTE=$(grep -m1 "RUN ROUTE" run.out | sed 's/.*RUN ROUTE //')
+          for i in $(seq 1 30); do grep -q "RUN START" run.out && break; sleep 2; done
+          xcrun simctl location "$UDID" start --speed=45 --interval=1 $ROUTE
+          for i in $(seq 1 130); do grep -q "RUN FINISH" run.out && break; sleep 5; done
+          sleep 3
+          xcrun simctl io "$UDID" screenshot screenshot-run.png || true
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-run.png --out small-run.jpg >/dev/null || true
+          echo "::group::SCREENSHOT run-finish (base64 jpeg)"; base64 -i small-run.jpg; echo "::endgroup::"
+          xcrun simctl location "$UDID" clear || true
+          grep "RUN " run.out | grep -v "RUN ROUTE" | head -80
+          calls=$(grep -cE "RUN SPEAK (long )?(left|right) ([1-6]|hairpin)" run.out || true)
+          echo "RUN corner call-outs: $calls"
+          grep -q "RUN FINISH" run.out && echo "RUN finished" || echo "RUN MISMATCH no finish"
+          [ "$calls" -gt 3 ] || echo "RUN MISMATCH too few corner call-outs"
+
       - name: UI acceptance tests
         id: uitests
         if: always()

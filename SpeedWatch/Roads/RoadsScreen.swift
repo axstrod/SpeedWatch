@@ -6,6 +6,7 @@ import SwiftUI
 struct RoadsScreen: View {
     var store: RoadStore = .shared
     var location: LocationService? = AppModel.shared.trip.location
+    var routes: RouteStore = .shared
 
     enum Sort: String, CaseIterable, Identifiable {
         case distance = "Distance", technical = "Technical", corners = "Corner density",
@@ -52,6 +53,7 @@ struct RoadsScreen: View {
             .navigationDestination(for: String.self) { id in
                 if let r = store.road(id: id) { RoadDetailView(road: r) }
             }
+            .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -65,7 +67,12 @@ struct RoadsScreen: View {
                 }
             }
             #if DEBUG
-            .onAppear { if let id = UserDefaults.standard.string(forKey: "SWRoad"), path.isEmpty { path.append(id) } }
+            .onAppear {
+                let d = UserDefaults.standard
+                if let id = d.string(forKey: "SWRoad"), path.isEmpty { path.append(id) }
+                if let t = d.string(forKey: "SWRunTemplate"), path.isEmpty,
+                   let r = RouteTemplates.all.first(where: { $0.templateID == t }) { path.append(r) }
+            }
             #endif
             .task { if !store.missingGeometry.isEmpty || store.roads.contains(where: { $0.geometry?.elevations.isEmpty ?? true }) { await store.deriveMissing() } }
         }
@@ -107,6 +114,21 @@ struct RoadsScreen: View {
                 Label(e, systemImage: "wifi.slash").font(.footnote).foregroundStyle(.secondary)
             }
             Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(routes.records + RouteTemplates.all) { t in
+                            NavigationLink(value: t) { RouteTile(route: t, roads: store) }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("routeTemplate")
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+            } header: {
+                Text("Runs: ready to go")
+            }
+            Section {
                 ForEach(sorted) { r in
                     NavigationLink(value: r.id) { RoadRow(road: r, distanceMi: distanceMi(r)) }
                         .accessibilityIdentifier("roadRow")
@@ -118,6 +140,31 @@ struct RoadsScreen: View {
             }
         }
         .listStyle(.plain)
+    }
+}
+
+/// A route template or saved route as a tile.
+struct RouteTile: View {
+    let route: SavedRoute
+    let roads: RoadStore
+
+    var body: some View {
+        let rs = route.roadIDs.compactMap { roads.road(id: $0) }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(route.kind.title.uppercased()).font(Theme.label(.caption2)).foregroundStyle(Theme.accent)
+            Text(route.name).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                ScoreMeter(label: "Tech", value: rs.map(\.scores.technical).max() ?? 3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(route.targetMinutes)").font(Theme.instrument(14, weight: .bold))
+                    DashLabel("min")
+                }
+            }
+        }
+        .padding(12)
+        .frame(width: 170, height: 130, alignment: .topLeading)
+        .dashPanel(radius: 14)
     }
 }
 
