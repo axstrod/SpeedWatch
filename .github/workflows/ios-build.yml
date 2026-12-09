@@ -135,13 +135,13 @@ jobs:
           sleep 30
           phase() {   # name, expected alerts, sleep seconds, then simctl location args
             name=$1; want=$2; secs=$3; shift 3
-            before=$(grep -c "ALERT" drive.out || true)
+            before=$(grep -c "SpeedWatch ALERT" drive.out || true)
             xcrun simctl location "$UDID" "$@"
             sleep "$secs"
-            after=$(grep -c "ALERT" drive.out || true)
+            after=$(grep -c "SpeedWatch ALERT" drive.out || true)
             got=$((after - before))
             echo "DRIVE $name: expected $want alert(s), got $got"
-            grep "ALERT" drive.out | tail -n "$got" | sed 's/^/    /' || true
+            grep "SpeedWatch ALERT" drive.out | tail -n "$got" | sed 's/^/    /' || true
             [ "$got" = "$want" ] || echo "DRIVE MISMATCH $name" | tee -a drive.result
           }
           phase "Alum Rock eastbound 30 mph" 1 110 start --speed=13.4 --interval=1 $(W "Alum Rock")
@@ -177,7 +177,7 @@ jobs:
           fail=0
           grep -q "NAV SPEAK" nav.out && echo "NAV spoken instructions present" || { echo "NAV MISMATCH no spoken instruction"; fail=1; }
           grep -q "NAV ARRIVED" nav.out && echo "NAV arrival present" || { echo "NAV MISMATCH no arrival"; fail=1; }
-          grep -q "ALERT" nav.out && echo "NAV camera alert during navigation present" || { echo "NAV MISMATCH no camera alert"; fail=1; }
+          grep -q "SpeedWatch ALERT" nav.out && echo "NAV camera alert during navigation present" || { echo "NAV MISMATCH no camera alert"; fail=1; }
           sleep 5; grep -q "HISTORY saved trip" nav.out && echo "NAV trip saved to drive history: $(grep 'HISTORY saved' nav.out)" || { echo "NAV MISMATCH trip not saved to history"; fail=1; }
           # Drive history screen with the trip just recorded.
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
@@ -205,6 +205,31 @@ jobs:
           grep -q "FLYOVER started" fly.out && echo "NAV flyover started" || { echo "NAV MISMATCH flyover did not start"; fail=1; }
           xcrun simctl location "$UDID" clear || true
           exit $fail
+
+      - name: Road geometry (Apple Maps routing, elevation) and road screenshots
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          ID=com.axstrod.SpeedWatch
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl location "$UDID" set 37.3382,-121.8863
+          : > roads.out
+          xcrun simctl launch --stdout="$PWD/roads.out" "$UDID" $ID -SWRoadDump YES -SWTab roads >/dev/null &
+          for i in $(seq 1 120); do grep -q "ROADS DONE" roads.out && break; sleep 4; done
+          grep -E "RoadStore|ROAD |ROADSTEPS|ROAD ERROR" roads.out || true
+          echo "::group::ROADGEOM"; grep "ROADGEOM" roads.out || true; echo "::endgroup::"
+          sleep 5
+          xcrun simctl io "$UDID" screenshot screenshot-roads.png
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-roads.png --out small-roads.jpg >/dev/null
+          echo "::group::SCREENSHOT roads (base64 jpeg)"; base64 -i small-roads.jpg; echo "::endgroup::"
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl launch "$UDID" $ID -SWTab roads -SWRoad rd-h9 >/dev/null &
+          sleep 25
+          xcrun simctl io "$UDID" screenshot screenshot-road-detail.png
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-road-detail.png --out small-road-detail.jpg >/dev/null
+          echo "::group::SCREENSHOT road-detail (base64 jpeg)"; base64 -i small-road-detail.jpg; echo "::endgroup::"
 
       - name: UI acceptance tests
         id: uitests

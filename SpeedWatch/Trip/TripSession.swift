@@ -127,7 +127,7 @@ final class TripSession {
                                                  redLights: extras.redLights, schools: extras.schools,
                                                  state: &extraState) {
             let text = ExtraAlertEngine.text(for: extra)
-            print("SpeedWatch ALERT \(text)"); fflush(stdout)
+            print("SpeedWatch EXTRA ALERT \(text)"); fflush(stdout)   // not counted as a camera ALERT by CI
             if case .redLight = extra { recorder.cameraPasses += 1 }
             player.say(text)
         }

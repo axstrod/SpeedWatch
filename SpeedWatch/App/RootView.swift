@@ -1,15 +1,16 @@
+import MapKit
 import SwiftUI
 
 /// Five tabs: Meets, [SECTION] (roads and runs), Drive, Garage, You.
 /// Opens on Drive so the first thing on a cold start is a usable map.
 struct RootView: View {
-    enum Tab: Hashable { case meets, roads, drive, garage, you }
-    @State private var tab: Tab = .drive
+    typealias Tab = AppRouter.Tab
+    @State private var router = AppRouter.shared
     @State private var showCameras = false
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: $router.tab) {
             MeetsScreen()
                 .tabItem { Label("Meets", systemImage: "person.3") }
                 .tag(Tab.meets)
@@ -47,15 +48,40 @@ struct RootView: View {
     private func applyDebugLaunchArguments() {
         let d = UserDefaults.standard
         switch d.string(forKey: "SWTab") {
-        case "meets": tab = .meets
-        case "roads": tab = .roads
-        case "garage": tab = .garage
-        case "you": tab = .you
+        case "meets": router.tab = .meets
+        case "roads": router.tab = .roads
+        case "garage": router.tab = .garage
+        case "you": router.tab = .you
         default: break
+        }
+        if d.bool(forKey: "SWRoadDump") {
+            Task {
+                await RoadStore.shared.deriveMissing(force: true)
+                RoadStore.shared.dumpGeometry()
+                print("SpeedWatch ROADS DONE"); fflush(stdout)
+            }
         }
         if d.bool(forKey: "SWCameras") || d.object(forKey: "SWDistrict") != nil || d.string(forKey: "SWSelect") != nil {
             showCameras = true
         }
     }
     #endif
+}
+
+/// Cross-tab navigation ("Route to the start" on a road jumps to Drive).
+@MainActor
+@Observable
+final class AppRouter {
+    static let shared = AppRouter()
+    enum Tab: Hashable { case meets, roads, drive, garage, you }
+    var tab: Tab = .drive
+
+    /// Plans a route to the start of a road and shows it on the Drive map.
+    func drive(to road: Road) {
+        guard let s = road.start else { return }
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: s))
+        item.name = "\(road.name) start"
+        tab = .drive
+        Task { await AppModel.shared.nav.plan(to: item) }
+    }
 }
