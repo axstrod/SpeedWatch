@@ -56,6 +56,7 @@ struct DestinationSearchSheet: View {
 
 struct RoutePreviewCard: View {
     @Bindable var nav: NavigationModel
+    var onPreviewDrive: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -92,14 +93,24 @@ struct RoutePreviewCard: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("routeOption")
             }
-            Button { nav.start() } label: {
-                Label("Start", systemImage: "location.north.line.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            HStack(spacing: 10) {
+                Button(action: onPreviewDrive) {
+                    Label("Preview drive", systemImage: "view.3d")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityHint("Plays the route in 3D, as if you were driving it")
+                .accessibilityIdentifier("previewDrive")
+                Button { nav.start() } label: {
+                    Label("Start", systemImage: "location.north.line.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(NavColor.go)
+                .accessibilityIdentifier("startNavigation")
             }
-            .buttonStyle(.borderedProminent)
-            .tint(NavColor.go)
-            .accessibilityIdentifier("startNavigation")
         }
         .padding(14)
         .background(.regularMaterial, in: .rect(cornerRadius: 16))

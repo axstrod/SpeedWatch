@@ -1,0 +1,178 @@
+import SwiftUI
+import Foundation
+import MapKit
+import Observation
+
+/// Position and heading at any distance along a route. Pure.
+struct FlyoverPath {
+    let points: [[Double]]
+    let cumulative: [Double]
+    let maneuvers: [RouteProgress.Maneuver]
+    var total: Double { cumulative.last ?? 0 }
+
+    struct Pose: Equatable { var lat, lng, heading: Double }
+
+    init(points: [[Double]], maneuvers: [RouteProgress.Maneuver] = []) {
+        self.points = points
+        var c: [Double] = [0]
+        for i in 1..<max(1, points.count) { c.append(c[i - 1] + RouteProgress.metres(points[i - 1], points[i])) }
+        cumulative = c
+        self.maneuvers = maneuvers
+    }
+
+    /// The point `m` metres along the route (clamped to the ends).
+    func point(at m: Double) -> [Double] {
+        guard points.count > 1 else { return points.first ?? [0, 0] }
+        let d = min(max(0, m), total)
+        var lo = 0, hi = cumulative.count - 1
+        while hi - lo > 1 { let mid = (lo + hi) / 2; if cumulative[mid] <= d { lo = mid } else { hi = mid } }
+        let seg = cumulative[hi] - cumulative[lo]
+        let f = seg > 0 ? (d - cumulative[lo]) / seg : 0
+        let a = points[lo], b = points[hi]
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+    }
+
+    /// Camera pose: heading looks from a little behind to further ahead, so turns are smooth.
+    func pose(at m: Double, lookBehind: Double = 40, lookAhead: Double = 120) -> Pose {
+        let p = point(at: m)
+        var a = point(at: m - lookBehind), b = point(at: m + lookAhead)
+        if a == b { a = point(at: total - 50); b = point(at: total) }
+        return Pose(lat: p[0], lng: p[1], heading: Self.bearing(a, b))
+    }
+
+    /// Next maneuver after `m` metres, with the distance to it.
+    func upcoming(after m: Double) -> (RouteProgress.Maneuver, Double)? {
+        maneuvers.first { $0.along > m + 5 }.map { ($0, $0.along - m) }
+    }
+
+    static func bearing(_ a: [Double], _ b: [Double]) -> Double {
+        let rad = Double.pi / 180
+        let y = sin((b[1] - a[1]) * rad) * cos(b[0] * rad)
+        let x = cos(a[0] * rad) * sin(b[0] * rad) - sin(a[0] * rad) * cos(b[0] * rad) * cos((b[1] - a[1]) * rad)
+        let deg = atan2(y, x) / rad
+        return (deg + 360).truncatingRemainder(dividingBy: 360)
+    }
+}
+
+/// Plays a route as a 3D drive-through: the camera follows the road at a chosen speed.
+@MainActor
+@Observable
+final class FlyoverPlayer {
+    static let tick: TimeInterval = 0.25
+    static let speeds: [Double] = [2, 4, 8, 16]      // × a 45 mph drive
+    static let baseMps = 20.0
+
+    let path: FlyoverPath
+    let destinationName: String
+    private(set) var along = 0.0
+    private(set) var isPlaying = false
+    var speed = 4.0
+    private(set) var camera: MapCamera
+
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    init(path: FlyoverPath, destinationName: String) {
+        self.path = path
+        self.destinationName = destinationName
+        camera = Self.camera(for: path.pose(at: 0))
+    }
+
+    var progress: Double { path.total > 0 ? along / path.total : 0 }
+    var finished: Bool { along >= path.total }
+    var coordinate: CLLocationCoordinate2D {
+        let p = path.point(at: along); return .init(latitude: p[0], longitude: p[1])
+    }
+
+    func play() {
+        if finished { along = 0 }
+        isPlaying = true
+        task?.cancel()
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Self.tick))
+                guard let self, self.isPlaying else { return }
+                self.step()
+            }
+        }
+    }
+
+    func pause() { isPlaying = false; task?.cancel(); task = nil }
+    func toggle() { isPlaying ? pause() : play() }
+
+    func seek(toFraction f: Double) {
+        along = path.total * min(max(0, f), 1)
+        camera = Self.camera(for: path.pose(at: along))
+    }
+
+    private func step() {
+        along = min(path.total, along + Self.baseMps * speed * Self.tick)
+        camera = Self.camera(for: path.pose(at: along))
+        if finished { pause() }
+    }
+
+    static func camera(for p: FlyoverPath.Pose) -> MapCamera {
+        MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng),
+                  distance: 420, heading: p.heading, pitch: 70)
+    }
+
+    static func make(route: MKRoute, destinationName: String) -> FlyoverPlayer {
+        let progress = NavigationModel.progress(for: route)
+        return FlyoverPlayer(path: FlyoverPath(points: progress.points, maneuvers: progress.maneuvers),
+                             destinationName: destinationName)
+    }
+}
+
+
+/// Controls shown while a route preview plays.
+struct FlyoverControls: View {
+    @Bindable var player: FlyoverPlayer
+    var onLookAround: () -> Void
+    var onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Preview drive to \(player.destinationName)").font(.headline).lineLimit(1)
+                    if let (m, d) = player.path.upcoming(after: player.along) {
+                        Label("\(RouteProgress.shortDistance(d)): \(m.instruction)", systemImage: maneuverIcon(m.instruction))
+                            .font(.subheadline).lineLimit(2)
+                    } else {
+                        Label(player.finished ? "Arrived" : "Continue to the destination", systemImage: "flag.checkered")
+                            .font(.subheadline)
+                    }
+                }
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Close preview")
+                .accessibilityIdentifier("closeFlyover")
+            }
+            Slider(value: Binding(get: { player.progress }, set: { player.seek(toFraction: $0) }))
+                .accessibilityLabel("Preview position")
+                .accessibilityValue("\(Int(player.progress * 100)) percent")
+            HStack {
+                Button(action: player.toggle) {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title2).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                .accessibilityIdentifier("flyoverPlay")
+                Picker("Speed", selection: $player.speed) {
+                    ForEach(FlyoverPlayer.speeds, id: \.self) { Text("\(Int($0))×").tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Button(action: onLookAround) {
+                    Image(systemName: "binoculars.fill").font(.title3).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Street-level view here")
+            }
+            Text(String(format: "%@ of %@", RouteProgress.shortDistance(player.along), RouteProgress.shortDistance(player.path.total)))
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .padding(14)
+        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .padding(.horizontal)
+    }
+}

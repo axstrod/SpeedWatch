@@ -186,6 +186,18 @@ jobs:
           xcrun simctl io "$UDID" screenshot screenshot-history.png
           sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-history.png --out small-history.jpg >/dev/null
           echo "::group::SCREENSHOT history-light (base64 jpeg)"; base64 -i small-history.jpg; echo "::endgroup::"
+          # 3D preview drive: Hicks Rd up to Mt Umunhum.
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl location "$UDID" set "37.2345,-121.8925"
+          : > fly.out
+          xcrun simctl launch --stdout="$PWD/fly.out" "$UDID" $ID -SWFlyoverTo "37.1606,-121.8986" >/dev/null &
+          sleep 45
+          xcrun simctl io "$UDID" screenshot screenshot-flyover.png
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-flyover.png --out small-flyover.jpg >/dev/null
+          echo "::group::SCREENSHOT flyover (base64 jpeg)"; base64 -i small-flyover.jpg; echo "::endgroup::"
+          cat fly.out
+          grep -q "FLYOVER started" fly.out && echo "NAV flyover started" || { echo "NAV MISMATCH flyover did not start"; fail=1; }
+          xcrun simctl location "$UDID" clear || true
           exit $fail
 
       - name: UI acceptance tests

@@ -27,6 +27,9 @@ struct MapScreen: View {
     @State private var trip: TripSession
     @State private var nav: NavigationModel
     @State private var showHistory = false
+    @State private var flyover: FlyoverPlayer?
+    @State private var showLookAround = false
+    @State private var lookAroundScene: MKLookAroundScene?
     @AppStorage("showSchools") private var showSchools = true
     @AppStorage("showHeatmap") private var showHeatmap = false
     private let extras = ExtrasStore.shared
@@ -93,7 +96,7 @@ struct MapScreen: View {
                 }
             }
         }
-        .mapStyle(baseMap.style)
+        .mapStyle(flyover != nil ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll) : baseMap.style)
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -109,7 +112,9 @@ struct MapScreen: View {
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
-                if nav.phase == .navigating {
+                if flyover != nil {
+                    EmptyView()
+                } else if nav.phase == .navigating {
                     NavigationBanner(nav: nav)
                 } else if !isGuiding {
                     header
@@ -119,8 +124,19 @@ struct MapScreen: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) { bottomBar }
-        .toolbar(isGuiding ? .hidden : .visible, for: .tabBar)
+        .safeAreaInset(edge: .bottom) {
+            if let flyover {
+                FlyoverControls(player: flyover, onLookAround: openLookAround, onClose: closeFlyover)
+            } else {
+                bottomBar
+            }
+        }
+        .toolbar(isGuiding || flyover != nil ? .hidden : .visible, for: .tabBar)
+        .onChange(of: flyover?.along) { _, _ in
+            guard let cam = flyover?.camera else { return }
+            withAnimation(.linear(duration: FlyoverPlayer.tick)) { position = .camera(cam) }
+        }
+        .lookAroundViewer(isPresented: $showLookAround, initialScene: lookAroundScene)
         .sheet(isPresented: Binding(get: { nav.phase == .searching },
                                     set: { if !$0 && nav.phase == .searching { nav.cancel() } })) {
             DestinationSearchSheet(nav: nav)
@@ -166,6 +182,13 @@ struct MapScreen: View {
             trip.start()
         }
         if defaults.bool(forKey: "SWShowHistory") { showHistory = true }
+        if let dest = defaults.string(forKey: "SWFlyoverTo") {
+            Task {
+                await nav.debugPlan(to: dest)
+                startFlyover()
+                print("SpeedWatch FLYOVER started \(flyover.map { Int($0.path.total) } ?? -1) m"); fflush(stdout)
+            }
+        }
         if let dest = defaults.string(forKey: "SWNavigateTo") {
             Task { await nav.debugNavigate(to: dest) }
         }
@@ -230,11 +253,35 @@ struct MapScreen: View {
                 legend
             }
         case .preview:
-            RoutePreviewCard(nav: nav)
+            RoutePreviewCard(nav: nav, onPreviewDrive: startFlyover)
         case .navigating:
             NavigationBottomBar(nav: nav)
         case .arrived:
             ArrivedCard(nav: nav)
+        }
+    }
+
+    private func startFlyover() {
+        guard let route = nav.route else { return }
+        let player = FlyoverPlayer.make(route: route, destinationName: nav.destination?.name ?? "destination")
+        position = .camera(player.camera)
+        flyover = player
+        player.play()
+    }
+
+    private func closeFlyover() {
+        flyover?.pause()
+        flyover = nil
+        fitRoute()
+    }
+
+    private func openLookAround() {
+        guard let player = flyover else { return }
+        player.pause()
+        let c = player.coordinate
+        Task {
+            lookAroundScene = try? await MKLookAroundSceneRequest(coordinate: c).scene
+            if lookAroundScene != nil { showLookAround = true }
         }
     }
 

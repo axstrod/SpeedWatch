@@ -222,5 +222,15 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         await plan(to: item)
         start()
     }
+
+    /// CI hook: plan a route from the current location (no guidance).
+    func debugPlan(to spec: String) async {
+        let parts = spec.split(separator: ",").compactMap { Double($0) }
+        guard parts.count == 2 else { return }
+        for _ in 0..<40 where trip.location.fix == nil { try? await Task.sleep(for: .milliseconds(500)) }
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: parts[0], longitude: parts[1])))
+        item.name = "Test destination"
+        await plan(to: item)
+    }
     #endif
 }
