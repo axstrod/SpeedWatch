@@ -21,6 +21,11 @@ final class TripSession {
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
 
     private(set) var isActive = false
+    /// Started by drive auto-detection rather than the Start button.
+    private(set) var autoStarted = false
+    /// Last time the car moved more than ~25 m (auto-stop uses it).
+    private(set) var lastMovedAt = Date()
+    @ObservationIgnored private var lastMovedPoint: CLLocation?
     private(set) var speedMph: Double?
     private(set) var nearestLimit: Int?
     private(set) var lastEvent: AlertEngine.Event?
@@ -46,11 +51,13 @@ final class TripSession {
         if location.auth == .unknown { location.requestWhenInUse() }
     }
 
-    func start() {
+    func start(auto: Bool = false) {
         guard !isActive else { return }
         if location.auth == .denied { return }
+        autoStarted = auto
+        lastMovedAt = Date(); lastMovedPoint = nil
         // Always is requested only after the user taps Start on a first trip.
-        if location.auth == .whenInUse, !hasAskedAlways {
+        if !auto, location.auth == .whenInUse, !hasAskedAlways {
             location.requestAlways()
             hasAskedAlways = true
             UserDefaults.standard.set(true, forKey: "hasAskedAlways")
@@ -59,7 +66,7 @@ final class TripSession {
         recorder = TripRecorder()
         extraState = ExtraAlertEngine.State()
         lastEvent = nil
-        UIApplication.shared.isIdleTimerDisabled = true
+        UIApplication.shared.isIdleTimerDisabled = !auto
         location.start()
         isActive = location.isRunning
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
@@ -72,6 +79,7 @@ final class TripSession {
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         isActive = false
+        autoStarted = false
         speedMph = nil
         nearestLimit = nil
         state = AlertEngine.State()
@@ -87,6 +95,9 @@ final class TripSession {
     private func handle(_ l: CLLocation) {
         guard isActive else { return }
         onFix?(l)
+        if lastMovedPoint.map({ l.distance(from: $0) > 25 }) ?? true {
+            lastMovedPoint = l; lastMovedAt = l.timestamp
+        }
         recorder.add(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                            speed: l.speed, time: l.timestamp))
         let fix = AlertEngine.Fix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,

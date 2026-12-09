@@ -28,6 +28,7 @@ struct MapScreen: View {
     @State private var nav: NavigationModel
     @State private var showHistory = false
     @AppStorage("showSchools") private var showSchools = true
+    @AppStorage("showHeatmap") private var showHeatmap = false
     private let extras = ExtrasStore.shared
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
@@ -37,9 +38,14 @@ struct MapScreen: View {
 
     init(store: CameraStore = .shared) {
         _store = State(initialValue: store)
-        let trip = TripSession(store: store)
-        _trip = State(initialValue: trip)
-        _nav = State(initialValue: NavigationModel(trip: trip))
+        if store === CameraStore.shared {
+            _trip = State(initialValue: AppModel.shared.trip)
+            _nav = State(initialValue: AppModel.shared.nav)
+        } else {                                  // previews
+            let trip = TripSession(store: store)
+            _trip = State(initialValue: trip)
+            _nav = State(initialValue: NavigationModel(trip: trip))
+        }
     }
 
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
@@ -50,6 +56,7 @@ struct MapScreen: View {
 
     var body: some View {
         Map(position: $position, selection: $selectedID) {
+            if showHeatmap { DriveHeatmapContent(trips: trip.history.trips) }
             UserAnnotation()
             routeContent
             ForEach(visible) { cam in
@@ -109,6 +116,7 @@ struct MapScreen: View {
             }
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
+        .toolbar(isGuiding ? .hidden : .visible, for: .tabBar)
         .sheet(isPresented: Binding(get: { nav.phase == .searching },
                                     set: { if !$0 && nav.phase == .searching { nav.cancel() } })) {
             DestinationSearchSheet(nav: nav)
@@ -321,6 +329,7 @@ struct MapScreen: View {
                         Label(m.title, systemImage: m.icon).tag(m)
                     }
                 }
+                Toggle(isOn: $showHeatmap) { Label("Heatmap of my drives", systemImage: "flame") }
                 if !extras.schools.isEmpty {
                     Toggle(isOn: $showSchools) { Label("School zones", systemImage: "figure.and.child.holdinghands") }
                 }

@@ -150,6 +150,14 @@ struct TripDetailView: View {
                                            .formatted(.currency(code: "USD")))
                     }
                 }
+                if !history.vehicles.isEmpty {
+                    Section {
+                        Picker("Car", selection: binding(\.vehicleID)) {
+                            Text("None").tag(UUID?.none)
+                            ForEach(history.vehicles) { v in Text(v.title).tag(Optional(v.id)) }
+                        }
+                    }
+                }
                 Section("Driving") {
                     LabeledContent("Top speed", value: String(format: "%.0f mph", t.maxSpeedMph))
                     LabeledContent("Speed cameras passed", value: "\(t.cameraPasses)")

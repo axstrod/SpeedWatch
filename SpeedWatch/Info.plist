@@ -5,12 +5,14 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Shows speed cameras ahead on your route and warns you on approach.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Warns you about speed cameras while navigating with the screen off.</string>
+	<string>Warns you about speed cameras and records your drives while the screen is off.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>SpeedCameraAlerts</key>
 		<string>Precise location lets SpeedWatch tell which side of the road you're on, so it only warns about cameras facing your direction.</string>
 	</dict>
+	<key>NSMotionUsageDescription</key>
+	<string>Detects when you start driving so trips are recorded automatically.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

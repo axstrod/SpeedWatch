@@ -17,10 +17,23 @@ struct TripRecord: Codable, Identifiable, Equatable {
     var maxSpeedMph = 0.0
     /// Simplified path, [[lat, lng]], about one point every 30 m.
     var path: [[Double]] = []
+    var vehicleID: UUID?
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
     var startLabel: String { startAddress ?? String(format: "%.4f, %.4f", startLat, startLng) }
     var endLabel: String { endAddress ?? String(format: "%.4f, %.4f", endLat, endLng) }
+}
+
+/// A car in the garage.
+struct Vehicle: Codable, Identifiable, Equatable, Hashable {
+    var id = UUID()
+    var name: String
+    var make = ""
+    var model = ""
+    var year: Int?
+    var colorName = "blue"
+    var title: String { name.isEmpty ? [year.map(String.init), make, model].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") : name }
+    var subtitle: String { [year.map(String.init), make, model].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
 }
 
 /// Odometer reading, for the start/end-of-year figures a mileage log needs.

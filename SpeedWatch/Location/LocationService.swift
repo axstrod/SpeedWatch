@@ -10,6 +10,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private(set) var isRunning = false
     /// Called for every accepted fix (accuracy under 50 m).
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
+    /// Called for significant-change fixes while no trip is running.
+    @ObservationIgnored var onPassiveFix: ((CLLocation) -> Void)?
 
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var lastMoveAt = Date()
@@ -45,6 +47,13 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         isRunning = true
     }
 
+    /// Low-power wake-ups about every 500 m, used to notice a drive starting.
+    func setSignificantChanges(_ on: Bool) {
+        guard CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }
+        if on { manager.startMonitoringSignificantLocationChanges() }
+        else { manager.stopMonitoringSignificantLocationChanges() }
+    }
+
     func stop() {
         manager.stopUpdatingLocation()
         manager.allowsBackgroundLocationUpdates = false   // blue indicator goes away
@@ -69,11 +78,18 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
-        // Skip poor fixes (tunnels, urban canyons) rather than alerting on them.
-        guard let l = locs.last, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 50 else { return }
-        fix = l
-        adaptAccuracy(to: l)
-        onFix?(l)
+        guard isRunning else {
+            // Significant-change wake-ups (auto-detect drives) while no trip is running.
+            if let l = locs.last { onPassiveFix?(l) }
+            return
+        }
+        // Every fix in a batch counts (background deliveries can bundle several),
+        // but poor fixes (tunnels, urban canyons) are skipped rather than alerted on.
+        for l in locs where l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 50 {
+            fix = l
+            adaptAccuracy(to: l)
+            onFix?(l)
+        }
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}

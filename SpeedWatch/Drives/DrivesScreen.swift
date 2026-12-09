@@ -1,0 +1,260 @@
+import Charts
+import MapKit
+import SwiftUI
+
+/// The Drives tab: lifetime totals, recaps, chart, records, heatmap and garage.
+struct DrivesScreen: View {
+    var history: HistoryStore = .shared
+    var autoDrive: AutoDriveDetector? = AppModel.shared.autoDrive
+    @State private var period: DriveStats.Period = .week
+    @AppStorage("showHeatmap") private var showHeatmap = false
+    private let cal = Calendar.current
+
+    var body: some View {
+        NavigationStack {
+            List {
+                lifetime
+                recap
+                if !history.trips.isEmpty {
+                    records
+                    Section {
+                        Toggle(isOn: $showHeatmap) {
+                            Label("Heatmap on the map", systemImage: "flame")
+                        }
+                        .accessibilityIdentifier("heatmapToggle")
+                        NavigationLink { HistoryList(history: history) } label: {
+                            Label("All drives (\(history.trips.count))", systemImage: "list.bullet")
+                        }
+                    }
+                }
+                garage
+                autoSection
+            }
+            .navigationTitle("Drives")
+            .navigationDestination(for: UUID.self) { id in TripDetailView(history: history, id: id) }
+        }
+    }
+
+    // MARK: Lifetime
+
+    private var lifetime: some View {
+        let t = DriveStats.totals(history.trips)
+        return Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Lifetime").font(.caption).foregroundStyle(.secondary).textCase(.uppercase)
+                Text(t.miles.formatted(.number.precision(.fractionLength(t.miles < 100 ? 1 : 0))) + " mi")
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .accessibilityIdentifier("lifetimeMiles")
+                HStack(spacing: 0) {
+                    stat("\(t.drives)", t.drives == 1 ? "drive" : "drives")
+                    stat(t.hours.formatted(.number.precision(.fractionLength(t.hours < 10 ? 1 : 0))), "hours")
+                    stat("\(t.places)", t.places == 1 ? "place" : "places")
+                }
+            }
+            .padding(.vertical, 6)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading) {
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Recap
+
+    private var recap: some View {
+        let now = Date()
+        let cur = DriveStats.trips(history.trips, in: DriveStats.interval(period, now: now, calendar: cal))
+        let prev = DriveStats.trips(history.trips, in: DriveStats.previous(period, now: now, calendar: cal))
+        let t = DriveStats.totals(cur), p = DriveStats.totals(prev)
+        let bars = DriveStats.bars(history.trips, period: period, now: now, calendar: cal)
+        let unit: Calendar.Component = (period == .week || period == .month) ? .day : .month
+        return Section {
+            Picker("Period", selection: $period) {
+                ForEach(DriveStats.Period.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(format: "%.1f mi", t.miles)).font(.title2.weight(.bold)).monospacedDigit()
+                if period != .all, let c = DriveStats.change(t.miles, vs: p.miles) {
+                    Text("\(c >= 0 ? "+" : "")\(c)% vs last \(period.rawValue)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(c >= 0 ? .green : .orange)
+                }
+                Spacer()
+                Text("\(t.drives) drives · \(formatDuration(t.hours * 3600))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if bars.contains(where: { $0.miles > 0 }) {
+                Chart(bars) { b in
+                    BarMark(x: .value("Date", b.start, unit: unit), y: .value("Miles", b.miles))
+                        .foregroundStyle(NavColor.route.gradient)
+                        .cornerRadius(3)
+                }
+                .chartYAxisLabel("mi")
+                .frame(height: 160)
+                .accessibilityLabel("Miles per \(unit == .day ? "day" : "month")")
+            } else {
+                Text("No drives in this \(period == .all ? "app yet" : period.rawValue).")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Recap")
+        }
+    }
+
+    // MARK: Records
+
+    private var records: some View {
+        let r = DriveStats.records(history.trips, calendar: cal)
+        return Section("Records") {
+            if let d = r.longestDrive {
+                NavigationLink(value: d.id) {
+                    LabeledContent("Longest drive", value: String(format: "%.1f mi", d.miles))
+                }
+            }
+            if let d = r.longestDay {
+                LabeledContent("Biggest day") {
+                    Text(String(format: "%.1f mi · ", d.miles) + d.date.formatted(.dateTime.month(.abbreviated).day().year()))
+                }
+            }
+            if let w = r.bestWeek {
+                LabeledContent("Biggest week") {
+                    Text(String(format: "%.1f mi · ", w.miles) + w.start.formatted(.dateTime.month(.abbreviated).day()))
+                }
+            }
+            LabeledContent("Longest streak", value: r.longestStreakDays == 1 ? "1 day" : "\(r.longestStreakDays) days")
+        }
+    }
+
+    // MARK: Garage
+
+    private var garage: some View {
+        Section {
+            ForEach(history.vehicles) { v in
+                NavigationLink { VehicleEditor(history: history, vehicle: v) } label: {
+                    HStack {
+                        Image(systemName: "car.side.fill").foregroundStyle(VehicleColor.color(v.colorName))
+                        VStack(alignment: .leading) {
+                            Text(v.title)
+                            Text(String(format: "%.1f mi", history.trips.filter { $0.vehicleID == v.id }.reduce(0) { $0 + $1.miles }))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if history.defaultVehicleID == v.id {
+                            Text("Default").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            NavigationLink { VehicleEditor(history: history, vehicle: Vehicle(name: "")) } label: {
+                Label("Add a car", systemImage: "plus")
+            }
+        } header: {
+            Text("Garage")
+        } footer: {
+            if !history.vehicles.isEmpty { Text("New drives go to your default car. Change a drive's car from its details.") }
+        }
+    }
+
+    // MARK: Auto-detect
+
+    @ViewBuilder
+    private var autoSection: some View {
+        if let autoDrive {
+            Section {
+                Toggle("Record drives automatically", isOn: Binding(get: { autoDrive.isEnabled },
+                                                                     set: { autoDrive.setEnabled($0) }))
+                    .accessibilityIdentifier("autoDetectToggle")
+            } footer: {
+                Text(autoDrive.isEnabled && autoDrive.needsAlways
+                     ? "Set Location to \"Always\" in Settings so drives start on their own."
+                     : "Starts recording when your phone is in a moving car and stops a few minutes after you park. Speed-camera alerts run during these drives too.")
+            }
+        }
+    }
+}
+
+/// Every drive, newest first (the same list as the map's history sheet).
+struct HistoryList: View {
+    let history: HistoryStore
+    var body: some View {
+        List {
+            ForEach(history.trips) { t in NavigationLink(value: t.id) { TripRow(trip: t) } }
+                .onDelete { idx in history.delete(Set(idx.map { history.trips[$0].id })) }
+        }
+        .navigationTitle("All drives")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// All drives drawn as translucent lines; overlaps build up on the most-driven roads.
+struct DriveHeatmapContent: MapContent {
+    let trips: [TripRecord]
+    var body: some MapContent {
+        ForEach(trips) { t in
+            if t.path.count >= 2 {
+                MapPolyline(coordinates: t.path.map { .init(latitude: $0[0], longitude: $0[1]) })
+                    .stroke(.red.opacity(0.3), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            }
+        }
+    }
+}
+
+enum VehicleColor {
+    static let names = ["blue", "red", "black", "white", "gray", "green", "orange", "yellow", "purple"]
+    static func color(_ name: String) -> Color {
+        switch name {
+        case "red": .red; case "black": .primary; case "white": .gray.opacity(0.5); case "gray": .gray
+        case "green": .green; case "orange": .orange; case "yellow": .yellow; case "purple": .purple
+        default: .blue
+        }
+    }
+}
+
+struct VehicleEditor: View {
+    let history: HistoryStore
+    @State var vehicle: Vehicle
+    @State private var yearText = ""
+    @Environment(\.dismiss) private var dismiss
+    private var isNew: Bool { !history.vehicles.contains { $0.id == vehicle.id } }
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Nickname (optional)", text: $vehicle.name)
+                TextField("Make (e.g. Toyota)", text: $vehicle.make)
+                TextField("Model (e.g. Camry)", text: $vehicle.model)
+                TextField("Year", text: $yearText).keyboardType(.numberPad)
+                Picker("Color", selection: $vehicle.colorName) {
+                    ForEach(VehicleColor.names, id: \.self) { Text($0.capitalized).tag($0) }
+                }
+            }
+            if !isNew {
+                Section {
+                    Button("Make default") { history.setDefaultVehicle(vehicle.id) }
+                        .disabled(history.defaultVehicleID == vehicle.id)
+                    Button("Remove car", role: .destructive) { history.deleteVehicle(vehicle.id); dismiss() }
+                }
+            }
+        }
+        .navigationTitle(isNew ? "Add a car" : vehicle.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    vehicle.year = Int(yearText)
+                    history.saveVehicle(vehicle)
+                    dismiss()
+                }
+                .disabled(vehicle.name.isEmpty && vehicle.make.isEmpty && vehicle.model.isEmpty)
+            }
+        }
+        .onAppear { yearText = vehicle.year.map(String.init) ?? "" }
+    }
+}
