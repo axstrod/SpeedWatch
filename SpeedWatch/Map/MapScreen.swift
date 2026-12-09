@@ -28,7 +28,7 @@ struct MapScreen: View {
     @State private var nav: NavigationModel
     @State private var showHistory = false
     @State private var flyover: FlyoverPlayer?
-    @State private var mapSpan = 1.0
+    @State private var mapRegion: MKCoordinateRegion?
     @State private var showLookAround = false
     @State private var lookAroundScene: MKLookAroundScene?
     @AppStorage("showSchools") private var showSchools = true
@@ -52,22 +52,9 @@ struct MapScreen: View {
         }
     }
 
-    private var defaultKind: VehicleKind {
-        trip.isActive ? trip.kind : (trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car)
-    }
-
-    private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
-
-    private var visible: [Camera] {
-        district.map { d in store.cameras.filter { $0.district == d } } ?? store.cameras
-    }
-
-    var body: some View {
-        Map(position: $position, selection: $selectedID) {
-            if showHeatmap { DriveHeatmapContent(trips: trip.history.trips) }
-            UserAnnotation()
-            routeContent
-            ForEach(visible) { cam in
+    @MapContentBuilder
+    private var overlays: some MapContent {
+        ForEach(visible) { cam in
                 zones(for: cam)
                 marker(for: cam)
             }
@@ -83,8 +70,8 @@ struct MapScreen: View {
                 }
                 .annotationTitles(.hidden)
             }
-            if showSchools && mapSpan < 0.08 {      // only once zoomed in: 300+ schools would bury the map
-                ForEach(extras.schools) { s in
+            if showSchools {      // only once zoomed in (schoolsInView is empty at city scale)
+                ForEach(schoolsInView) { s in
                     Annotation(s.name, coordinate: s.coordinate, anchor: .center) {
                         Image(systemName: "figure.and.child.holdinghands")
                             .font(.system(size: 9, weight: .bold))
@@ -96,8 +83,39 @@ struct MapScreen: View {
                     .annotationTitles(.hidden)
                 }
             }
+    }
+
+    /// Schools inside the current view (with margin), so only a few dozen views exist at once.
+    private var schoolsInView: [School] {
+        guard let r = mapRegion, r.span.latitudeDelta < 0.08 else { return [] }
+        let dLat = r.span.latitudeDelta * 0.75, dLng = r.span.longitudeDelta * 0.75
+        return extras.schools.filter {
+            abs($0.lat - r.center.latitude) < dLat && abs($0.lng - r.center.longitude) < dLng
         }
-        .onMapCameraChange(frequency: .onEnd) { ctx in mapSpan = ctx.region.span.latitudeDelta }
+    }
+
+    private var defaultKind: VehicleKind {
+        trip.isActive ? trip.kind : (trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car)
+    }
+
+    private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
+
+    private var visible: [Camera] {
+        district.map { d in store.cameras.filter { $0.district == d } } ?? store.cameras
+    }
+
+    var body: some View {
+        Map(position: $position, selection: $selectedID) {
+            if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }
+            UserAnnotation()
+            routeContent
+            // During a preview drive only the route is drawn: fewer views per frame.
+            if flyover == nil { overlays }
+        }
+        .onMapCameraChange(frequency: .onEnd) { ctx in
+            guard flyover == nil else { return }
+            mapRegion = ctx.region
+        }
         .mapStyle(flyover != nil ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll) : baseMap.style)
         .mapControls {
             MapUserLocationButton()
@@ -139,7 +157,7 @@ struct MapScreen: View {
         .toolbar(isGuiding || flyover != nil ? .hidden : .visible, for: .tabBar)
         .onChange(of: flyover?.along) { _, _ in
             guard let cam = flyover?.camera else { return }
-            withAnimation(.linear(duration: FlyoverPlayer.tick)) { position = .camera(cam) }
+            position = .camera(cam)          // set every frame; no animation to restart
         }
         .lookAroundViewer(isPresented: $showLookAround, initialScene: lookAroundScene)
         .sheet(isPresented: Binding(get: { nav.phase == .searching },

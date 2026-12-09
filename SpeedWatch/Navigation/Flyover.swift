@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import QuartzCore
 import MapKit
 import Observation
 
@@ -58,7 +59,6 @@ struct FlyoverPath {
 @MainActor
 @Observable
 final class FlyoverPlayer {
-    static let tick: TimeInterval = 0.25
     static let speeds: [Double] = [2, 4, 8, 16]      // × a 45 mph drive
     static let baseMps = 20.0
 
@@ -76,14 +76,17 @@ final class FlyoverPlayer {
     func setMode(_ m: Mode) {
         mode = m
         if m == .driver, speed > 4 { speed = 4 }   // close-up 3D tiles need time to load
-        camera = Self.camera(for: path, at: along, mode: m)
+        heading = nil
+        updateCamera(dt: 0)
     }
     private(set) var along = 0.0
     private(set) var isPlaying = false
     var speed = 4.0
     private(set) var camera: MapCamera
 
-    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var link: CADisplayLink?
+    @ObservationIgnored private var lastFrame: CFTimeInterval?
+    @ObservationIgnored private var heading: Double?
 
     init(path: FlyoverPath, destinationName: String) {
         self.path = path
@@ -101,30 +104,48 @@ final class FlyoverPlayer {
     }
 
     func play() {
-        if finished { along = 0 }
+        if finished { seek(toFraction: 0) }
         isPlaying = true
-        task?.cancel()
-        task = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(Self.tick))
-                guard let self, self.isPlaying else { return }
-                self.step()
-            }
-        }
+        link?.invalidate()
+        let l = CADisplayLink(target: LinkTarget { [weak self] link in self?.frame(link) },
+                              selector: #selector(LinkTarget.fire(_:)))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        l.add(to: .main, forMode: .common)
+        link = l
+        lastFrame = nil
     }
 
-    func pause() { isPlaying = false; task?.cancel(); task = nil }
+    func pause() { isPlaying = false; link?.invalidate(); link = nil }
     func toggle() { isPlaying ? pause() : play() }
 
     func seek(toFraction f: Double) {
         along = path.total * min(max(0, f), 1)
-        camera = Self.camera(for: path, at: along, mode: mode)
+        heading = nil                                  // jump straight to the new direction
+        updateCamera(dt: 0)
     }
 
-    private func step() {
-        along = min(path.total, along + Self.baseMps * speed * Self.tick)
-        camera = Self.camera(for: path, at: along, mode: mode)
+    /// Called every screen frame while playing: move a little and turn smoothly.
+    private func frame(_ l: CADisplayLink) {
+        let now = l.timestamp
+        let dt = lastFrame.map { min(0.1, now - $0) } ?? 0
+        lastFrame = now
+        along = min(path.total, along + Self.baseMps * speed * dt)
+        updateCamera(dt: dt)
         if finished { pause() }
+    }
+
+    private func updateCamera(dt: Double) {
+        var cam = Self.camera(for: path, at: along, mode: mode)
+        let target = cam.heading
+        if let h = heading, dt > 0 {
+            // Ease toward the road's direction (about a third of a second to settle).
+            let diff = (target - h + 540).truncatingRemainder(dividingBy: 360) - 180
+            heading = (h + diff * (1 - exp(-dt * 3)) + 360).truncatingRemainder(dividingBy: 360)
+        } else {
+            heading = target
+        }
+        cam.heading = heading ?? target
+        camera = cam
     }
 
     static func camera(for path: FlyoverPath, at m: Double, mode: Mode) -> MapCamera {
@@ -244,4 +265,11 @@ private struct DashShape: Shape {
         p.closeSubpath()
         return p
     }
+}
+
+/// CADisplayLink needs an NSObject target; this forwards each frame to a closure.
+private final class LinkTarget: NSObject {
+    let action: (CADisplayLink) -> Void
+    init(_ action: @escaping (CADisplayLink) -> Void) { self.action = action }
+    @objc func fire(_ link: CADisplayLink) { action(link) }
 }
