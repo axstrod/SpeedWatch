@@ -87,7 +87,12 @@ final class RoadStore {
             }
         }
         if var g = geometry, g.elevations.isEmpty {
-            g.elevations = (try? await Self.elevations(for: LineSimplifier.sample(g.coordinates, count: 100))) ?? []
+            let samples = LineSimplifier.sample(g.coordinates, count: 100)
+            for attempt in 0..<3 where g.elevations.isEmpty {   // the free API rate-limits bursts
+                if attempt > 0 { try? await Task.sleep(nanoseconds: UInt64(attempt) * 3_000_000_000) }
+                g.elevations = (try? await Self.elevations(for: samples)) ?? []
+            }
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
             geometry = g
         }
         roads[i].setGeometry(geometry)

@@ -1,4 +1,5 @@
 {
+  "note": "Redwood Gulch, Sierra and China Grade are left out until their endpoints are checked in a car; their first attempts routed onto other roads.",
   "source": "Hand-placed endpoints (and vias where needed) so Apple Maps driving directions follow each road. Geometry is derived on device from MKDirections and checked in CI against the seed length and the road name in the route steps. Interim until an OSM build (Overpass is unreachable from both build machines as of 2026-12-09).",
   "asOf": "2026-12-09",
   "roads": {
@@ -9,10 +10,8 @@
     "rd-tunitas":     [[37.3573, -122.3980], [37.4210, -122.3175]],
     "rd-alpine":      [[37.3255, -122.1880], [37.2985, -122.2712]],
     "rd-oldlahonda":  [[37.3925, -122.2485], [37.3660, -122.2570]],
-    "rd-redwoodgulch":[[37.2592, -122.0890], [37.2850, -122.0710]],
-    "rd-hicks":       [[37.2285, -121.8800], [37.2083, -121.8990]],
+    "rd-hicks":       [[37.2285, -121.8800], [37.1606, -121.8986]],
     "rd-calaveras":   [[37.4455, -121.8345], [37.5195, -121.8380]],
-    "rd-sierra":      [[37.4075, -121.8370], [37.3925, -121.7986]],
     "rd-130":         [[37.3662, -121.8124], [37.3414, -121.6429]],
     "rd-mines":       [[37.6500, -121.7450], [37.4000, -121.5000]],
     "rd-236":         [[37.2350, -122.1590], [37.1720, -122.2220]],
@@ -20,7 +19,6 @@
     "rd-empire":      [[37.0010, -122.0660], [37.0700, -122.1450]],
     "rd-bonny":       [[37.0060, -122.1840], [37.0450, -122.1500]],
     "rd-jamison":     [[37.1420, -122.1360], [37.1460, -122.1800]],
-    "rd-chinagrade":  [[37.1520, -122.1610], [37.1800, -122.2200]],
     "rd-soquel":      [[36.9905, -121.9563], [37.1050, -121.9480]],
     "rd-eureka":      [[36.9900, -121.8060], [37.0620, -121.8590]],
     "rd-highland":    [[37.0620, -121.8590], [37.1040, -121.8600]]

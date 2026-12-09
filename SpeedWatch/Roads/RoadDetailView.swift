@@ -103,7 +103,7 @@ struct RoadDetailView: View {
                 .frame(height: 280)
                 .listRowInsets(EdgeInsets())
             } else {
-                Label("Road line not loaded yet. It loads with a signal and is kept for offline use.", systemImage: "wifi.slash")
+                Label("Road line not mapped yet. Lines load with a signal and are kept for offline use; a few roads still need a pass with a phone in the car.", systemImage: "wifi.slash")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

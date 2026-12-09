@@ -183,8 +183,10 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         let pts = coordinates(route.polyline).map { [$0.latitude, $0.longitude] }
         let probe = RouteProgress(points: pts, maneuvers: [])
         var maneuvers: [RouteProgress.Maneuver] = []
+        // A step's text describes the maneuver at the END of its polyline (the
+        // arrival step covers the last stretch), so the maneuver point is `.last`.
         for step in route.steps.dropFirst() where !step.instructions.isEmpty {
-            guard let c = coordinates(step.polyline).first else { continue }
+            guard let c = coordinates(step.polyline).last else { continue }
             maneuvers.append(.init(along: probe.alongRoute(of: .init(lat: c.latitude, lng: c.longitude)),
                                    instruction: step.instructions))
         }

@@ -92,7 +92,9 @@ struct RouteProgress {
         offCount = 0
 
         // Arrival
-        if let end = points.last, remaining <= Self.arriveM || Self.metres([fix.lat, fix.lng], end) <= Self.arriveM {
+        // Near the end point only counts past halfway: loops and out-and-backs start there too.
+        if let end = points.last, remaining <= Self.arriveM
+            || (Self.metres([fix.lat, fix.lng], end) <= Self.arriveM && along > total * 0.5) {
             arrived = true
             return [.arrived]
         }
