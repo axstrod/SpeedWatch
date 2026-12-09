@@ -75,6 +75,7 @@ final class FlyoverPlayer {
 
     func setMode(_ m: Mode) {
         mode = m
+        if m == .driver, speed > 4 { speed = 4 }   // close-up 3D tiles need time to load
         camera = Self.camera(for: path, at: along, mode: m)
     }
     private(set) var along = 0.0
@@ -135,9 +136,9 @@ final class FlyoverPlayer {
         case .driver:
             // A steep, close camera sits roughly above the car while looking at a
             // point ~75 m ahead, so centre on that point and face along the road.
-            let ahead = path.pose(at: m + 75, lookBehind: 75, lookAhead: 60)
+            let ahead = path.pose(at: m + 140, lookBehind: 140, lookAhead: 60)
             return MapCamera(centerCoordinate: .init(latitude: ahead.lat, longitude: ahead.lng),
-                             distance: 80, heading: ahead.heading, pitch: 85)
+                             distance: 150, heading: ahead.heading, pitch: 85)
         }
     }
 
@@ -208,38 +209,27 @@ struct FlyoverControls: View {
     }
 }
 
-/// Windshield frame for the driver view: dark hood and dash at the bottom, pillars at the sides.
+/// Dashboard strip for the driver view, drawn just above the preview controls.
 struct DriverDashOverlay: View {
     let mph: Double
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .bottom) {
-                // A-pillars
-                HStack {
-                    LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: g.size.width * 0.09)
-                    Spacer()
-                    LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: g.size.width * 0.09)
-                }
-                // Hood and dash
-                DashShape()
-                    .fill(LinearGradient(colors: [Color(white: 0.16), .black], startPoint: .top, endPoint: .bottom))
-                    .frame(height: g.size.height * 0.2)
-                    .overlay(alignment: .center) {
-                        VStack(spacing: 0) {
-                            Text("\(Int(mph.rounded()))").font(.system(size: 30, weight: .semibold, design: .rounded))
-                            Text("mph").font(.caption2)
-                        }
-                        .foregroundStyle(.white.opacity(0.9))
-                        .monospacedDigit()
-                        .offset(y: g.size.height * 0.02)
+        DashShape()
+            .fill(LinearGradient(colors: [Color(white: 0.18), .black], startPoint: .top, endPoint: .bottom))
+            .frame(height: 90)
+            .overlay {
+                HStack(spacing: 18) {
+                    Image(systemName: "steeringwheel").font(.title)
+                    VStack(spacing: 0) {
+                        Text("\(Int(mph.rounded()))").font(.system(size: 28, weight: .semibold, design: .rounded))
+                        Text("mph").font(.caption2)
                     }
+                    .monospacedDigit()
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .offset(y: 14)
             }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

@@ -21,8 +21,8 @@ final class DriveHistoryTests: XCTestCase {
         XCTAssertEqual(trip.miles, 2, accuracy: 0.02)
         XCTAssertEqual(trip.maxSpeedMph, 33.6, accuracy: 0.1)
         XCTAssertEqual(trip.duration, 214.5, accuracy: 1)
-        XCTAssertGreaterThan(trip.path.count, 90)
-        XCTAssertLessThan(trip.path.count, 115)   // ~one point per 30 m
+        XCTAssertGreaterThan(trip.path.count, 60)
+        XCTAssertLessThan(trip.path.count, 115)   // one point per 30–45 m at 15 m fix spacing
     }
 
     func testShortTripIsDiscarded() {

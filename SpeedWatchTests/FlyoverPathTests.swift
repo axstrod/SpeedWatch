@@ -51,7 +51,7 @@ final class FlyoverPathTests: XCTestCase {
         player.seek(toFraction: 0.2)                     // 400 m along the eastbound leg
         player.setMode(.driver)
         XCTAssertEqual(player.camera.heading, 90, accuracy: 1)
-        XCTAssertEqual(player.camera.distance, 80, accuracy: 0.1)
-        XCTAssertEqual(player.camera.centerCoordinate.longitude, east(475), accuracy: 1e-5)
+        XCTAssertEqual(player.camera.distance, 150, accuracy: 0.1)
+        XCTAssertEqual(player.camera.centerCoordinate.longitude, east(540), accuracy: 1e-5)
     }
 }

@@ -103,11 +103,6 @@ struct MapScreen: View {
             MapScaleView()
         }
         .overlay {
-            if let flyover, flyover.mode == .driver {
-                DriverDashOverlay(mph: flyover.displayMph)
-            }
-        }
-        .overlay {
             if visible.isEmpty && flyover == nil {
                 ContentUnavailableView("No cameras in this district", systemImage: "camera.metering.unknown")
                     .background(.regularMaterial, in: .rect(cornerRadius: 16))
@@ -131,7 +126,10 @@ struct MapScreen: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let flyover {
-                FlyoverControls(player: flyover, onLookAround: openLookAround, onClose: closeFlyover)
+                VStack(spacing: 0) {
+                    if flyover.mode == .driver { DriverDashOverlay(mph: flyover.displayMph) }
+                    FlyoverControls(player: flyover, onLookAround: openLookAround, onClose: closeFlyover)
+                }
             } else {
                 bottomBar
             }
