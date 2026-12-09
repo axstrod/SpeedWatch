@@ -165,7 +165,7 @@ jobs:
           echo "NAV from $START to $DEST"
           xcrun simctl location "$UDID" set "$START"
           : > nav.out
-          xcrun simctl launch --stdout="$PWD/nav.out" "$UDID" $ID -SWAutoTrip YES -SWNavigateTo "$DEST" >/dev/null &
+          xcrun simctl launch --stdout="$PWD/nav.out" "$UDID" $ID -SWAutoTrip YES -SWStopOnArrive YES -SWNavigateTo "$DEST" >/dev/null &
           for i in $(seq 1 60); do grep -q "NAV ROUTE\|NAV ERROR" nav.out && break; sleep 2; done
           ROUTE=$(grep -m1 "NAV ROUTE" nav.out | sed 's/.*NAV ROUTE //')
           if [ -z "$ROUTE" ]; then echo "NAV MISMATCH no route"; cat nav.out; exit 1; fi
@@ -178,6 +178,14 @@ jobs:
           grep -q "NAV SPEAK" nav.out && echo "NAV spoken instructions present" || { echo "NAV MISMATCH no spoken instruction"; fail=1; }
           grep -q "NAV ARRIVED" nav.out && echo "NAV arrival present" || { echo "NAV MISMATCH no arrival"; fail=1; }
           grep -q "ALERT" nav.out && echo "NAV camera alert during navigation present" || { echo "NAV MISMATCH no camera alert"; fail=1; }
+          sleep 5; grep -q "HISTORY saved trip" nav.out && echo "NAV trip saved to drive history: $(grep 'HISTORY saved' nav.out)" || { echo "NAV MISMATCH trip not saved to history"; fail=1; }
+          # Drive history screen with the trip just recorded.
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl launch "$UDID" $ID -SWShowHistory YES >/dev/null &
+          sleep 25
+          xcrun simctl io "$UDID" screenshot screenshot-history.png
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-history.png --out small-history.jpg >/dev/null
+          echo "::group::SCREENSHOT history-light (base64 jpeg)"; base64 -i small-history.jpg; echo "::endgroup::"
           exit $fail
 
       - name: UI acceptance tests

@@ -26,6 +26,7 @@ struct MapScreen: View {
     @State private var store: CameraStore
     @State private var trip: TripSession
     @State private var nav: NavigationModel
+    @State private var showHistory = false
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
@@ -92,11 +93,15 @@ struct MapScreen: View {
             case .navigating:
                 withAnimation { position = .userLocation(followsHeading: true, fallback: .automatic) }
             case .idle: fitAll()
+            #if DEBUG
+            case .arrived where UserDefaults.standard.bool(forKey: "SWStopOnArrive"): trip.stop()
+            #endif
             default: break
             }
         }
         .onChange(of: nav.selectedRoute) { fitRoute() }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
+        .sheet(isPresented: $showHistory) { HistoryScreen(history: trip.history) }
         .onChange(of: district) { fitAll() }
         // The brief's starting region (0.22° around downtown) leaves the
         // southernmost Santa Teresa Blvd camera just off screen, so frame all on launch.
@@ -121,6 +126,7 @@ struct MapScreen: View {
         if defaults.bool(forKey: "SWAutoTrip") {
             trip.start()
         }
+        if defaults.bool(forKey: "SWShowHistory") { showHistory = true }
         if let dest = defaults.string(forKey: "SWNavigateTo") {
             Task { await nav.debugNavigate(to: dest) }
         }
@@ -162,16 +168,26 @@ struct MapScreen: View {
         switch nav.phase {
         case .idle, .searching:
             VStack(spacing: 8) {
-                Button { nav.beginSearch() } label: {
-                    Label("Where to?", systemImage: "magnifyingglass")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .background(.regularMaterial, in: Capsule())
+                HStack(spacing: 8) {
+                    Button { nav.beginSearch() } label: {
+                        Label("Where to?", systemImage: "magnifyingglass")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 14)
+                            .background(.regularMaterial, in: Capsule())
+                    }
+                    .accessibilityIdentifier("whereTo")
+                    Button { showHistory = true } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.headline)
+                            .frame(width: 44, height: 44)
+                            .background(.regularMaterial, in: Circle())
+                    }
+                    .accessibilityLabel("Drive history")
+                    .accessibilityIdentifier("historyButton")
                 }
                 .padding(.horizontal)
-                .accessibilityIdentifier("whereTo")
                 legend
             }
         case .preview:

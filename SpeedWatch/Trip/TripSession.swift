@@ -8,6 +8,8 @@ import os
 final class TripSession {
     let location: LocationService
     private let store: CameraStore
+    let history: HistoryStore
+    @ObservationIgnored private var recorder = TripRecorder()
     @ObservationIgnored private let player = AlertPlayer()
     @ObservationIgnored private var state = AlertEngine.State()
     @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Trip")
@@ -26,8 +28,10 @@ final class TripSession {
         return s > Double(l + 11)
     }
 
-    init(store: CameraStore = .shared, location: LocationService = LocationService()) {
+    init(store: CameraStore = .shared, location: LocationService = LocationService(),
+         history: HistoryStore? = nil) {
         self.store = store
+        self.history = history ?? .shared
         self.location = location
         location.onFix = { [weak self] l in
             MainActor.assumeIsolated { self?.handle(l) }
@@ -49,6 +53,7 @@ final class TripSession {
             UserDefaults.standard.set(true, forKey: "hasAskedAlways")
         }
         state = AlertEngine.State()
+        recorder = TripRecorder()
         lastEvent = nil
         UIApplication.shared.isIdleTimerDisabled = true
         location.start()
@@ -58,6 +63,8 @@ final class TripSession {
     }
 
     func stop() {
+        if isActive, let record = recorder.finish() { history.add(record) }
+        recorder = TripRecorder()
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         isActive = false
@@ -76,6 +83,8 @@ final class TripSession {
     private func handle(_ l: CLLocation) {
         guard isActive else { return }
         onFix?(l)
+        recorder.add(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
+                           speed: l.speed, time: l.timestamp))
         let fix = AlertEngine.Fix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                                   course: l.course, speed: l.speed)
         // Bounding-box prefilter (~1 km) before any distance math.
@@ -87,6 +96,8 @@ final class TripSession {
         nearestLimit = near.flatMap { $0.0.limit(in: $0.1) }
         if let event = AlertEngine.evaluate(fix: fix, near: nearby, state: &state) {
             lastEvent = event
+            recorder.cameraPasses += 1
+            if case .overLimit = event { recorder.overLimitAlerts += 1 }
             let text = AlertPlayer.text(for: event)
             print("SpeedWatch ALERT \(event.camera.street): \(text)")
             fflush(stdout)
