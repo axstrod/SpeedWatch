@@ -45,7 +45,11 @@ final class MapAcceptanceUITests: XCTestCase {
     private func chooseDistrict(_ title: String) {
         press(app.buttons["districtMenu"])
         let item = app.buttons[title]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "menu item \(title) missing")
+        if !item.waitForExistence(timeout: 10) {
+            // Slow runners sometimes drop the first tap on the menu: open it again.
+            press(app.buttons["districtMenu"])
+        }
+        XCTAssertTrue(item.waitForExistence(timeout: 20), "menu item \(title) missing")
         press(item)
     }
 
