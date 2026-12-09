@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-/// Five tabs: Meets, [SECTION] (roads and runs), Drive, Garage, You.
+/// Five tabs: Meets, Twisties (roads and runs), Drive, Garage, You.
 /// Opens on Drive so the first thing on a cold start is a usable map.
 struct RootView: View {
     typealias Tab = AppRouter.Tab

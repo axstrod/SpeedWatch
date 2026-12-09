@@ -7,7 +7,7 @@ Brief: car-culture repositioning (three parts, pasted 2026-12-09). Cameras becom
 | Phase | What ships | Needs server? |
 |---|---|---|
 | 0 (now) | Store seam: UUID, `createdAt`, `updatedAt`, `syncState` on every record; `RecordStore` protocol + local JSON implementation | no |
-| 1 | IA migration: five tabs (Meets, [SECTION], Drive, Garage, You); dark dash theme + night dim; Drive map with "Where to?" on top, bookmarks bar, controls at the bottom; cameras remapped to a toggleable layer; Cameras screen (old home: map, list, district filter, detail) from the layer sheet and from You | no |
+| 1 | IA migration: five tabs (Meets, Twisties, Drive, Garage, You); dark dash theme + night dim; Drive map with "Where to?" on top, bookmarks bar, controls at the bottom; cameras remapped to a toggleable layer; Cameras screen (old home: map, list, district filter, detail) from the layer sheet and from You | no |
 | 2 | Roads: model, 22-road seed, dual difficulty (`difficulty_technical`, `car_punishment`, `clearance_risk`) computed in code from geometry + hazards, index (split map/list, sorts), road detail (numbered corners, hazards with age + confidence, best time weighted by cyclists, bail-outs, cameras nearby) | no |
 | 3 | Navigation: route templates (7 seeded), briefing with hold-to-arm, corner-level call-outs, junction discipline ("stay on X", missed-turn chime, reroute back to the missed waypoint), passing zones, GPS-loss freeze, regroup/bail-outs, post-run card | no |
 | **Backend** | **Lands before phase 4.** Accounts (Sign in with Apple), account deletion, location privacy policy, moderation queue, server-side App Store receipt validation, sync endpoint for the store seam | yes |
@@ -22,7 +22,7 @@ Brief: car-culture repositioning (three parts, pasted 2026-12-09). Cameras becom
 
 Each phase ships as its own CI-verified build and stops for review when asked. Phases 1 and 2 first, then stop.
 
-## 2. Section name (pick one; code uses `SectionName.title`, currently "[SECTION]")
+## 2. Section name (pick one; code uses `SectionName.title`, now "The Twisties" / tab "Twisties", picked by John)
 
 | Name | Nav label | Why |
 |---|---|---|

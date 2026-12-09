@@ -2,7 +2,7 @@ import CoreLocation
 import MapKit
 import SwiftUI
 
-/// [SECTION] tab: split map and sortable road index.
+/// Twisties tab: split map and sortable road index.
 struct RoadsScreen: View {
     var store: RoadStore = .shared
     var location: LocationService? = AppModel.shared.trip.location

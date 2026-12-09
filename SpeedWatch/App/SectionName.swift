@@ -1,7 +1,6 @@
-/// Name of the roads-and-runs section. Placeholder until John picks one
-/// (candidates in docs/v2/PLAN.md: Clean Runs / Runs recommended).
+/// Name of the roads-and-runs section (John picked "The Twisties", 2026-12-09).
 enum SectionName {
-    static let title = "[SECTION]"
-    static let navLabel = "[SECTION]"
+    static let title = "The Twisties"
+    static let navLabel = "Twisties"
     static let icon = "point.topleft.down.to.point.bottomright.curvepath"
 }
