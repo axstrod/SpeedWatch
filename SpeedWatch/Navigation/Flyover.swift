@@ -22,6 +22,8 @@ struct FlyoverPath {
     }
 
     /// The point `m` metres along the route (clamped to the ends).
+    var coordinates: [CLLocationCoordinate2D] { points.map { .init(latitude: $0[0], longitude: $0[1]) } }
+
     func point(at m: Double) -> [Double] {
         guard points.count > 1 else { return points.first ?? [0, 0] }
         let d = min(max(0, m), total)
@@ -82,25 +84,36 @@ final class FlyoverPlayer {
         heading = nil
         updateCamera(dt: 0)
     }
-    private(set) var along = 0.0
+    /// Exact position, changed every frame. Not observed: only the map and
+    /// the car need per-frame updates (via `camera`, `car` and `tick`); the
+    /// controls read `shownAlong`, which changes at most 8 times a second.
+    @ObservationIgnored private(set) var along = 0.0
+    private(set) var shownAlong = 0.0
     private(set) var isPlaying = false
     var speed = 4.0
     private(set) var camera: MapCamera
+    private(set) var car: CLLocationCoordinate2D
+    /// Bumped once per rendered frame; the map view watches this.
+    private(set) var tick = 0
 
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var lastFrame: CFTimeInterval?
     @ObservationIgnored private var heading: Double?
+    @ObservationIgnored private var lastShown: CFTimeInterval = 0
 
     init(path: FlyoverPath, destinationName: String) {
         self.path = path
         self.destinationName = destinationName
         camera = Self.camera(for: path, at: 0, mode: .chase)
+        let p = path.point(at: 0)
+        car = .init(latitude: p[0], longitude: p[1])
     }
 
     /// Simulated speed in mph for the dashboard readout.
     var displayMph: Double { Self.baseMps * 2.236936 * (isPlaying ? 1 : 0) }
 
     var progress: Double { path.total > 0 ? along / path.total : 0 }
+    var shownProgress: Double { path.total > 0 ? shownAlong / path.total : 0 }
     var finished: Bool { along >= path.total }
     var coordinate: CLLocationCoordinate2D {
         let p = path.point(at: along); return .init(latitude: p[0], longitude: p[1])
@@ -112,19 +125,20 @@ final class FlyoverPlayer {
         link?.invalidate()
         let l = CADisplayLink(target: LinkTarget { [weak self] link in self?.frame(link) },
                               selector: #selector(LinkTarget.fire(_:)))
-        l.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30)
         l.add(to: .main, forMode: .common)
         link = l
         lastFrame = nil
     }
 
-    func pause() { isPlaying = false; link?.invalidate(); link = nil }
+    func pause() { isPlaying = false; link?.invalidate(); link = nil; shownAlong = along }
     func toggle() { isPlaying ? pause() : play() }
 
     func seek(toFraction f: Double) {
         along = path.total * min(max(0, f), 1)
         heading = nil                                  // jump straight to the new direction
         updateCamera(dt: 0)
+        shownAlong = along
     }
 
     /// Called every screen frame while playing: move a little and turn smoothly.
@@ -134,6 +148,7 @@ final class FlyoverPlayer {
         lastFrame = now
         along = min(path.total, along + Self.baseMps * speed * dt)
         updateCamera(dt: dt)
+        if now - lastShown > 0.125 { lastShown = now; shownAlong = along }
         if finished { pause() }
     }
 
@@ -149,6 +164,9 @@ final class FlyoverPlayer {
         }
         cam.heading = heading ?? target
         camera = cam
+        let p = path.point(at: along)
+        car = .init(latitude: p[0], longitude: p[1])
+        tick &+= 1
     }
 
     static func camera(for path: FlyoverPath, at m: Double, mode: Mode) -> MapCamera {
@@ -185,7 +203,7 @@ struct FlyoverCar: MapContent {
     let player: FlyoverPlayer
     var body: some MapContent {
         if player.mode != .driver {
-            Annotation("", coordinate: player.coordinate, anchor: .center) {
+            Annotation("", coordinate: player.car, anchor: .center) {
                 Image(systemName: player.mode == .chase ? "car.rear.fill" : "location.north.fill")
                     .font(.system(size: player.mode == .chase ? 30 : 22, weight: .bold))
                     .foregroundStyle(Theme.accent)
@@ -194,6 +212,36 @@ struct FlyoverCar: MapContent {
             }
             .annotationTitles(.hidden)
         }
+    }
+}
+
+/// The 3D map for a preview drive, kept in its own small view so the
+/// per-frame camera updates only re-render this, not the screen around it.
+/// First person and Backside use plain imagery (no floating road labels,
+/// less to draw); Bird view keeps the hybrid labels.
+struct FlyoverMap: View {
+    let player: FlyoverPlayer
+    var line: [CLLocationCoordinate2D]
+    @State private var position: MapCameraPosition
+
+    init(player: FlyoverPlayer, line: [CLLocationCoordinate2D]) {
+        self.player = player
+        self.line = line
+        _position = State(initialValue: .camera(player.camera))
+    }
+
+    var body: some View {
+        Map(position: $position, interactionModes: []) {
+            if line.count > 1 {
+                MapPolyline(coordinates: line)
+                    .stroke(Theme.accent.opacity(0.85), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            }
+            FlyoverCar(player: player)
+        }
+        .mapStyle(player.mode == .bird ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
+                                       : .imagery(elevation: .realistic))
+        .mapControls { }
+        .onChange(of: player.tick) { _, _ in position = .camera(player.camera) }
     }
 }
 
@@ -209,7 +257,7 @@ struct FlyoverControls: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title ?? "Preview drive to \(player.destinationName)").font(.headline).lineLimit(1)
-                    if let (m, d) = player.path.upcoming(after: player.along) {
+                    if let (m, d) = player.path.upcoming(after: player.shownAlong) {
                         Label("\(RouteProgress.shortDistance(d)): \(m.instruction)", systemImage: maneuverIcon(m.instruction))
                             .font(.subheadline).lineLimit(2)
                     } else {
@@ -229,9 +277,9 @@ struct FlyoverControls: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("flyoverMode")
-            Slider(value: Binding(get: { player.progress }, set: { player.seek(toFraction: $0) }))
+            Slider(value: Binding(get: { player.shownProgress }, set: { player.seek(toFraction: $0) }))
                 .accessibilityLabel("Preview position")
-                .accessibilityValue("\(Int(player.progress * 100)) percent")
+                .accessibilityValue("\(Int(player.shownProgress * 100)) percent")
             HStack {
                 Button(action: player.toggle) {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
@@ -248,7 +296,7 @@ struct FlyoverControls: View {
                 }
                 .accessibilityLabel("Street-level view here")
             }
-            Text(String(format: "%@ of %@", RouteProgress.shortDistance(player.along), RouteProgress.shortDistance(player.path.total)))
+            Text(String(format: "%@ of %@", RouteProgress.shortDistance(player.shownAlong), RouteProgress.shortDistance(player.path.total)))
                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
         }
         .padding(14)

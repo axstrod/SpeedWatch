@@ -16,16 +16,11 @@ struct RoutePreviewScreen: View {
 
     var body: some View {
         ZStack {
-            Map(position: $position, interactionModes: player == nil ? .all : []) {
-                if line.count > 1 {
-                    MapPolyline(coordinates: line).stroke(Theme.accent.opacity(0.85), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                }
-                if let player { FlyoverCar(player: player) }
-            }
-            .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
-            .ignoresSafeArea()
-            .onChange(of: player?.along) { _, _ in
-                if let cam = player?.camera { position = .camera(cam) }
+            if let player {
+                FlyoverMap(player: player, line: line).ignoresSafeArea()
+            } else {
+                Map(position: $position).mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
+                    .ignoresSafeArea()
             }
 
             if player == nil {

@@ -131,7 +131,6 @@ struct MapScreen: View {
             if let pin = droppedPin, nav.phase == .idle || nav.phase == .searching {
                 Marker("Dropped pin", systemImage: "mappin", coordinate: pin).tint(.purple)
             }
-            if let flyover { FlyoverCar(player: flyover) }
             // During a preview drive only the route is drawn: fewer views per frame.
             if flyover == nil { overlays }
         }
@@ -139,7 +138,7 @@ struct MapScreen: View {
             guard flyover == nil else { return }
             mapRegion = ctx.region
         }
-        .mapStyle(flyover != nil ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll) : baseMap.style)
+        .mapStyle(baseMap.style)
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -155,6 +154,13 @@ struct MapScreen: View {
                     dropPin(at: c)
                 }
         )
+        // A preview drive draws in its own lightweight map on top, so the
+        // big map underneath (cameras, bookmarks, heatmap) isn't redrawn per frame.
+        .overlay {
+            if let flyover {
+                FlyoverMap(player: flyover, line: flyover.path.coordinates).ignoresSafeArea()
+            }
+        }
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
@@ -182,10 +188,6 @@ struct MapScreen: View {
             }
         }
         .toolbar(isGuiding || flyover != nil ? .hidden : .visible, for: .tabBar)
-        .onChange(of: flyover?.along) { _, _ in
-            guard let cam = flyover?.camera else { return }
-            position = .camera(cam)          // set every frame; no animation to restart
-        }
         .lookAroundViewer(isPresented: $showLookAround, initialScene: lookAroundScene)
         .sheet(isPresented: Binding(get: { nav.phase == .searching },
                                     set: { if !$0 && nav.phase == .searching { nav.cancel() } })) {
