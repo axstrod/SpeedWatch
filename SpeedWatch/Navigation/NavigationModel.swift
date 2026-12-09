@@ -1,0 +1,228 @@
+import CoreLocation
+import MapKit
+import Observation
+import os
+
+/// Destination search, route planning and turn-by-turn guidance on Apple Maps.
+@MainActor
+@Observable
+final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
+    enum Phase: Equatable { case idle, searching, preview, navigating, arrived }
+
+    private(set) var phase: Phase = .idle
+    var query = "" { didSet { completer.queryFragment = query } }
+    private(set) var suggestions: [MKLocalSearchCompletion] = []
+    private(set) var destination: MKMapItem?
+    private(set) var routes: [MKRoute] = []
+    var selectedRoute = 0
+    private(set) var isRouting = false
+    private(set) var errorText: String?
+    private(set) var progress: RouteProgress?
+    private(set) var startedAt: Date?
+
+    var route: MKRoute? { routes.indices.contains(selectedRoute) ? routes[selectedRoute] : nil }
+
+    @ObservationIgnored private let completer = MKLocalSearchCompleter()
+    @ObservationIgnored private let trip: TripSession
+    @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Nav")
+    @ObservationIgnored private var rerouting = false
+    @ObservationIgnored private var startedTrip = false
+
+    init(trip: TripSession) {
+        self.trip = trip
+        super.init()
+        completer.delegate = self
+        completer.resultTypes = [.address, .pointOfInterest]
+        completer.region = MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
+                                              latitudinalMeters: 60_000, longitudinalMeters: 60_000)
+        trip.onFix = { [weak self] l in
+            MainActor.assumeIsolated { self?.handle(l) }
+        }
+    }
+
+    // MARK: Search
+
+    func beginSearch() {
+        query = ""
+        suggestions = []
+        errorText = nil
+        phase = .searching
+        if let c = trip.location.fix?.coordinate {
+            completer.region = MKCoordinateRegion(center: c, latitudinalMeters: 50_000, longitudinalMeters: 50_000)
+        }
+    }
+
+    func cancel() {
+        if startedTrip { trip.stop(); startedTrip = false }
+        phase = .idle
+        destination = nil
+        routes = []
+        progress = nil
+        query = ""
+        suggestions = []
+        errorText = nil
+    }
+
+    nonisolated func completerDidUpdateResults(_ c: MKLocalSearchCompleter) {
+        let results = c.results
+        Task { @MainActor in self.suggestions = Array(results.prefix(8)) }
+    }
+
+    nonisolated func completer(_ c: MKLocalSearchCompleter, didFailWithError error: Error) {
+        Task { @MainActor in self.suggestions = [] }
+    }
+
+    func choose(_ completion: MKLocalSearchCompletion) async {
+        await resolve(MKLocalSearch.Request(completion: completion))
+    }
+
+    /// Search the typed text directly (Return key).
+    func submit() async {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let r = MKLocalSearch.Request()
+        r.naturalLanguageQuery = query
+        r.region = completer.region
+        await resolve(r)
+    }
+
+    private func resolve(_ request: MKLocalSearch.Request) async {
+        errorText = nil
+        do {
+            let response = try await MKLocalSearch(request: request).start()
+            guard let item = response.mapItems.first else { errorText = "No results"; return }
+            await plan(to: item)
+        } catch {
+            errorText = "Couldn't find that place. Check your connection and try again."
+        }
+    }
+
+    // MARK: Routes
+
+    func plan(to item: MKMapItem) async {
+        destination = item
+        isRouting = true
+        defer { isRouting = false }
+        let req = MKDirections.Request()
+        req.source = trip.location.fix.map { MKMapItem(placemark: MKPlacemark(coordinate: $0.coordinate)) }
+            ?? .forCurrentLocation()
+        req.destination = item
+        req.transportType = .automobile
+        req.requestsAlternateRoutes = true
+        do {
+            let response = try await MKDirections(request: req).calculate()
+            routes = response.routes
+            selectedRoute = 0
+            phase = routes.isEmpty ? .searching : .preview
+            if routes.isEmpty { errorText = "No driving route found" }
+        } catch {
+            print("SpeedWatch NAV ERROR \(error)"); fflush(stdout)
+            errorText = "Couldn't get directions. Check your connection and location, then try again."
+            phase = .searching
+        }
+    }
+
+    // MARK: Guidance
+
+    func start() {
+        guard let route else { return }
+        progress = Self.progress(for: route)
+        startedAt = Date()
+        phase = .navigating
+        if !trip.isActive {                    // camera alerts run alongside guidance
+            trip.start()
+            startedTrip = trip.isActive
+        }
+        if let first = route.steps.first(where: { !$0.instructions.isEmpty }) {
+            say(first.instructions)
+        }
+        #if DEBUG
+        printRoute(route)
+        #endif
+    }
+
+    func end() { cancel() }
+
+    private func handle(_ l: CLLocation) {
+        guard phase == .navigating, var p = progress else { return }
+        let events = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude))
+        progress = p
+        for e in events {
+            switch e {
+            case .speak(let text): say(text)
+            case .arrived:
+                say("You have arrived" + (destination?.name.map { " at \($0)" } ?? ""))
+                phase = .arrived
+                print("SpeedWatch NAV ARRIVED"); fflush(stdout)
+            case .reroute:
+                Task { await reroute() }
+            }
+        }
+    }
+
+    private func reroute() async {
+        guard !rerouting, let destination else { return }
+        rerouting = true
+        defer { rerouting = false }
+        say("Rerouting")
+        print("SpeedWatch NAV REROUTE"); fflush(stdout)
+        await plan(to: destination)
+        if route != nil { phase = .navigating; progress = route.map(Self.progress(for:)) }
+    }
+
+    private func say(_ text: String) {
+        print("SpeedWatch NAV SPEAK \(text)"); fflush(stdout)
+        trip.speak(text)
+    }
+
+    // MARK: Read-outs for the UI
+
+    var remainingTime: TimeInterval? {
+        guard let route, let p = progress, p.total > 0 else { return nil }
+        return route.expectedTravelTime * p.remaining / p.total
+    }
+
+    static func progress(for route: MKRoute) -> RouteProgress {
+        let pts = coordinates(route.polyline).map { [$0.latitude, $0.longitude] }
+        let probe = RouteProgress(points: pts, maneuvers: [])
+        var maneuvers: [RouteProgress.Maneuver] = []
+        for step in route.steps.dropFirst() where !step.instructions.isEmpty {
+            guard let c = coordinates(step.polyline).first else { continue }
+            maneuvers.append(.init(along: probe.alongRoute(of: .init(lat: c.latitude, lng: c.longitude)),
+                                   instruction: step.instructions))
+        }
+        return RouteProgress(points: pts, maneuvers: maneuvers)
+    }
+
+    static func coordinates(_ line: MKPolyline) -> [CLLocationCoordinate2D] {
+        var coords = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: line.pointCount)
+        line.getCoordinates(&coords, range: NSRange(location: 0, length: line.pointCount))
+        return coords
+    }
+
+    #if DEBUG
+    /// For the CI drive: the route sampled every ~100 m.
+    private func printRoute(_ route: MKRoute) {
+        var out: [CLLocationCoordinate2D] = []
+        var last: CLLocation?
+        for c in Self.coordinates(route.polyline) {
+            let l = CLLocation(latitude: c.latitude, longitude: c.longitude)
+            if last == nil || l.distance(from: last!) >= 100 { out.append(c); last = l }
+        }
+        if let end = Self.coordinates(route.polyline).last { out.append(end) }
+        print("SpeedWatch NAV ROUTE " + out.map { String(format: "%.6f,%.6f", $0.latitude, $0.longitude) }.joined(separator: " "))
+        fflush(stdout)
+    }
+
+    /// CI hook: route from the current location to "lat,lng" and start guidance.
+    func debugNavigate(to spec: String) async {
+        let parts = spec.split(separator: ",").compactMap { Double($0) }
+        guard parts.count == 2 else { return }
+        // Wait for a first fix so the route starts where the simulator is.
+        for _ in 0..<40 where trip.location.fix == nil { try? await Task.sleep(for: .milliseconds(500)) }
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: parts[0], longitude: parts[1])))
+        item.name = "Test destination"
+        await plan(to: item)
+        start()
+    }
+    #endif
+}

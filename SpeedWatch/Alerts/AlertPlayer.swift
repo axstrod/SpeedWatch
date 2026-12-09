@@ -28,10 +28,15 @@ final class AlertPlayer: NSObject, AVSpeechSynthesizerDelegate {
         case .approach: UINotificationFeedbackGenerator().notificationOccurred(.warning)
         case .overLimit: UINotificationFeedbackGenerator().notificationOccurred(.error)
         }
+        say(Self.text(for: event))
+    }
+
+    /// Speak any text (navigation prompts share the same ducking behaviour).
+    func say(_ text: String) {
         // Activate only while speaking: an active ducking session keeps other
         // audio ducked, so it is released again in didFinish.
         try? session.setActive(true)
-        let u = AVSpeechUtterance(string: Self.text(for: event))
+        let u = AVSpeechUtterance(string: text)
         u.rate = 0.52
         speech.speak(u)
     }

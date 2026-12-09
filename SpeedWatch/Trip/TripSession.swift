@@ -13,6 +13,9 @@ final class TripSession {
     @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Trip")
     @ObservationIgnored private var hasAskedAlways = UserDefaults.standard.bool(forKey: "hasAskedAlways")
 
+    /// Extra listener for every fix during a trip (turn-by-turn guidance).
+    @ObservationIgnored var onFix: ((CLLocation) -> Void)?
+
     private(set) var isActive = false
     private(set) var speedMph: Double?
     private(set) var nearestLimit: Int?
@@ -68,8 +71,11 @@ final class TripSession {
         if location.auth == .whenInUse { location.requestAlways() }
     }
 
+    func speak(_ text: String) { player.say(text) }
+
     private func handle(_ l: CLLocation) {
         guard isActive else { return }
+        onFix?(l)
         let fix = AlertEngine.Fix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                                   course: l.course, speed: l.speed)
         // Bounding-box prefilter (~1 km) before any distance math.

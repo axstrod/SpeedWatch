@@ -25,6 +25,7 @@ struct MapScreen: View {
     @AppStorage("baseMap") private var baseMap: BaseMap = .standard
     @State private var store: CameraStore
     @State private var trip: TripSession
+    @State private var nav: NavigationModel
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
@@ -33,8 +34,12 @@ struct MapScreen: View {
 
     init(store: CameraStore = .shared) {
         _store = State(initialValue: store)
-        _trip = State(initialValue: TripSession(store: store))
+        let trip = TripSession(store: store)
+        _trip = State(initialValue: trip)
+        _nav = State(initialValue: NavigationModel(trip: trip))
     }
+
+    private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     private var visible: [Camera] {
         district.map { d in store.cameras.filter { $0.district == d } } ?? store.cameras
@@ -43,6 +48,7 @@ struct MapScreen: View {
     var body: some View {
         Map(position: $position, selection: $selectedID) {
             UserAnnotation()
+            routeContent
             ForEach(visible) { cam in
                 zones(for: cam)
                 marker(for: cam)
@@ -64,13 +70,32 @@ struct MapScreen: View {
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
-                header
+                if nav.phase == .navigating {
+                    NavigationBanner(nav: nav)
+                } else if !isGuiding {
+                    header
+                }
                 if trip.isActive || trip.location.auth == .denied {
                     TripBanner(trip: trip)
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) { legend }
+        .safeAreaInset(edge: .bottom) { bottomBar }
+        .sheet(isPresented: Binding(get: { nav.phase == .searching },
+                                    set: { if !$0 && nav.phase == .searching { nav.cancel() } })) {
+            DestinationSearchSheet(nav: nav)
+                .presentationDetents([.large])
+        }
+        .onChange(of: nav.phase) { _, phase in
+            switch phase {
+            case .preview: fitRoute()
+            case .navigating:
+                withAnimation { position = .userLocation(followsHeading: true, fallback: .automatic) }
+            case .idle: fitAll()
+            default: break
+            }
+        }
+        .onChange(of: nav.selectedRoute) { fitRoute() }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .onChange(of: district) { fitAll() }
         // The brief's starting region (0.22° around downtown) leaves the
@@ -96,6 +121,9 @@ struct MapScreen: View {
         if defaults.bool(forKey: "SWAutoTrip") {
             trip.start()
         }
+        if let dest = defaults.string(forKey: "SWNavigateTo") {
+            Task { await nav.debugNavigate(to: dest) }
+        }
         if let sel = defaults.string(forKey: "SWSelect") {
             switch sel {
             case "first": selectedID = visible.first?.id
@@ -107,6 +135,61 @@ struct MapScreen: View {
     #endif
 
     // MARK: - Map content
+
+    /// Planned route(s): alternates in grey underneath, the chosen one in blue.
+    @MapContentBuilder
+    private var routeContent: some MapContent {
+        if nav.phase == .preview || nav.phase == .navigating {
+            ForEach(Array(nav.routes.enumerated()), id: \.offset) { i, r in
+                if i != nav.selectedRoute && nav.phase == .preview {
+                    MapPolyline(r)
+                        .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                }
+            }
+            if let r = nav.route {
+                MapPolyline(r)
+                    .stroke(NavColor.route, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+            }
+        }
+        if let d = nav.destination, nav.phase != .idle, nav.phase != .searching {
+            Marker(item: d)
+                .tint(.red)
+        }
+    }
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        switch nav.phase {
+        case .idle, .searching:
+            VStack(spacing: 8) {
+                Button { nav.beginSearch() } label: {
+                    Label("Where to?", systemImage: "magnifyingglass")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .background(.regularMaterial, in: Capsule())
+                }
+                .padding(.horizontal)
+                .accessibilityIdentifier("whereTo")
+                legend
+            }
+        case .preview:
+            RoutePreviewCard(nav: nav)
+        case .navigating:
+            NavigationBottomBar(nav: nav)
+        case .arrived:
+            ArrivedCard(nav: nav)
+        }
+    }
+
+    private func fitRoute() {
+        guard let r = nav.route else { return }
+        let rect = r.polyline.boundingMapRect
+        withAnimation {
+            position = .rect(rect.insetBy(dx: -rect.width * 0.2, dy: -rect.height * 0.35))
+        }
+    }
 
     /// One polyline per direction of travel. The polyline is the enforcement zone;
     /// the pin is just the handle.

@@ -1,0 +1,220 @@
+import MapKit
+import SwiftUI
+
+/// Colours chosen to read like familiar driving apps; text on them is white
+/// for contrast, which the accessibility audit checks.
+enum NavColor {
+    static let banner = Color(red: 0.05, green: 0.45, blue: 0.27)     // deep green
+    static let route = Color(red: 0.26, green: 0.52, blue: 0.96)      // route blue
+    static let go = Color(red: 0.05, green: 0.50, blue: 0.30)
+}
+
+// MARK: - Search
+
+struct DestinationSearchSheet: View {
+    @Bindable var nav: NavigationModel
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if nav.isRouting {
+                    HStack { ProgressView(); Text("Finding routes…").foregroundStyle(.secondary) }
+                }
+                if let e = nav.errorText {
+                    Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                }
+                ForEach(Array(nav.suggestions.enumerated()), id: \.offset) { _, s in
+                    Button {
+                        Task { await nav.choose(s) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.title).foregroundStyle(.primary)
+                            if !s.subtitle.isEmpty {
+                                Text(s.subtitle).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("suggestion")
+                }
+            }
+            .listStyle(.plain)
+            .searchable(text: $nav.query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Search for a place or address")
+            .onSubmit(of: .search) { Task { await nav.submit() } }
+            .navigationTitle("Where to?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { nav.cancel() }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Route preview
+
+struct RoutePreviewCard: View {
+    @Bindable var nav: NavigationModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nav.destination?.name ?? "Destination").font(.headline)
+                    if let a = nav.destination?.placemark.title {
+                        Text(a).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+                Spacer()
+                Button { nav.cancel() } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Cancel route")
+            }
+            ForEach(Array(nav.routes.enumerated()), id: \.offset) { i, r in
+                Button { nav.selectedRoute = i } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(formatDuration(r.expectedTravelTime))
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(i == nav.selectedRoute ? NavColor.go : .primary)
+                            Text("\(RouteProgress.shortDistance(r.distance)) · via \(r.name)")
+                                .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer()
+                        if i == nav.selectedRoute {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(NavColor.go)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("routeOption")
+            }
+            Button { nav.start() } label: {
+                Label("Start", systemImage: "location.north.line.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(NavColor.go)
+            .accessibilityIdentifier("startNavigation")
+        }
+        .padding(14)
+        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .padding(.horizontal)
+    }
+}
+
+// MARK: - Turn-by-turn
+
+struct NavigationBanner: View {
+    let nav: NavigationModel
+
+    var body: some View {
+        let m = nav.progress?.nextManeuver
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: maneuverIcon(m?.instruction ?? ""))
+                    .font(.system(size: 34, weight: .bold))
+                    .frame(width: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nav.progress?.distanceToNext.map(RouteProgress.shortDistance) ?? "")
+                        .font(.title2.weight(.bold))
+                    Text(m?.instruction ?? "Continue to destination")
+                        .font(.headline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+            }
+            if let then = nav.progress?.thenManeuver {
+                HStack(spacing: 6) {
+                    Text("Then").font(.subheadline.weight(.semibold))
+                    Image(systemName: maneuverIcon(then.instruction))
+                    Text(then.instruction).font(.subheadline).lineLimit(1)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(.black.opacity(0.2), in: Capsule())
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .background(NavColor.banner, in: .rect(cornerRadius: 14))
+        .padding(.horizontal)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("navBanner")
+    }
+}
+
+struct NavigationBottomBar: View {
+    let nav: NavigationModel
+
+    var body: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let t = nav.remainingTime {
+                    Text(formatDuration(t)).font(.title3.weight(.bold)).foregroundStyle(NavColor.go)
+                    Text("\(RouteProgress.shortDistance(nav.progress?.remaining ?? 0)) · \(Date().addingTimeInterval(t).formatted(date: .omitted, time: .shortened))")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            Button(role: .destructive) { nav.end() } label: {
+                Text("Exit").font(.headline).frame(minWidth: 64, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+            .accessibilityIdentifier("endNavigation")
+        }
+        .padding(14)
+        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .padding(.horizontal)
+    }
+}
+
+struct ArrivedCard: View {
+    let nav: NavigationModel
+
+    var body: some View {
+        HStack {
+            Image(systemName: "flag.checkered").font(.title2).foregroundStyle(NavColor.go)
+            VStack(alignment: .leading) {
+                Text("You've arrived").font(.headline)
+                if let n = nav.destination?.name { Text(n).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            Spacer()
+            Button("Done") { nav.end() }.buttonStyle(.borderedProminent).tint(NavColor.go)
+        }
+        .padding(14)
+        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .padding(.horizontal)
+    }
+}
+
+// MARK: - Helpers
+
+func formatDuration(_ t: TimeInterval) -> String {
+    let mins = Int((t / 60).rounded())
+    if mins < 60 { return "\(max(1, mins)) min" }
+    return "\(mins / 60) hr \(mins % 60) min"
+}
+
+/// MKRoute steps carry text only, so pick an arrow from the wording.
+func maneuverIcon(_ instruction: String) -> String {
+    let s = instruction.lowercased()
+    if s.contains("arrive") || s.contains("destination") { return "mappin.circle.fill" }
+    if s.contains("u-turn") || s.contains("make a u") { return "arrow.uturn.left" }
+    if s.contains("roundabout") { return "arrow.triangle.turn.up.right.circle" }
+    if s.contains("merge") { return "arrow.merge" }
+    if s.contains("slight left") || s.contains("keep left") || s.contains("bear left") { return "arrow.up.left" }
+    if s.contains("slight right") || s.contains("keep right") || s.contains("bear right") { return "arrow.up.right" }
+    if s.contains("exit") || s.contains("ramp") {
+        return s.contains("left") ? "arrow.up.left" : "arrow.up.right"
+    }
+    if s.contains("left") { return "arrow.turn.up.left" }
+    if s.contains("right") { return "arrow.turn.up.right" }
+    return "arrow.up"
+}
