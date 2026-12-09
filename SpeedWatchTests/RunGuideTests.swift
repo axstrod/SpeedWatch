@@ -102,3 +102,14 @@ final class RunGuideTests: XCTestCase {
         }
     }
 }
+
+extension RunGuideTests {
+    func testNoSignalLossWhileStopped() {
+        var g = RunGuide(points: (0...40).map { [37.25 + Double($0) * 50 / 110_540, -122.0] },
+                         cues: [], firstRoad: "Hicks Rd")
+        let t0 = Date(timeIntervalSince1970: 2_000_000)
+        _ = g.update(lat: 37.2501, lng: -122.0, speedMps: 0, accuracy: 5, now: t0)
+        XCTAssertEqual(g.tick(now: t0.addingTimeInterval(30)), [], "parked at a light: no 'signal lost'")
+        XCTAssertFalse(g.frozen)
+    }
+}

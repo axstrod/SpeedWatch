@@ -216,6 +216,9 @@ final class RunModel {
         #if DEBUG
         let sample = LineSimplifier.sample(coords, count: max(2, Int(probe.total / 60)))
         print("SpeedWatch RUN ROUTE " + sample.map { String(format: "%.6f,%.6f", $0.latitude, $0.longitude) }.joined(separator: " "))
+        for c in self.cues where c.isJunction {
+            print(String(format: "SpeedWatch RUN JUNCTION %.0f m %.6f,%.6f %@", c.along, c.point[0], c.point[1], c.label))
+        }
         print(String(format: "SpeedWatch RUN BRIEF %.1f mi, %d corners, %d junctions, %d cameras, %d cues",
                      probe.total / 1609.344, corners.count, self.cues.filter(\.isJunction).count,
                      cameraLegs.values.map(\.count).reduce(0, +), self.cues.count))

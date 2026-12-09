@@ -68,6 +68,7 @@ struct RunGuide {
     private(set) var missedTurns = 0
     private var spoken: Set<String> = []
     private var lostAnnounced = false
+    private var lastSpeed = 0.0
 
     init(points: [[Double]], cues: [RunCue], firstRoad: String) {
         progress = RouteProgress(points: points, maneuvers: [])
@@ -100,6 +101,7 @@ struct RunGuide {
             return tick(now: now, badFix: true)
         }
         lastFixAt = now
+        lastSpeed = speedMps
         if frozen { frozen = false; lostAnnounced = false }     // resume silently
         var events: [Event] = []
         for e in progress.update(.init(lat: lat, lng: lng), now: now) {
@@ -127,7 +129,8 @@ struct RunGuide {
 
     /// Called on a timer: detects GPS loss when fixes stop (6 s) or go bad (2 s).
     mutating func tick(now: Date, badFix: Bool = false) -> [Event] {
-        guard let last = lastFixAt else { return [] }
+        // Stopped (lights, regroup): iOS may pause fixes; that isn't lost signal.
+        guard let last = lastFixAt, lastSpeed > 3 else { return [] }
         let gap = now.timeIntervalSince(last)
         guard badFix ? gap > 2 : gap > Self.gpsLostAfter else { return [] }
         frozen = true
