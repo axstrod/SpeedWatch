@@ -1,0 +1,242 @@
+SPEEDWATCH BACKEND SETUP  (lowest cost per user)
+Written 2026-12-09. Prices checked that day; re-check before you pay for anything.
+
+======================================================================
+0. THE PLAN IN ONE PARAGRAPH
+======================================================================
+Use Supabase for accounts, the database, and small server functions.
+Use Cloudflare R2 to store photos (R2 charges nothing for downloads,
+which is the cost that usually explodes with photo apps). Sign in with
+Apple only (no passwords to store or leak). AI does the first pass of
+moderation; you review only the borderline queue. Subscriptions are
+checked on the server with Apple's App Store Server API.
+
+What it costs:
+  - Building and testing: $0 (free tiers).
+  - Launch: about $25-30 a month, which covers up to 100,000 monthly
+    active users. That's well under 1 cent per user.
+  - Also needed: Apple Developer Program, $99 a year (required for the
+    App Store, TestFlight, Sign in with Apple and subscriptions).
+
+======================================================================
+1. WHAT EACH PIECE DOES
+======================================================================
+Supabase (supabase.com)
+  - Auth: Sign in with Apple, account deletion
+  - Postgres database: profiles, posts, comments, reactions, reports,
+    blocks, meets, crews, subscriptions
+  - Edge Functions (small server code): upload signing, moderation,
+    receipt checks, account deletion
+  - Row Level Security: the database itself enforces "you can only edit
+    your own stuff"
+
+Cloudflare R2 (cloudflare.com)
+  - Photo storage. Free downloads (egress), so popular photos cost the
+    same as unpopular ones.
+
+Moderation
+  - On the phone, before upload: Apple Vision checks. Apple's
+    SensitiveContentAnalysis framework works only when the user has
+    turned on Sensitive Content Warnings, so don't rely on it alone.
+  - On the server: every photo and caption goes through a moderation
+    API before anyone else can see it.
+  - You: a review queue for borderline items and user reports.
+
+======================================================================
+2. PRICES (checked 2026-12-09)
+======================================================================
+Supabase Free: $0
+  - 50,000 monthly active users, 500 MB database, 1 GB storage,
+    5 GB egress, 500,000 function calls
+  - Projects pause after 1 week with no activity. Fine for
+    development, not for launch.
+Supabase Pro: from $25 a month (includes $10 of compute credit, which
+covers one Micro database)
+  - 100,000 monthly active users, then $0.00325 per user
+  - 8 GB database, then $0.125/GB; 100 GB storage, then $0.0213/GB
+  - 250 GB egress, then $0.09/GB
+  - 2 million function calls, then $2 per million
+  - Never paused
+Cloudflare R2 (Standard)
+  - Storage $0.0185 per GB-month, with the first 10 GB-month free
+  - Uploads (Class A) $4.50 per million, first 1 million free each month
+  - Views (Class B) $0.36 per million, first 10 million free each month
+  - Downloads (egress): FREE
+
+Worked example: 10,000 active users, each posting 5 photos a month.
+Photos are resized on the phone to about 300 KB (2048 px JPEG/HEIC)
+plus a 30 KB thumbnail.
+  - New photo data: 50,000 photos x 330 KB = about 16.5 GB a month
+  - R2 after one year: about 200 GB = about $3.70 a month
+  - Uploads: 100,000 a month, inside the free tier
+  - Views: say 5 million a month, inside the free tier
+  - Supabase Pro: $25
+  - Moderation: about 50,000 photos plus captions a month. Use a free
+    or low-cost moderation API; see step 7.
+  - TOTAL: about $30 a month, which is $0.003 per user per month.
+
+======================================================================
+3. ACCOUNTS TO CREATE (about 30 minutes)
+======================================================================
+[ ] 1. Apple Developer Program: developer.apple.com/programs, $99/yr.
+       Use the same Apple ID you sideload with, or a business one.
+       Enrolling as an LLC/company shows your company name on the
+       App Store instead of your personal name.
+[ ] 2. Supabase: supabase.com, sign in with GitHub, create organization
+       "SpeedWatch".
+[ ] 3. Cloudflare: dash.cloudflare.com, free account. Go to R2 and
+       enable it (it asks for a card even for the free tier).
+[ ] 4. Turn on two-factor authentication on all three.
+
+======================================================================
+4. SUPABASE PROJECT
+======================================================================
+[ ] 1. New project: name "speedwatch-prod", region "West US (North
+       California)" (closest to San Jose), and a strong database
+       password saved in a password manager.
+[ ] 2. Also create "speedwatch-dev" for testing (free tier). Never test
+       on prod.
+[ ] 3. Project Settings > API: copy the Project URL and the "anon"
+       public key. These two go in the app. NEVER put the
+       "service_role" key in the app or the public GitHub repo.
+
+======================================================================
+5. SIGN IN WITH APPLE
+======================================================================
+[ ] 1. Apple Developer > Certificates, IDs & Profiles > Identifiers >
+       com.axstrod.SpeedWatch: tick "Sign In with Apple".
+[ ] 2. Keys > "+" > Sign in with Apple. Download the .p8 key file (you
+       only get one download) and note the Key ID and your Team ID.
+[ ] 3. Supabase > Authentication > Providers > Apple: enable it, and
+       enter the bundle ID com.axstrod.SpeedWatch plus the Team ID,
+       Key ID and .p8 contents.
+[ ] 4. Authentication > Settings: turn OFF email/password sign-ups, so
+       Apple is the only way in. No passwords means nothing to leak.
+
+======================================================================
+6. DATABASE TABLES (Claude writes the SQL; this is what it'll create)
+======================================================================
+profiles      id (= auth user), handle, car (optional), created_at
+posts         id, author, spot_id or road_id, caption, photo_key,
+              thumb_key, status (pending/visible/hidden), created_at
+comments      id, post_id, author, body, status, created_at
+reactions     post_id, user_id, emoji   (one per user per emoji)
+reports       id, reporter, target_type, target_id, reason, created_at
+blocks        blocker, blocked
+subscriptions user_id, product_id, original_transaction_id,
+              expires_at, status
+Every table gets Row Level Security on day one:
+  - anyone signed in can read rows with status = visible
+  - you can only insert or edit rows where author = you
+  - nobody can read reports except the admin role
+  - blocked users' posts are filtered out for the blocker
+
+======================================================================
+7. PHOTO UPLOADS + AI MODERATION
+======================================================================
+Flow (the phone never holds storage keys):
+  1. Phone: resize to 2048 px, strip ALL metadata (GPS, device), and
+     blur licence plates (Vision text detection, on the phone).
+  2. Phone asks the Edge Function "sign-upload". It returns a one-time
+     R2 upload URL that is valid for 5 minutes.
+  3. Phone uploads straight to R2. The post is created as "pending".
+  4. Edge Function "moderate" sends the photo and caption to a
+     moderation API:
+       - clearly OK      -> status = visible
+       - clearly bad     -> deleted, user warned, strike recorded
+       - unsure          -> stays pending, goes to your review queue
+  5. 3 reports from different users -> auto-hidden until you review.
+Moderation API options (compare current prices when you set up):
+  - OpenAI moderation endpoint: checks images and text, and has been
+    free to use.
+  - Google Cloud Vision SafeSearch: images, roughly $1.50 per 1,000.
+  - AWS Rekognition content moderation: images, roughly $1 per 1,000.
+  - An LLM (such as Claude Haiku) for captions and comments, with
+    context like "is this doxxing someone's address?"
+Start with the free option. Swap later without changing the app.
+
+R2 setup:
+[ ] 1. Cloudflare > R2 > Create bucket "speedwatch-photos", location
+       hint "Western North America".
+[ ] 2. R2 > Manage API tokens > Create token: "Object Read & Write",
+       limited to that bucket. Save the Access Key ID and Secret.
+       These go ONLY into Supabase secrets (step 9), never the app.
+[ ] 3. Bucket > Settings > Custom domain: photos.yourdomain.com (needs
+       a domain on Cloudflare, about $10/yr). This lets Cloudflare's
+       CDN cache popular photos for free.
+
+======================================================================
+8. SUBSCRIPTIONS (Premium)
+======================================================================
+[ ] 1. App Store Connect > your app > Subscriptions: create the group
+       "Premium" with monthly ($4.99) and yearly ($39.99) products,
+       matching the RevRoutes benchmark. Add a 7-day free trial on
+       monthly if you like.
+[ ] 2. App Store Connect > Users and Access > Integrations > In-App
+       Purchase: generate a key (.p8). This is for the App Store
+       Server API.
+[ ] 3. App Store Connect > App Information > App Store Server
+       Notifications V2: set the URL to your Supabase Edge Function
+       "apple-notify". Apple then tells the server about renewals,
+       refunds and cancellations.
+[ ] 4. The app buys with StoreKit 2 and sends the signed transaction to
+       Edge Function "verify-purchase". The server verifies it with
+       Apple and writes the subscriptions row. Premium is unlocked from
+       the server's answer, not the phone's.
+
+======================================================================
+9. SECRETS (where keys live)
+======================================================================
+Supabase > Edge Functions > Secrets, never in GitHub:
+  R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET, MODERATION_API_KEY,
+  APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_PRIVATE_KEY
+In the app (safe to be public): SUPABASE_URL, SUPABASE_ANON_KEY.
+Your GitHub repo is PUBLIC: double-check every commit.
+
+======================================================================
+10. APPLE'S RULES FOR USER POSTS (guideline 1.2) - all required
+======================================================================
+[ ] Filter objectionable content before it's shown (step 7)
+[ ] "Report" on every post, comment and profile
+[ ] "Block user" (their content disappears for you)
+[ ] Account deletion inside the app (deletes profile, posts and
+    photos; an Edge Function does the R2 cleanup)
+[ ] A contact email in the app and on the App Store page
+[ ] Terms of Use (no harassment, no doxxing, no illegal street racing
+    or speeding content) that users accept before posting
+[ ] Privacy policy URL (what you store: Apple ID token, handle, posts;
+    photo GPS is stripped; drive data stays on the phone unless shared)
+[ ] Age rating questionnaire answered honestly (user content = 12+ or
+    higher)
+
+======================================================================
+11. KEEPING COSTS LOW AS YOU GROW
+======================================================================
+- Resize photos on the phone. This is the biggest saving.
+- Serve thumbnails in lists and full size only when tapped.
+- Serve photos through R2's custom domain, so CDN caching makes
+  repeat views free.
+- Keep drive history, runs, smoothness and garage data on the phone
+  (they already are). Sync only what's social.
+- Paginate feeds (20 posts at a time).
+- Supabase > Settings > Billing: set a spend cap so a bug can't
+  run up a bill.
+- Cloudflare: set a billing notification at $10.
+- Review the Supabase usage page monthly; upgrade compute only when the
+  database CPU sits above 70%.
+
+======================================================================
+12. ORDER OF WORK
+======================================================================
+1. You: steps 3, 4 and 5 (accounts, project, Apple sign-in), about an
+   hour. Send Claude the Project URL and anon key ONLY.
+2. Claude: SQL tables + security rules, Edge Functions, app sign-in
+   screen, account deletion. Test on speedwatch-dev.
+3. Claude: photo upload + moderation + report/block, then the community
+   photo threads and reactions.
+4. You: steps 7 and 8 (R2 bucket, subscriptions in App Store Connect).
+5. Claude: Premium purchase + server verification.
+6. TestFlight beta with friends -> fix -> App Store review.
+
+Sources: supabase.com/pricing, developers.cloudflare.com/r2/pricing,
+Apple App Store Review Guidelines 1.2 (User-Generated Content).
