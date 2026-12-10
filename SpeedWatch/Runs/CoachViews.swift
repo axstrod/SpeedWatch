@@ -347,6 +347,7 @@ struct CornerCoachIntro: View {
 
 #if DEBUG
 /// Screenshot data: a plausible Hicks Rd run.
+@MainActor
 enum CoachDemo {
     static func record() -> RunRecord {
         let corners = RoadStore.shared.road(id: "rd-hicks")?.corners.prefix(14) ?? []
