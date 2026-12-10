@@ -78,6 +78,14 @@ enum RouteTemplates {
                 ("Umunhum summit lot", 37.1606, -121.8986, true),
                 ("Hicks at Alamitos Rd", 37.1612, -121.8432, false),
              ]),
+        make("tpl-sj-special", "SJ Special",
+             "Hicks Rd from Camden Ave past Guadalupe Reservoir and the viewpoint, down to Alamitos, then left on Alamitos Rd to finish.",
+             .oneWay, roads: ["rd-hicks"], minutes: 25, [
+                ("Hicks at Camden Ave", 37.226472, -121.904222, false),
+                ("Viewpoint", 37.195620, -121.876335, true),
+                ("Hicks at Alamitos Rd", 37.160992, -121.842929, false),
+                ("Alamitos Rd finish", 37.196501, -121.830375, false),
+             ]),
         make("tpl-hamilton", "Mt Hamilton to the Lick gate",
              "Long climb on 130. 25 mph much of it, remote, no signal past Grant Ranch. Gate closes at dark.",
              .outAndBack, roads: ["rd-130"], minutes: 90, [

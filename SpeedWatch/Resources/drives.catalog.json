@@ -9,21 +9,21 @@
   {
    "id": "hicks",
    "name": "Hicks Road",
-   "segment": "Camden Ave to Mt Umunhum Rd",
-   "survey": "sv-hicks-north",
+   "segment": "Camden Ave to Alamitos Rd",
+   "survey": "sv-hicks",
    "types": [
     "tight",
     "flowing"
    ],
    "pullouts": [
     {
-     "name": "Hicks pull-off",
-     "lat": 37.1956,
-     "lng": -121.876285,
+     "name": "Viewpoint",
+     "lat": 37.19562018095012,
+     "lng": -121.8763351640186,
      "note": "Guadalupe Reservoir"
     }
    ],
-   "notes": "Climbs past Guadalupe Reservoir with corners linked back to back. Mostly medium-radius bends with a few tight ones.",
+   "notes": "Climbs past Guadalupe Reservoir to the viewpoint, then drops to Alamitos Rd. Corners linked back to back.",
    "cautions": [
     "Popular with cyclists",
     "Blind corners"
@@ -912,21 +912,6 @@
     "Remote: no services, little cell coverage"
    ],
    "verified": "measured",
-   "sources": [
-    "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
-    "Open-Meteo elevation (Copernicus DEM 90 m)"
-   ]
-  },
-  {
-   "id": "hicks-south",
-   "name": "Hicks Road",
-   "segment": "Mt Umunhum Rd to Alamitos Rd",
-   "survey": "",
-   "types": [],
-   "pullouts": [],
-   "notes": "Not traced yet, so its corners aren't measured.",
-   "cautions": [],
-   "verified": "unverified",
    "sources": [
     "Apple Maps route trace trimmed by route steps (CI run 48263265466)",
     "Open-Meteo elevation (Copernicus DEM 90 m)"

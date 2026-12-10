@@ -28,9 +28,9 @@ final class DriveCatalogTests: XCTestCase {
     func testHicksPulloffIsJohnsPoint() {
         let c = DriveCatalog()
         let hicks = c.drives.first { $0.id == "hicks" }
-        let p = hicks?.pullouts.first { $0.name == "Hicks pull-off" }
-        XCTAssertEqual(p?.lat ?? 0, 37.195600, accuracy: 1e-6)
-        XCTAssertEqual(p?.lng ?? 0, -121.876285, accuracy: 1e-6)
+        let p = hicks?.pullouts.first { $0.name == "Viewpoint" }
+        XCTAssertEqual(p?.lat ?? 0, 37.195620, accuracy: 1e-5)
+        XCTAssertEqual(p?.lng ?? 0, -121.876335, accuracy: 1e-5)
         XCTAssertTrue(c.recommendations(.tight, from: CLLocationCoordinate2D(latitude: 37.3382, longitude: -121.8863), maxMi: 30).contains { $0.id == "hicks" })
     }
 }

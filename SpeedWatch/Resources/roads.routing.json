@@ -1,26 +1,205 @@
 {
-  "note": "Redwood Gulch, Sierra and China Grade are left out until their endpoints are checked in a car; their first attempts routed onto other roads.",
-  "source": "Hand-placed endpoints (and vias where needed) so Apple Maps driving directions follow each road. Geometry is derived on device from MKDirections and checked in CI against the seed length and the road name in the route steps. Interim until an OSM build (Overpass is unreachable from both build machines as of 2026-12-09).",
-  "asOf": "2026-12-09",
-  "roads": {
-    "rd-h9":          [[37.2553, -122.0335], [37.2577, -122.1218]],
-    "rd-35":          [[37.2577, -122.1218], [37.3865, -122.2640], [37.4745, -122.3436]],
-    "rd-84":          [[37.3865, -122.2640], [37.3190, -122.2740]],
-    "rd-pagemill":    [[37.3363, -122.1706], [37.3830, -122.1560]],
-    "rd-tunitas":     [[37.3573, -122.3980], [37.4210, -122.3175]],
-    "rd-alpine":      [[37.3255, -122.1880], [37.2985, -122.2712]],
-    "rd-oldlahonda":  [[37.3925, -122.2485], [37.3660, -122.2570]],
-    "rd-hicks":       [[37.1612, -121.8432], [37.1606, -121.8986]],
-    "rd-calaveras":   [[37.4455, -121.8345], [37.5195, -121.8380]],
-    "rd-130":         [[37.3662, -121.8124], [37.3414, -121.6429]],
-    "rd-mines":       [[37.6500, -121.7450], [37.4000, -121.5000]],
-    "rd-236":         [[37.2350, -122.1590], [37.1720, -122.2220]],
-    "rd-bearcreek":   [[37.1670, -121.9870], [37.1300, -122.1160]],
-    "rd-empire":      [[37.0010, -122.0660], [37.0700, -122.1450]],
-    "rd-bonny":       [[37.0060, -122.1840], [37.0450, -122.1500]],
-    "rd-jamison":     [[37.1420, -122.1360], [37.1460, -122.1800]],
-    "rd-soquel":      [[36.9905, -121.9563], [37.1050, -121.9480]],
-    "rd-eureka":      [[36.9900, -121.8060], [37.0620, -121.8590]],
-    "rd-highland":    [[37.0620, -121.8590], [37.1040, -121.8600]]
-  }
+ "note": "Redwood Gulch, Sierra and China Grade are left out until their endpoints are checked in a car; their first attempts routed onto other roads. Hicks Rd endpoints from John (2026-12-10): Camden Ave to Alamitos Rd via the viewpoint.",
+ "source": "Hand-placed endpoints (and vias where needed) so Apple Maps driving directions follow each road. Geometry is derived on device from MKDirections and checked in CI against the seed length and the road name in the route steps. Interim until an OSM build (Overpass is unreachable from both build machines as of 2026-12-09).",
+ "asOf": "2026-12-09",
+ "roads": {
+  "rd-h9": [
+   [
+    37.2553,
+    -122.0335
+   ],
+   [
+    37.2577,
+    -122.1218
+   ]
+  ],
+  "rd-35": [
+   [
+    37.2577,
+    -122.1218
+   ],
+   [
+    37.3865,
+    -122.264
+   ],
+   [
+    37.4745,
+    -122.3436
+   ]
+  ],
+  "rd-84": [
+   [
+    37.3865,
+    -122.264
+   ],
+   [
+    37.319,
+    -122.274
+   ]
+  ],
+  "rd-pagemill": [
+   [
+    37.3363,
+    -122.1706
+   ],
+   [
+    37.383,
+    -122.156
+   ]
+  ],
+  "rd-tunitas": [
+   [
+    37.3573,
+    -122.398
+   ],
+   [
+    37.421,
+    -122.3175
+   ]
+  ],
+  "rd-alpine": [
+   [
+    37.3255,
+    -122.188
+   ],
+   [
+    37.2985,
+    -122.2712
+   ]
+  ],
+  "rd-oldlahonda": [
+   [
+    37.3925,
+    -122.2485
+   ],
+   [
+    37.366,
+    -122.257
+   ]
+  ],
+  "rd-hicks": [
+   [
+    37.226472,
+    -121.904222
+   ],
+   [
+    37.19562,
+    -121.876335
+   ],
+   [
+    37.160992,
+    -121.842929
+   ]
+  ],
+  "rd-calaveras": [
+   [
+    37.4455,
+    -121.8345
+   ],
+   [
+    37.5195,
+    -121.838
+   ]
+  ],
+  "rd-130": [
+   [
+    37.3662,
+    -121.8124
+   ],
+   [
+    37.3414,
+    -121.6429
+   ]
+  ],
+  "rd-mines": [
+   [
+    37.65,
+    -121.745
+   ],
+   [
+    37.4,
+    -121.5
+   ]
+  ],
+  "rd-236": [
+   [
+    37.235,
+    -122.159
+   ],
+   [
+    37.172,
+    -122.222
+   ]
+  ],
+  "rd-bearcreek": [
+   [
+    37.167,
+    -121.987
+   ],
+   [
+    37.13,
+    -122.116
+   ]
+  ],
+  "rd-empire": [
+   [
+    37.001,
+    -122.066
+   ],
+   [
+    37.07,
+    -122.145
+   ]
+  ],
+  "rd-bonny": [
+   [
+    37.006,
+    -122.184
+   ],
+   [
+    37.045,
+    -122.15
+   ]
+  ],
+  "rd-jamison": [
+   [
+    37.142,
+    -122.136
+   ],
+   [
+    37.146,
+    -122.18
+   ]
+  ],
+  "rd-soquel": [
+   [
+    36.9905,
+    -121.9563
+   ],
+   [
+    37.105,
+    -121.948
+   ]
+  ],
+  "rd-eureka": [
+   [
+    36.99,
+    -121.806
+   ],
+   [
+    37.062,
+    -121.859
+   ]
+  ],
+  "rd-highland": [
+   [
+    37.062,
+    -121.859
+   ],
+   [
+    37.104,
+    -121.86
+   ]
+  ]
+ }
 }
