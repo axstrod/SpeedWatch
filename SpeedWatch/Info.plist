@@ -2,6 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.axstrod.SpeedWatch.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>speedwatch</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Shows speed cameras ahead on your route and warns you on approach.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

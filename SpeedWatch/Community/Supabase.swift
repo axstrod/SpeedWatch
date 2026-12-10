@@ -9,6 +9,8 @@ enum SupabaseConfig {
     static let url = URL(string: "https://fmfqddazhjuqrdtvhekk.supabase.co")!
     static let publishableKey = "sb_publishable_mc_jotBOlj0aae381DHx-A_bb4qsLjZ"
     static let photoBucket = "photos"
+    /// Must be listed in Supabase > Authentication > URL Configuration > Redirect URLs.
+    static let authRedirect = "speedwatch://auth-callback"
 }
 
 /// A signed-in session (Supabase Auth). Stored in the Keychain.
@@ -90,9 +92,10 @@ final class Supabase {
     func sendEmailCode(_ email: String) async throws {
         try? await refreshUser()
         if let s = session, s.isAnonymous {
-            _ = try await request("auth/v1/user", method: "PUT", json: ["email": email], token: try await validToken())
+            _ = try await request("auth/v1/user?redirect_to=\(Self.redirectParam)", method: "PUT", json: ["email": email],
+                                  token: try await validToken())
         } else {
-            _ = try await auth("otp", body: ["email": email, "create_user": true])
+            _ = try await auth("otp?redirect_to=\(Self.redirectParam)", body: ["email": email, "create_user": true])
         }
     }
 
@@ -100,6 +103,38 @@ final class Supabase {
         let type = (session?.isAnonymous ?? false) ? "email_change" : "email"
         let json = try await auth("verify", body: ["type": type, "email": email, "token": code])
         if json["access_token"] != nil { try store(json) } else { try await refresh() }
+    }
+
+    private static var redirectParam: String {
+        SupabaseConfig.authRedirect.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+    }
+
+    /// Signs in from an email link: speedwatch://auth-callback#access_token=…&refresh_token=…
+    func handleAuthCallback(_ url: URL) async {
+        guard url.scheme == "speedwatch", let fragment = url.fragment ?? url.query else { return }
+        var f: [String: String] = [:]
+        for pair in fragment.split(separator: "&") {
+            let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
+            if kv.count == 2 { f[kv[0]] = kv[1].removingPercentEncoding ?? kv[1] }
+        }
+        guard let access = f["access_token"], let refresh = f["refresh_token"] else { return }
+        let expiresIn = Double(f["expires_in"] ?? "") ?? 3600
+        session = AuthSession(accessToken: access, refreshToken: refresh, expiresAt: Date().addingTimeInterval(expiresIn),
+                              userID: Self.subject(of: access) ?? session?.userID ?? "", email: nil, isAnonymous: false)
+        try? await refreshUser()
+        if let s = session, let d = try? JSONEncoder().encode(s) { Keychain.save(d, Self.keychainAccount) }
+        print("SpeedWatch AUTH callback signed in"); fflush(stdout)
+    }
+
+    /// The user id ("sub") inside a JWT access token.
+    nonisolated static func subject(of jwt: String) -> String? {
+        let parts = jwt.split(separator: ".")
+        guard parts.count >= 2 else { return nil }
+        var b64 = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b64.count % 4 != 0 { b64 += "=" }
+        guard let data = Data(base64Encoded: b64),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return json["sub"] as? String
     }
 
     /// Re-reads the account from the server (an email may have been confirmed

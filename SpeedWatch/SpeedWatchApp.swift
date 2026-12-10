@@ -10,6 +10,10 @@ struct SpeedWatchApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup {
+            RootView()
+                // Email sign-in links come back as speedwatch://auth-callback#access_token=…
+                .onOpenURL { url in Task { await Supabase.shared.handleAuthCallback(url) } }
+        }
     }
 }

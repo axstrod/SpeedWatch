@@ -18,6 +18,14 @@ final class CommunityTests: XCTestCase {
         XCTAssertNil(AuthSession.from(json: ["msg": "nope"]))
     }
 
+    func testJWTSubject() {
+        // header.payload.signature with payload {"sub":"abc-123","role":"authenticated"}
+        let payload = Data(#"{"sub":"abc-123","role":"authenticated"}"#.utf8).base64EncodedString()
+            .replacingOccurrences(of: "=", with: "").replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+        XCTAssertEqual(Supabase.subject(of: "eyJhbGciOiJIUzI1NiJ9.\(payload).sig"), "abc-123")
+        XCTAssertNil(Supabase.subject(of: "nonsense"))
+    }
+
     func testPlateHeuristic() {
         XCTAssertTrue(PhotoPrep.looksLikePlate("8ABC123"))
         XCTAssertTrue(PhotoPrep.looksLikePlate("7xyz 99"))
