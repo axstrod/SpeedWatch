@@ -37,3 +37,24 @@ final class SmoothnessTests: XCTestCase {
         XCTAssertLessThan(overall, (scores[0].score + scores[1].score) / 2 + 1)
     }
 }
+
+final class BrakeMeterTests: XCTestCase {
+    func testCountsEachHardStopOnceAndKeepsPeak() {
+        var b = BrakeMeter()
+        let t0 = Date(timeIntervalSince1970: 0)
+        // 1 Hz: cruise 20 m/s, brake at ~0.5 g for 3 s, cruise, brake again.
+        let speeds: [Double] = [20, 20, 20, 15, 10, 5, 5, 5, 10, 15, 20, 20, 15, 10, 10, 10]
+        for (i, v) in speeds.enumerated() { b.add(speedMps: v, at: t0.addingTimeInterval(Double(i))) }
+        XCTAssertEqual(b.hardStops, 2)
+        XCTAssertEqual(b.peakG, 0.5, accuracy: 0.05)
+    }
+
+    func testIgnoresGentleSlowingAndGlitches() {
+        var b = BrakeMeter()
+        let t0 = Date(timeIntervalSince1970: 0)
+        let speeds: [Double] = [20, 19, 18, 17, 16, 30, 0, 15]   // 0.1 g, then a GPS jump
+        for (i, v) in speeds.enumerated() { b.add(speedMps: v, at: t0.addingTimeInterval(Double(i))) }
+        XCTAssertEqual(b.hardStops, 0)
+        XCTAssertLessThan(b.peakG, 0.35)
+    }
+}

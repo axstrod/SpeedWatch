@@ -141,3 +141,30 @@ final class NetworkStatus {
         monitor.start(queue: DispatchQueue(label: "SpeedWatch.network"))
     }
 }
+
+
+/// Braking from GPS speed: deceleration between fixes, lightly smoothed.
+/// Orientation-free (the phone can sit any way in its mount). A "hard stop"
+/// is a stretch past 0.35 g, counted once until braking eases below 0.2 g.
+struct BrakeMeter {
+    static let hard = 0.35, reset = 0.2
+    private(set) var peakG = 0.0
+    private(set) var hardStops = 0
+    private var last: (v: Double, t: Date)?
+    private var smoothed = 0.0
+    private var inHard = false
+
+    mutating func add(speedMps v: Double, at t: Date, accuracy: Double = 5) {
+        guard v >= 0, accuracy >= 0, accuracy < 30 else { last = nil; return }
+        defer { last = (v, t) }
+        guard let p = last else { return }
+        let dt = t.timeIntervalSince(p.t)
+        guard dt >= 0.5, dt <= 3 else { return }
+        let g = max(0, (p.v - v) / dt / 9.80665)
+        guard g < 1.5 else { return }                 // GPS glitch, not a car
+        smoothed = smoothed * 0.4 + g * 0.6
+        peakG = max(peakG, smoothed)
+        if !inHard, smoothed >= Self.hard { inHard = true; hardStops += 1 }
+        if inHard, smoothed < Self.reset { inHard = false }
+    }
+}

@@ -276,6 +276,18 @@ struct RunCard: View {
                     stat("\(record.camerasPassed)", "cameras")
                     stat("\(record.missedTurns)", "missed turns")
                 }
+                GridRow {
+                    stat(String(format: "%.0f", record.maxMph), "top mph")
+                    stat("\(record.overLimitAlerts)", "over limit")
+                    stat(record.peakBrakeG.map { String(format: "%.2f g", $0) } ?? "--", "hardest brake")
+                }
+                if let h = record.hardBrakes {
+                    GridRow {
+                        stat("\(h)", "hard stops")
+                        stat(record.smoothness.map { "\($0)" } ?? "--", "smoothness")
+                        Color.clear.frame(height: 1)
+                    }
+                }
             }
             Text("SPEEDWATCH").font(Theme.label(.caption2)).tracking(2).foregroundStyle(.secondary)
         }

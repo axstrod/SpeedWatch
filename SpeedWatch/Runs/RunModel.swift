@@ -27,6 +27,9 @@ struct RunRecord: SyncedRecord, Hashable {
     /// phone had no motion data (simulator) or too few corners were driven.
     var smoothness: Int? = nil
     var cornerScores: [CornerScore]? = nil
+    /// Hardest deceleration (g) and count of hard stops, from GPS speed.
+    var peakBrakeG: Double? = nil
+    var hardBrakes: Int? = nil
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
     var avgMph: Double { duration > 0 ? miles / (duration / 3600) : 0 }
@@ -100,6 +103,7 @@ final class RunModel {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var spokenOpening = false
     @ObservationIgnored private let motion = MotionRecorder()
+    @ObservationIgnored private var brakes = BrakeMeter()
 
     init(trip: TripSession) {
         self.trip = trip
@@ -258,6 +262,7 @@ final class RunModel {
         finished = nil
         if !trip.isActive { trip.start() }
         motion.start()
+        brakes = BrakeMeter()
         phase = .running
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -277,6 +282,7 @@ final class RunModel {
                                   speedMps: max(0, l.speed), accuracy: l.horizontalAccuracy, now: l.timestamp)
             guide = g
             motion.mark(along: g.along)
+            brakes.add(speedMps: l.speed, at: l.timestamp, accuracy: l.horizontalAccuracy)
             perform(events)
         case .detour:
             guard let t = detourTarget else { return }
@@ -351,6 +357,8 @@ final class RunModel {
                                cleanRunScore: RunRecord.score(missedTurns: missed, overLimit: over, signalLosses: signalLosses),
                                path: t?.path ?? [])
         var scored = base
+        scored.peakBrakeG = brakes.peakG
+        scored.hardBrakes = brakes.hardStops
         motion.stop()
         let cs = SmoothnessScorer.corners(cues.filter { $0.along <= along + 30 }, samples: motion.samples())
         if cs.count >= 3 { scored.cornerScores = cs; scored.smoothness = SmoothnessScorer.overall(cs) }
