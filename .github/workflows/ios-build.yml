@@ -283,10 +283,10 @@ jobs:
             sips -s format jpeg -s formatOptions 60 -Z 900 "s-$name.png" --out "small-$name.jpg" >/dev/null
             echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "small-$name.jpg"; echo "::endgroup::"
           }
-          snap preview-backside 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode chase
-          snap preview-bird 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode bird
-          snap preview-firstperson 45 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPreviewMode driver
-          snap preview-photo 60 -SWTab roads -SWPreviewRoute tpl-hicks-umunhum -SWPhotoDrive YES
+          snap preview-backside 45 -SWTab roads -SWPreviewRoute tpl-sj-special -SWPreviewMode chase
+          snap preview-bird 45 -SWTab roads -SWPreviewRoute tpl-sj-special -SWPreviewMode bird
+          snap preview-firstperson 45 -SWTab roads -SWPreviewRoute tpl-sj-special -SWPreviewMode driver
+          snap preview-photo 60 -SWTab roads -SWPreviewRoute tpl-sj-special -SWPhotoDrive YES
           snap twisties-collapsed-hybrid 25 -SWTab roads -roadsListCollapsed YES -roadsMapStyle hybrid
           snap picker 25 -SWTab roads -SWDriveType none
           snap picker-tight 30 -SWTab roads -SWDriveType tight -premiumPreview YES
