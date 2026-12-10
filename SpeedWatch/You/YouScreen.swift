@@ -9,6 +9,7 @@ struct YouScreen: View {
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
     @State private var showAppearance = false
     @AppStorage("premiumPreview") private var premiumPreview = false
+    @AppStorage(SpatialVoice.defaultsKey) private var spatialCoDriver = true
 
     var body: some View {
         NavigationStack {
@@ -64,6 +65,16 @@ struct YouScreen: View {
                         Label("Display", systemImage: "moon")
                     }
                     .accessibilityIdentifier("displayMode")
+                    Toggle(isOn: $spatialCoDriver) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Spatial co-driver")
+                                Text("Corner call-outs come from the side of the corner. Best with headphones or a car stereo.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "ear.and.waveform") }
+                    }
+                    .accessibilityIdentifier("spatialCoDriver")
                     Toggle(isOn: $premiumPreview) {
                         Label("Premium preview (testing)", systemImage: "crown")
                     }

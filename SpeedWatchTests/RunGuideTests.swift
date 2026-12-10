@@ -26,9 +26,19 @@ final class RunGuideTests: XCTestCase {
         XCTAssertEqual(drive(&g, to: 100, t: 0), [])
         // Lead at 20 m/s is 90 m: nothing at 380 m out, callout at 420 (80 m before).
         XCTAssertEqual(drive(&g, to: 380, t: 14), [])
-        XCTAssertEqual(drive(&g, to: 420, t: 16), [.speak("left 3 into right 4 tightening")])
+        XCTAssertEqual(drive(&g, to: 420, t: 16), [.callout("left 3 into right 4 tightening", pan: -0.7)])
         XCTAssertEqual(drive(&g, to: 450, t: 17), [], "said once")
         XCTAssertEqual(g.stayOn, "Highway 9")
+    }
+
+    func testCalloutPan() {
+        func cue(_ d: Corner.Direction, _ g: Int) -> RunCue {
+            RunCue(along: 0, kind: .corner(direction: d, grade: g, tightening: false, long: false), point: [0, 0])
+        }
+        XCTAssertEqual(RunGuide.pan(for: cue(.left, 1)), -1.0)
+        XCTAssertEqual(RunGuide.pan(for: cue(.right, 2)), 1.0)
+        XCTAssertEqual(RunGuide.pan(for: cue(.right, 4)), 0.7)
+        XCTAssertEqual(RunGuide.pan(for: RunCue(along: 0, kind: .finish, point: [0, 0])), 0)
     }
 
     func testJunctionFarAndNearThenStayOn() {

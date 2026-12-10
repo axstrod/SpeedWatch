@@ -39,6 +39,8 @@ struct RunCue: Equatable, Identifiable {
 struct RunGuide {
     enum Event: Equatable {
         case speak(String)
+        /// A corner call-out placed left or right in the stereo field (-1 left … +1 right).
+        case callout(String, pan: Double)
         case chime                       // missed turn
         case missedTurn(target: [Double], name: String)
         case signalLost
@@ -167,7 +169,7 @@ struct RunGuide {
                     text += " into " + cues[next + 1].label
                     spoken.insert(cues[next + 1].id)
                 }
-                out.append(.speak(text))
+                out.append(.callout(text, pan: Self.pan(for: c)))
             }
         case .camera:
             break   // shown in the countdown; the camera alert engine does the speaking (heading-gated)
@@ -188,6 +190,14 @@ struct RunGuide {
     /// The junction we most likely missed: the last one at or just behind us.
     private func missedJunction() -> RunCue? {
         cues.last { $0.isJunction && $0.along <= progress.along + 80 && $0.along >= progress.along - Self.missedLookbackM }
+    }
+
+    /// Where a corner call-out sits: left corners on the left, right on the right;
+    /// hairpins and grade 2 hard over, the rest partly so speech stays clear.
+    static func pan(for cue: RunCue) -> Double {
+        guard case .corner(let d, let g, _, _) = cue.kind else { return 0 }
+        let amount = g <= 2 ? 1.0 : 0.7
+        return d == .left ? -amount : amount
     }
 
     static func road(from cue: RunCue) -> String {

@@ -260,7 +260,7 @@ jobs:
           echo "::group::SCREENSHOT run-finish (base64 jpeg)"; base64 -i small-run.jpg; echo "::endgroup::"
           xcrun simctl location "$UDID" clear || true
           grep "RUN " run.out | grep -v "RUN ROUTE" | head -80
-          calls=$(grep -cE "RUN SPEAK (long )?(left|right) ([1-6]|hairpin)" run.out || true)
+          calls=$(grep -cE "RUN SPEAK (\[pan [-+.0-9]+\] )?(long )?(left|right) ([1-6]|hairpin)" run.out || true)
           echo "RUN corner call-outs: $calls"
           grep -q "RUN FINISH" run.out && echo "RUN finished" || echo "RUN MISMATCH no finish"
           [ "$calls" -gt 3 ] || echo "RUN MISMATCH too few corner call-outs"

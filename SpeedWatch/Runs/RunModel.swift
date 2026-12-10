@@ -308,6 +308,7 @@ final class RunModel {
         for e in events {
             switch e {
             case .speak(let text): say(text)
+            case .callout(let text, let pan): say(text, pan: pan)
             case .chime: Chime.play()
             case .missedTurn(let target, let name):
                 print("SpeedWatch RUN MISSED \(name)"); fflush(stdout)
@@ -381,9 +382,9 @@ final class RunModel {
         finished = nil
     }
 
-    private func say(_ text: String) {
-        print("SpeedWatch RUN SPEAK \(text)"); fflush(stdout)
-        trip.speak(text)
+    private func say(_ text: String, pan: Double = 0) {
+        print("SpeedWatch RUN SPEAK \(pan == 0 ? "" : String(format: "[pan %+.1f] ", pan))\(text)"); fflush(stdout)
+        trip.speak(text, pan: pan)
     }
 }
 

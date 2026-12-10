@@ -96,7 +96,7 @@ final class TripSession {
         if location.auth == .whenInUse { location.requestAlways() }
     }
 
-    func speak(_ text: String) { player.say(text) }
+    func speak(_ text: String, pan: Double = 0) { player.say(text, pan: pan) }
 
     private func handle(_ l: CLLocation) {
         guard isActive else { return }
