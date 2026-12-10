@@ -105,15 +105,15 @@ jobs:
           shot drive -SWSeedBookmarks YES
           shot cameras -SWCameras YES
           shot sheet-limit -SWSelect limited
-          shot empty -SWDistrict 11
-          shot meets -SWTab meets
+          shot welcome -SWWelcome YES
+          shot meets -SWTab meets -myScenes jdm,euro
+          shot meet-detail -SWTab meets -SWMeet santana-row
           shot roads -SWTab roads
           shot garage -SWTab garage
           shot you -SWTab you
           shot hybrid -baseMap hybrid -SWSeedBookmarks YES
           shot night -displayMode night -SWSeedBookmarks YES
           shot appearance -SWTab you -SWAppearance YES -appearanceAccent 8B5A2B -appearanceBackground F4ECDD -appearanceFont serif
-          shot drive-cabin -SWSeedBookmarks YES -appearanceAccent E0893A -appearanceBackground 2A1D15 -appearanceFont serif
           shot twisties-cream -SWTab roads -appearanceAccent 8B5A2B -appearanceBackground F4ECDD -appearanceFont rounded
 
       - name: Unit tests (AlertEngine)

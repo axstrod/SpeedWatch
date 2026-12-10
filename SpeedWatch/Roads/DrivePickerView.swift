@@ -10,6 +10,7 @@ struct DrivePickerView: View {
     var onRoute: (CLLocationCoordinate2D, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var path: [DriveType] = []
+    @AppStorage(MyScenes.key) private var scenesRaw = ""
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -18,8 +19,10 @@ struct DrivePickerView: View {
                     Text("Choose the kind of driving you want. Every road here was traced and its corners measured. Spirited driving, not racing: posted limits govern.")
                         .font(.footnote).foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                        ForEach(DriveType.allCases) { t in
-                            NavigationLink(value: t) { TypeCard(type: t, example: example(t)) }
+                        let mine = MyScenes.parse(scenesRaw)
+                        let forYou = MyScenes.suggested(mine)
+                        ForEach(MyScenes.driveOrder(mine)) { t in
+                            NavigationLink(value: t) { TypeCard(type: t, example: example(t), forYou: forYou.contains(t)) }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("driveType-\(t.rawValue)")
                         }
@@ -59,9 +62,19 @@ struct DrivePickerView: View {
 private struct TypeCard: View {
     let type: DriveType
     let example: String?
+    var forYou = false
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: type.icon).font(.title2).foregroundStyle(Theme.accent)
+            HStack {
+                Image(systemName: type.icon).font(.title2).foregroundStyle(Theme.accent)
+                Spacer()
+                if forYou {
+                    Text("FOR YOUR SCENE").font(Theme.instrument(9, weight: .bold))
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .background(Theme.accent.opacity(0.25), in: Capsule())
+                        .foregroundStyle(Theme.accent)
+                }
+            }
             Text(type.title).font(.headline).multilineTextAlignment(.leading)
             Text(type.blurb).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
             Spacer(minLength: 0)

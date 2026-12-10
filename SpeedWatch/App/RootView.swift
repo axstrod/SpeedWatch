@@ -9,6 +9,8 @@ struct RootView: View {
     @State private var showCameras = false
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
     @State private var look = Appearance.shared
+    @AppStorage(MyScenes.onboardedKey) private var onboarded = false
+    @State private var showWelcome = false
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -38,12 +40,24 @@ struct RootView: View {
                 Color.black.opacity(displayMode.dimming).ignoresSafeArea().allowsHitTesting(false)
             }
         }
+        .sheet(isPresented: $showWelcome) { WelcomeSheet() }
+        .onChange(of: onboarded) { _, done in if done { showWelcome = false } }
+        .onAppear { showWelcome = RootView.wantsWelcome(onboarded: onboarded) }
         .fullScreenCover(isPresented: $showCameras) {
             NavigationStack { CamerasScreen(onClose: { showCameras = false }) }
         }
         #if DEBUG
         .task { applyDebugLaunchArguments() }
         #endif
+    }
+
+    /// Welcome on first launch. CI launches (any -SW argument) skip it unless
+    /// they ask for it with -SWWelcome YES.
+    static func wantsWelcome(onboarded: Bool) -> Bool {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-SWWelcome") { return true }
+        if args.contains(where: { $0.hasPrefix("-SW") }) || args.contains("-UITest") { return false }
+        return !onboarded
     }
 
     #if DEBUG

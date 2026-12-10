@@ -10,6 +10,8 @@ struct YouScreen: View {
     @State private var showAppearance = false
     @AppStorage("premiumPreview") private var premiumPreview = false
     @AppStorage(SpatialVoice.defaultsKey) private var spatialCoDriver = true
+    @AppStorage(MyScenes.key) private var scenesRaw = ""
+    var community: Community = .shared
 
     var body: some View {
         NavigationStack {
@@ -20,12 +22,24 @@ struct YouScreen: View {
                             .font(.system(size: 44))
                             .foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Driver").font(.headline)
+                            Text(community.profile.map { "@\($0.handle)" } ?? "Driver").font(.headline)
                             Text("Drives and cars stay on this phone. Community posts use your account.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
+                    NavigationLink { SceneSettingsView() } label: {
+                        let mine = MyScenes.parse(scenesRaw)
+                        if mine.isEmpty {
+                            Label("Pick your scene: JDM, Euro, trucks, bikes...", systemImage: "person.2.crop.square.stack")
+                        } else {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Your scene").font(.subheadline.weight(.semibold))
+                                SceneChips(tags: mine.map(\.rawValue), mine: mine)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("youScene")
                     HStack {
                         stat(String(format: "%.0f", history.trips.reduce(0) { $0 + $1.miles }), "miles")
                         stat("\(history.trips.count)", "drives")
