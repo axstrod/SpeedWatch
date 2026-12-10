@@ -15,6 +15,9 @@ struct CornerCoachNote: Codable, Hashable, Identifiable {
     var verdict: Verdict
     /// Lowest speed through the corner (mph), for context.
     var minMph: Double
+    /// Speed through the corner: [metres from the apex, mph], about every 10 m
+    /// from 120 m before to 60 m after. nil in runs saved before this existed.
+    var profile: [[Double]]? = nil
     var id: Int { index }
 
     var title: String {
@@ -92,9 +95,26 @@ enum CornerCoach {
             let early = win[minIdx][0] < c.along - turnIn - 10 && apexSpeed - minSpeed >= earlyGain
             let range = (win.map { $0[1] }.max() ?? 0) - minSpeed
             let verdict: CornerCoachNote.Verdict = lateBrake ? .lateBrake : early ? .earlyThrottle : (!braked && range < 0.8 ? .coasting : .good)
-            out.append(.init(index: i + 1, label: c.label, lat: c.point[0], lng: c.point[1], verdict: verdict, minMph: minSpeed * 2.23694))
+            out.append(.init(index: i + 1, label: c.label, lat: c.point[0], lng: c.point[1], verdict: verdict,
+                             minMph: minSpeed * 2.23694, profile: profile(win, apex: c.along)))
         }
         return out
+    }
+
+    /// Window resampled to one point per ~10 m, relative to the apex, in mph.
+    static func profile(_ win: [[Double]], apex: Double) -> [[Double]] {
+        var out: [[Double]] = []
+        var lastAlong = -Double.infinity
+        for p in win where p[0] - lastAlong >= 9 {
+            out.append([((p[0] - apex) * 10).rounded() / 10, (p[1] * 2.23694 * 10).rounded() / 10])
+            lastAlong = p[0]
+        }
+        return out
+    }
+
+    /// Share of clean corners, 0–100.
+    static func cleanPercent(_ notes: [CornerCoachNote]) -> Int {
+        notes.isEmpty ? 0 : Int((Double(notes.filter { $0.verdict == .good }.count) / Double(notes.count) * 100).rounded())
     }
 
     /// One-line takeaway for the whole run: the most common mistake.
@@ -109,78 +129,3 @@ enum CornerCoach {
     }
 }
 
-/// Post-run coaching list.
-struct CoachPanel: View {
-    let notes: [CornerCoachNote]
-    @State private var showAll = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("Cornering coach", systemImage: "gauge.with.dots.needle.67percent").font(.headline)
-                Spacer()
-            }
-            if let h = CornerCoach.headline(notes) { Text(h).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent) }
-            let worst = notes.filter { $0.verdict != .good }
-            ForEach(showAll ? notes : Array(worst.prefix(4))) { n in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: n.icon).foregroundStyle(n.color).frame(width: 22)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Corner \(n.index) · \(n.label) · \(Int(n.minMph.rounded())) mph").font(.caption).foregroundStyle(.secondary)
-                        Text(n.title).font(.subheadline.weight(.semibold))
-                        Text(n.tip).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            if notes.count > min(4, worst.count) {
-                Button(showAll ? "Show only what to work on" : "Show all \(notes.count) corners") { showAll.toggle() }.font(.caption)
-            }
-        }
-        .padding()
-        .dashPanel()
-    }
-}
-
-/// Garage > Cornering coach: what your recent runs say, worst habits first.
-struct CornerCoachIntro: View {
-    var runs: RunStore = .shared
-
-    private var coached: [RunRecord] { runs.records.filter { !($0.coaching ?? []).isEmpty } }
-
-    var body: some View {
-        List {
-            Section {
-                Text("After each run, the coach looks at your speed through every corner: did you finish braking before you turned in, and did you wait for the apex before getting back on the gas? No lap times, no speed targets. Posted limits govern.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            if coached.isEmpty {
-                Section {
-                    Label("Drive a run from The Twisties and your coaching shows up here.", systemImage: "road.lanes.curved.right")
-                }
-            } else {
-                let all = coached.prefix(10).flatMap { $0.coaching ?? [] }
-                Section("Your last \(min(10, coached.count)) runs") {
-                    stat("Clean corners", all.filter { $0.verdict == .good }.count, all.count, .green)
-                    stat("Late braking", all.filter { $0.verdict == .lateBrake }.count, all.count, .orange)
-                    stat("Early throttle", all.filter { $0.verdict == .earlyThrottle }.count, all.count, .yellow)
-                }
-                ForEach(coached.prefix(10)) { r in
-                    Section(r.routeName + " · " + r.start.formatted(date: .abbreviated, time: .shortened)) {
-                        CoachPanel(notes: r.coaching ?? []).listRowInsets(EdgeInsets())
-                    }
-                }
-            }
-        }
-        .appBackground()
-        .navigationTitle("Cornering coach")
-    }
-
-    private func stat(_ label: String, _ n: Int, _ total: Int, _ color: Color) -> some View {
-        HStack {
-            Text(label)
-            Spacer()
-            Text(total > 0 ? "\(n) of \(total) · \(Int((Double(n) / Double(total) * 100).rounded()))%" : "--")
-                .font(Theme.instrument(14)).foregroundStyle(color)
-        }
-    }
-}

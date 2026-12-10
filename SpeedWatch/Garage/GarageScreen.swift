@@ -5,6 +5,7 @@ import SwiftUI
 struct GarageScreen: View {
     var history: HistoryStore = .shared
     var fuel: FuelStore = .shared
+    @State private var showCoach = false
 
     var body: some View {
         NavigationStack {
@@ -31,13 +32,16 @@ struct GarageScreen: View {
                     }
                 }
                 Section {
-                    NavigationLink { CornerCoachIntro() } label: {
-                        Label("Cornering coach: how your last runs went", systemImage: "gauge.with.dots.needle.67percent")
-                    }
+                    NavigationLink { CornerCoachIntro() } label: { CoachGarageCard() }
+                        .accessibilityIdentifier("garageCoach")
                 }
             }
             .appBackground()
             .navigationTitle("Garage")
+            .navigationDestination(isPresented: $showCoach) { CornerCoachIntro() }
+            #if DEBUG
+            .onAppear { if UserDefaults.standard.bool(forKey: "SWCoach") { showCoach = true } }
+            #endif
         }
     }
 }

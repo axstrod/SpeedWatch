@@ -53,6 +53,10 @@ final class BatchFiveTests: XCTestCase {
         let tr = trace([(90, 20), (110, 20), (130, 17), (150, 14), (165, 12), (180, 11.5), (200, 11), (220, 13), (240, 15), (260, 17)])
         let n = CornerCoach.analyze([corner(at: 200)], trace: tr)
         XCTAssertEqual(n.first?.verdict, .good)
+        XCTAssertGreaterThan(n.first?.profile?.count ?? 0, 5)
+        XCTAssertEqual(n.first?.profile?.last?[0] ?? 0, 60, accuracy: 0.1)
+        XCTAssertEqual(CornerCoach.cleanPercent(n), 100)
+        XCTAssertEqual(CornerCoach.cleanPercent([]), 0)
     }
 
     func testCoachLateBrake() {

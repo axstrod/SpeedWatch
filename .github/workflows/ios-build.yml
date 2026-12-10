@@ -110,6 +110,7 @@ jobs:
           shot meet-detail -SWTab meets -SWMeet santana-row
           shot roads -SWTab roads
           shot garage -SWTab garage
+          shot coach -SWTab garage -SWCoach YES -SWCoachDemo YES
           shot you -SWTab you
           shot hybrid -baseMap hybrid -SWSeedBookmarks YES
           shot night -displayMode night -SWSeedBookmarks YES
