@@ -95,10 +95,10 @@ final class RunGuideTests: XCTestCase {
     }
 
     func testTemplatesAreComplete() {
-        XCTAssertEqual(RouteTemplates.all.count, 8)
+        XCTAssertEqual(RouteTemplates.all.count, 11)
         for t in RouteTemplates.all {
             XCTAssertGreaterThanOrEqual(t.waypoints.count, 2, t.name)
-            XCTAssertFalse(t.roadIDs.isEmpty, t.name)
+            XCTAssertTrue(t.waypoints.allSatisfy { abs($0.lat) > 30 && abs($0.lng) > 100 }, t.name)   // roads list may be empty for catalogue-only roads
         }
     }
 }

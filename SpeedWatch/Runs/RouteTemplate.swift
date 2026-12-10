@@ -86,6 +86,28 @@ enum RouteTemplates {
                 ("Hicks at Alamitos Rd", 37.160992, -121.842929, false),
                 ("Alamitos Rd finish", 37.196501, -121.830375, false),
              ]),
+        make("tpl-soda-short", "Alma Bridge → Soda Springs (short)",
+             "Along Lexington Reservoir on Alma Bridge Rd, then up Soda Springs Rd to the short finish.",
+             .oneWay, roads: [], minutes: 20, [
+                ("Alma Bridge Rd start", 37.197984, -121.992595, false),
+                ("Soda Springs Rd", 37.183529, -121.980753, true),
+                ("Short finish", 37.178238, -121.946352, false),
+             ]),
+        make("tpl-soda-long", "Alma Bridge → Soda Springs (long)",
+             "The longest run on the public road: Alma Bridge Rd, then all of Soda Springs Rd.",
+             .oneWay, roads: [], minutes: 25, [
+                ("Alma Bridge Rd start", 37.197984, -121.992595, false),
+                ("Soda Springs Rd", 37.183529, -121.980753, true),
+                ("Long finish", 37.173463, -121.939017, false),
+             ]),
+        make("tpl-soda-longest", "Alma Bridge → Soda Springs (longest, Weaver St)",
+             "⚠️ GO AT YOUR OWN RISK. Past the \"Not a through street\" sign this is Weaver St, a neighborhood street: keep speed to a minimum.",
+             .oneWay, roads: [], minutes: 30, [
+                ("Alma Bridge Rd start", 37.197984, -121.992595, false),
+                ("Soda Springs Rd", 37.183529, -121.980753, true),
+                ("Weaver St: not a through street. Neighborhood, keep speed to a minimum", 37.177110, -121.951293, true),
+                ("Longest finish", 37.166628, -121.959895, false),
+             ]),
         make("tpl-hamilton", "Mt Hamilton to the Lick gate",
              "Long climb on 130. 25 mph much of it, remote, no signal past Grant Ranch. Gate closes at dark.",
              .outAndBack, roads: ["rd-130"], minutes: 90, [

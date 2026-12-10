@@ -12,8 +12,8 @@
    "segment": "Camden Ave to Alamitos Rd",
    "survey": "sv-hicks",
    "types": [
-    "tight",
-    "flowing"
+    "flowing",
+    "tight"
    ],
    "pullouts": [
     {
@@ -40,11 +40,10 @@
    "segment": "Hicks Rd split to Los Gatos",
    "survey": "sv-shannon",
    "types": [
-    "flowing",
-    "tight"
+    "sweepers"
    ],
    "pullouts": [],
-   "notes": "Twisty connector over the hills from the Hicks Rd split to Los Gatos. Bear right where Hicks goes left.",
+   "notes": "Open, medium-to-wide bends over the hills from the Hicks Rd split to Los Gatos. Bear right where Hicks goes left.",
    "cautions": [
     "Recently reopened: watch for work zones",
     "Narrow with residential driveways"
@@ -564,7 +563,7 @@
   {
    "id": "alma",
    "name": "Alma Bridge Road",
-   "segment": "Along Lexington Reservoir (part)",
+   "segment": "Lexington Reservoir to Soda Springs Rd",
    "survey": "sv-alma",
    "types": [
     "flowing"
@@ -572,10 +571,33 @@
    "pullouts": [],
    "notes": "Lakeside corners on the east shore of Lexington Reservoir.",
    "cautions": [],
-   "verified": "partial",
+   "verified": "measured",
    "sources": [
     "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-09)",
     "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
+   "id": "soda",
+   "name": "Soda Springs Road",
+   "segment": "Alma Bridge Rd to the ridge",
+   "survey": "sv-soda",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "pullouts": [],
+   "notes": "Climbs from Alma Bridge Rd into the Santa Cruz Mountains. Short and long finishes, plus a longest option via Weaver St.",
+   "cautions": [
+    "Narrow and residential near the top",
+    "Weaver St (longest option) is not a through street: neighborhood street, go at your own risk, keep speed to a minimum"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-10)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)",
+    "Endpoints from John (local driver)"
    ]
   },
   {
