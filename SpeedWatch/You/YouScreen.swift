@@ -21,7 +21,7 @@ struct YouScreen: View {
                             .foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Driver").font(.headline)
-                            Text("No account needed. Everything here lives on this phone.")
+                            Text("Drives and cars stay on this phone. Community posts use your account.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
@@ -89,8 +89,10 @@ struct YouScreen: View {
                 }
 
                 Section {
-                    Text("Drives, cars and bookmarks are stored on this phone only, until you delete them. Nothing is uploaded and there is no account.")
-                    Text("Location is used while you record or navigate, and for automatic drive detection if you turn it on.")
+                    Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots. They're never uploaded.")
+                    Text("Goes to SpeedWatch's server only when you use community features: your handle, the photos, captions and comments you post, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
+                    Text("Your account is created when you first post or check in. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
+                    Text("Location is used while you record or navigate, for automatic drive detection if you turn it on, and to confirm you're at a meet when you check in. Meet check-ins share only that you're there, never your live position.")
                 } header: { Text("Privacy") }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
