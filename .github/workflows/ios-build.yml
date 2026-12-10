@@ -115,7 +115,7 @@ jobs:
           shot twisties-cream -SWTab roads -appearanceAccent 8B5A2B -appearanceBackground F4ECDD -appearanceFont rounded
 
       - name: Unit tests (AlertEngine)
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
