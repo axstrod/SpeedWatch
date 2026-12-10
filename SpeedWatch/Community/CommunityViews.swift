@@ -342,6 +342,7 @@ struct AccountView: View {
     @State private var message: String?
     @State private var confirmDelete = false
     @State private var working = false
+    @State private var pickingHandle = false
 
     private var session: AuthSession? { community.api.session }
 
@@ -349,7 +350,12 @@ struct AccountView: View {
         Form {
             Section {
                 if let s = session {
-                    LabeledContent("Handle", value: community.profile.map { "@\($0.handle)" } ?? "Not set yet")
+                    if let p = community.profile {
+                        LabeledContent("Handle", value: "@\(p.handle)")
+                    } else {
+                        Button("Pick your handle") { pickingHandle = true }
+                            .accessibilityIdentifier("pickHandle")
+                    }
                     LabeledContent("Sign-in", value: s.isAnonymous ? "This phone only" : (s.email ?? "Email"))
                 } else {
                     Text("No account yet. One is made automatically when you post a photo or comment.")
@@ -387,6 +393,7 @@ struct AccountView: View {
         .navigationTitle("Account")
         .disabled(working)
         .task { try? await community.api.refreshUser(); try? await community.loadProfile() }
+        .sheet(isPresented: $pickingHandle) { ProfileSetupSheet(community: community) {} }
         .confirmationDialog("Delete your account and everything you've posted?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { run { try await community.deleteAccount(); message = "Account deleted." } }
         }
