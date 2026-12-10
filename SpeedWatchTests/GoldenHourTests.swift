@@ -43,5 +43,11 @@ final class GoldenHourTests: XCTestCase {
         XCTAssertEqual(PhotoSpotStore.highPoint(g)?.metres, 300)
         let noElev = RoadGeometry(points: g.points, elevations: [], source: "t", derivedAt: Date())
         XCTAssertNil(PhotoSpotStore.highPoint(noElev))
+        // Fewer elevation samples than points: spaced evenly along the line.
+        let line = (0...20).map { [37.0 + Double($0) * 0.001, -122.0] }
+        let sampled = RoadGeometry(points: line, elevations: [10, 50, 20], source: "t", derivedAt: Date())
+        let top = try! XCTUnwrap(PhotoSpotStore.highPoint(sampled))
+        XCTAssertEqual(top.metres, 50)
+        XCTAssertEqual(top.point[0], 37.010, accuracy: 0.0005)   // middle of the line
     }
 }

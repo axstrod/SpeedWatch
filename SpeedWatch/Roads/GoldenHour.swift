@@ -100,11 +100,16 @@ final class PhotoSpotStore {
     var all: [PhotoSpot] { mine + catalogSpots }
 
     /// Highest sampled point of a road line (needs elevations that line up with points).
+    /// Elevations are either one per point or `count` samples spaced evenly
+    /// along the line (how the survey and road loader fetch them).
     nonisolated static func highPoint(_ g: RoadGeometry) -> (point: [Double], metres: Double)? {
-        guard g.elevations.count == g.points.count, g.points.count > 2,
+        guard g.points.count > 2, g.elevations.count > 2,
               let i = g.elevations.indices.max(by: { g.elevations[$0] < g.elevations[$1] }),
               g.elevations[i] > 0 else { return nil }
-        return (g.points[i], g.elevations[i])
+        if g.elevations.count == g.points.count { return (g.points[i], g.elevations[i]) }
+        let samples = LineSimplifier.sample(g.coordinates, count: g.elevations.count)
+        guard i < samples.count else { return nil }
+        return ([samples[i].latitude, samples[i].longitude], g.elevations[i])
     }
 
     func add(name: String, at c: CLLocationCoordinate2D, note: String? = nil) {
@@ -196,7 +201,7 @@ struct GoldenHourScreen: View {
                 .disabled(location?.fix == nil)
                 .accessibilityIdentifier("addPhotoSpot")
             } header: {
-                Text("\(store.all.count) spots")
+                Text("\(store.all.count) spot\(store.all.count == 1 ? "" : "s")")
             } footer: {
                 Text("Spots you save stay on this phone. Tap the photo icon to see and share everyone's shots from a spot. Never stop on the road for a photo: use a pull-off or a lot.")
             }
