@@ -81,9 +81,9 @@ struct RoutePreviewScreen: View {
     /// to set the heading, so it doesn't yet look like driving.
     private var photoDriveAction: (() -> Void)? {
         #if DEBUG
-        startPhotoDrive
+        return startPhotoDrive
         #else
-        nil
+        return nil
         #endif
     }
 
