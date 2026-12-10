@@ -41,6 +41,14 @@ struct RoadsScreen: View {
             .distance(from: CLLocation(latitude: origin.latitude, longitude: origin.longitude)) / 1609.344
     }
 
+    private var goldenCaption: String {
+        guard let w = GoldenHour.next(after: Date(), lat: origin.latitude, lng: origin.longitude) else {
+            return "Pull-offs and high points for car photos."
+        }
+        return w.start <= Date() ? "Golden hour now, until \(w.end.formatted(date: .omitted, time: .shortened))"
+            : "Next golden hour \(w.start.formatted(date: .omitted, time: .shortened)) · pull-offs and high points"
+    }
+
     private var sorted: [Road] {
         store.roads.sorted { a, b in
             switch sort {
@@ -72,6 +80,7 @@ struct RoadsScreen: View {
             }
             .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
             .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
+            .navigationDestination(for: GoldenHourDestination.self) { _ in GoldenHourScreen() }
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
             }
@@ -99,6 +108,7 @@ struct RoadsScreen: View {
                 let d = UserDefaults.standard
                 if let id = d.string(forKey: "SWRoad"), path.isEmpty { path.append(id) }
                 if d.bool(forKey: "SWCoverage"), path.isEmpty { path.append(CoverageDestination()) }
+                if d.bool(forKey: "SWGolden"), path.isEmpty { path.append(GoldenHourDestination()) }
                 if d.string(forKey: "SWDriveType") != nil { showPicker = true }
                 if let t = d.string(forKey: "SWPreviewRoute"), let r = RouteTemplates.all.first(where: { $0.templateID == t }) { previewing = r }
                 if let t = d.string(forKey: "SWRunTemplate"), path.isEmpty,
@@ -227,6 +237,17 @@ struct RoadsScreen: View {
                     }
                 }
                 .accessibilityIdentifier("coverageLink")
+                .listRowSeparator(.hidden)
+                NavigationLink(value: GoldenHourDestination()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sun.horizon.fill").font(.title2).foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Golden-hour photo spots").font(.headline)
+                            Text(goldenCaption).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("goldenLink")
                 .listRowSeparator(.hidden)
             }
             Section {
