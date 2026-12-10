@@ -364,7 +364,10 @@ final class RunModel {
         let cs = SmoothnessScorer.corners(cues.filter { $0.along <= along + 30 }, samples: motion.samples())
         if cs.count >= 3 { scored.cornerScores = cs; scored.smoothness = SmoothnessScorer.overall(cs) }
         let record = scored
+        let ghost = GhostComparison.previous(for: record, in: RunStore.shared.records)
+            .flatMap { GhostComparison.compare(record, with: $0) }
         RunStore.shared.upsert(record)
+        if let ghost { say(ghost.spokenSummary) }
         if (guide?.arrived ?? false) || along > (guide?.total ?? 0) * 0.9 {
             UserDefaults.standard.set(Self.completedRuns + 1, forKey: "completedRuns")
         }
