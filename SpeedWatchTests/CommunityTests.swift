@@ -1,6 +1,7 @@
 import XCTest
 @testable import SpeedWatch
 
+@MainActor
 final class CommunityTests: XCTestCase {
     func testSessionFromTokenResponse() {
         let now = Date(timeIntervalSince1970: 1_000)

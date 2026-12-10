@@ -55,8 +55,8 @@ struct Profile: Codable, Hashable { var id: UUID; var handle: String; var car: S
 @Observable
 final class Community {
     static let shared = Community()
-    static let emojis = ["🔥", "😍", "🏁", "👏", "😂"]
-    static let reportReasons = ["spam", "nudity", "violence", "harassment", "doxxing", "illegal", "other"]
+    nonisolated static let emojis = ["🔥", "😍", "🏁", "👏", "😂"]
+    nonisolated static let reportReasons = ["spam", "nudity", "violence", "harassment", "doxxing", "illegal", "other"]
 
     let api: Supabase
     private(set) var profile: Profile?
@@ -65,7 +65,7 @@ final class Community {
 
     init(api: Supabase = .shared) { self.api = api }
 
-    static let decoder: JSONDecoder = {
+    nonisolated static let decoder: JSONDecoder = {
         let d = JSONDecoder()
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -103,7 +103,7 @@ final class Community {
         try await loadProfile()
     }
 
-    static func validHandle(_ h: String) -> Bool {
+    nonisolated static func validHandle(_ h: String) -> Bool {
         h.range(of: "^[A-Za-z0-9_]{3,20}$", options: .regularExpression) != nil
     }
 
@@ -203,7 +203,7 @@ final class Community {
         return img
     }
 
-    static func enc(_ s: String) -> String {
+    nonisolated static func enc(_ s: String) -> String {
         s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? s
     }
 }
