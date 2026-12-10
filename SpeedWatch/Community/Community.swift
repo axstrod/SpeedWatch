@@ -71,7 +71,11 @@ final class Community {
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let plain = ISO8601DateFormatter()
         d.dateDecodingStrategy = .custom { dec in
-            let s = try dec.singleValueContainer().decode(String.self)
+            var s = try dec.singleValueContainer().decode(String.self)
+            // Postgres sends microseconds (.123456); the formatter wants milliseconds.
+            if let r = s.range(of: #"\.(\d{3})\d+"#, options: .regularExpression) {
+                s.replaceSubrange(r, with: String(s[r].prefix(4)))
+            }
             if let date = iso.date(from: s) ?? plain.date(from: s) { return date }
             throw DecodingError.dataCorrupted(.init(codingPath: dec.codingPath, debugDescription: "bad date \(s)"))
         }
