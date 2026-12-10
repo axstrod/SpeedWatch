@@ -7,6 +7,7 @@ struct RoadsScreen: View {
     var store: RoadStore = .shared
     var location: LocationService? = AppModel.shared.trip.location
     var routes: RouteStore = .shared
+    var coverage: CoverageStore = .shared
 
     enum Sort: String, CaseIterable, Identifiable {
         case distance = "Distance", technical = "Technical", corners = "Corner density",
@@ -70,6 +71,7 @@ struct RoadsScreen: View {
                 if let r = store.road(id: id) { RoadDetailView(road: r) }
             }
             .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
+            .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
             }
@@ -96,12 +98,14 @@ struct RoadsScreen: View {
             .onAppear {
                 let d = UserDefaults.standard
                 if let id = d.string(forKey: "SWRoad"), path.isEmpty { path.append(id) }
+                if d.bool(forKey: "SWCoverage"), path.isEmpty { path.append(CoverageDestination()) }
                 if d.string(forKey: "SWDriveType") != nil { showPicker = true }
                 if let t = d.string(forKey: "SWPreviewRoute"), let r = RouteTemplates.all.first(where: { $0.templateID == t }) { previewing = r }
                 if let t = d.string(forKey: "SWRunTemplate"), path.isEmpty,
                    let r = RouteTemplates.all.first(where: { $0.templateID == t }) { path.append(r) }
             }
             #endif
+            .task { await coverage.refresh() }
             .task { if !store.missingGeometry.isEmpty || store.roads.contains(where: { $0.geometry?.elevations.isEmpty ?? true }) { await store.deriveMissing() } }
         }
     }
@@ -209,6 +213,20 @@ struct RoadsScreen: View {
                     .dashPanel(radius: 14)
                 }
                 .buttonStyle(.plain)
+                .listRowSeparator(.hidden)
+                NavigationLink(value: CoverageDestination()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "flag.checkered").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Conquer the map").font(.headline)
+                            Text(coverage.lastComputed == nil
+                                 ? "See which roads you've driven and earn badges."
+                                 : "\(coverage.conquered.count) of \(coverage.traced.count) roads conquered · \(coverage.badges.filter(\.earned).count) badges")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("coverageLink")
                 .listRowSeparator(.hidden)
             }
             Section {
