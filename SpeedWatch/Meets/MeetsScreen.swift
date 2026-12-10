@@ -9,7 +9,8 @@ struct MeetsScreen: View {
     var model: MeetsModel = .shared
     @AppStorage(MyScenes.key) private var scenesRaw = ""
     @AppStorage("meetsOnlyMine") private var onlyMine = false
-    @State private var path: [Meet] = []
+    @State private var path = NavigationPath()
+    @State private var newEvent = false
 
     private var mine: [CarScene] { MyScenes.parse(scenesRaw) }
 
@@ -28,6 +29,20 @@ struct MeetsScreen: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
+                    let ev = MeetsModel.orderedEvents(model.events, for: mine)
+                    if ev.isEmpty {
+                        Text(model.eventsProblem ?? "Nothing posted yet. Got a meet? Post it and people can RSVP.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    ForEach(ev) { e in
+                        NavigationLink(value: e.id) { EventRow(event: e, mine: mine) }
+                    }
+                    Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus.circle.fill") }
+                        .accessibilityIdentifier("postMeet")
+                } header: {
+                    Text("Upcoming")
+                }
+                Section {
                     ForEach(shown) { m in
                         NavigationLink(value: m) {
                             MeetRow(meet: m, status: model.status[m.id], mine: mine)
@@ -36,7 +51,7 @@ struct MeetsScreen: View {
                     }
                 } header: {
                     HStack {
-                        Text(mine.isEmpty ? "Meets near San José" : "Your meets first")
+                        Text(mine.isEmpty ? "Regular spots" : "Regular spots, yours first")
                         Spacer()
                         if !mine.isEmpty {
                             Toggle("Only my scene", isOn: $onlyMine).toggleStyle(.button).controlSize(.mini)
@@ -63,13 +78,20 @@ struct MeetsScreen: View {
             .appBackground()
             .navigationTitle("Meets")
             .navigationDestination(for: Meet.self) { m in MeetDetailView(meet: m, model: model) }
-            .refreshable { await model.load() }
-            .task { await model.load() }
+            .navigationDestination(for: UUID.self) { id in EventDetailView(eventID: id, model: model) }
+            .sheet(isPresented: $newEvent) { NewEventSheet(model: model) }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
+                }
+            }
+            .refreshable { await model.load(); await model.loadEvents() }
+            .task { await model.load(); await model.loadEvents() }
             .overlay { if model.loading && model.lastLoaded == nil { ProgressView() } }
             #if DEBUG
             .onAppear {
                 if let id = UserDefaults.standard.string(forKey: "SWMeet"), path.isEmpty,
-                   let m = model.meets.first(where: { $0.id == id }) { path = [m] }
+                   let m = model.meets.first(where: { $0.id == id }) { path.append(m) }
             }
             #endif
         }

@@ -4,15 +4,36 @@ import SwiftUI
 /// against the car come in phase 8a; this carries the existing vehicles over.
 struct GarageScreen: View {
     var history: HistoryStore = .shared
+    var fuel: FuelStore = .shared
 
     var body: some View {
         NavigationStack {
             List {
                 GarageSection(history: history)
+                if !history.vehicles.isEmpty {
+                    Section {
+                        ForEach(history.vehicles) { v in
+                            NavigationLink { FuelLogView(vehicle: v, history: history) } label: {
+                                let st = fuel.stats(for: v.id, history: history)
+                                HStack {
+                                    Label(v.title, systemImage: "fuelpump.fill")
+                                    Spacer()
+                                    Text(st.avgMPG.map { String(format: "%.1f MPG", $0) } ?? (st.fills == 0 ? "Add a fill-up" : "\(st.fills) fills"))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .accessibilityIdentifier("fuel-\(v.title)")
+                        }
+                    } header: {
+                        Text("Fuel and costs")
+                    } footer: {
+                        Text(String(format: "$%.0f on fuel this month across your cars.", fuel.monthSpend()))
+                    }
+                }
                 Section {
-                    Label("Build sheets, photos and roads scored against your car are on the way.", systemImage: "wrench.and.screwdriver")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    NavigationLink { CornerCoachIntro() } label: {
+                        Label("Cornering coach: how your last runs went", systemImage: "gauge.with.dots.needle.67percent")
+                    }
                 }
             }
             .appBackground()

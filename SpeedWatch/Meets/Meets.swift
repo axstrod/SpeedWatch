@@ -131,6 +131,8 @@ final class MeetsModel {
     /// Why live status isn't showing (offline, not set up yet), or nil.
     private(set) var liveProblem: String?
     private(set) var lastLoaded: Date?
+    var events: [MeetEvent] = []
+    var eventsProblem: String?
 
     let community: Community
     init(community: Community = .shared) { self.community = community }

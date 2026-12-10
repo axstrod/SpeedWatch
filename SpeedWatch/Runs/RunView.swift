@@ -217,6 +217,9 @@ struct PostRunView: View {
                        let ghost = GhostComparison.compare(record, with: prev) {
                         GhostPanel(ghost: ghost).padding(.horizontal)
                     }
+                    if let notes = record.coaching, !notes.isEmpty {
+                        CoachPanel(notes: notes).padding(.horizontal)
+                    }
                     if let image = ImageRenderer(content: RunCard(record: record).frame(width: 360).environment(\.colorScheme, .dark)).uiImage {
                         ShareLink(item: Image(uiImage: image), preview: SharePreview(record.routeName, image: Image(uiImage: image))) {
                             Label("Share run card", systemImage: "square.and.arrow.up")

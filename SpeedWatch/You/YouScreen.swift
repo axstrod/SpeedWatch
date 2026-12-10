@@ -11,6 +11,7 @@ struct YouScreen: View {
     @AppStorage("premiumPreview") private var premiumPreview = false
     @AppStorage(SpatialVoice.defaultsKey) private var spatialCoDriver = true
     @AppStorage(MyScenes.key) private var scenesRaw = ""
+    @AppStorage(DriveLiveActivity.defaultsKey) private var liveActivity = true
     var community: Community = .shared
 
     var body: some View {
@@ -86,6 +87,16 @@ struct YouScreen: View {
                         Label("Display", systemImage: "moon")
                     }
                     .accessibilityIdentifier("displayMode")
+                    Toggle(isOn: $liveActivity) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Speed on the lock screen")
+                                Text("Speed, limit and the next camera on the lock screen and Dynamic Island while you drive.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "platter.filled.top.iphone") }
+                    }
+                    .accessibilityIdentifier("liveActivityToggle")
                     Toggle(isOn: $spatialCoDriver) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {

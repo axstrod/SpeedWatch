@@ -136,6 +136,8 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         progress = Self.progress(for: route)
         startedAt = Date()
         phase = .navigating
+        DriveLiveActivity.shared.title = destination?.name.map { "To \($0)" } ?? "Navigating"
+        DriveLiveActivity.shared.next = progress?.nextManeuver?.instruction
         if !trip.isActive {                    // camera alerts run alongside guidance
             trip.start()
             startedTrip = trip.isActive
@@ -152,10 +154,12 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         guard phase == .navigating, var p = progress else { return }
         let events = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude))
         progress = p
+        DriveLiveActivity.shared.next = p.nextManeuver?.instruction
         for e in events {
             switch e {
             case .speak(let text): say(text)
             case .arrived:
+                DriveLiveActivity.shared.next = "Arrived"
                 say("You have arrived" + (destination?.name.map { " at \($0)" } ?? ""))
                 phase = .arrived
                 print("SpeedWatch NAV ARRIVED"); fflush(stdout)

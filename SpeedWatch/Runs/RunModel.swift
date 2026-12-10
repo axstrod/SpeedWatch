@@ -30,6 +30,8 @@ struct RunRecord: SyncedRecord, Hashable {
     /// Hardest deceleration (g) and count of hard stops, from GPS speed.
     var peakBrakeG: Double? = nil
     var hardBrakes: Int? = nil
+    /// Cornering coach notes from the GPS speed trace.
+    var coaching: [CornerCoachNote]? = nil
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
     var avgMph: Double { duration > 0 ? miles / (duration / 3600) : 0 }
@@ -104,6 +106,8 @@ final class RunModel {
     @ObservationIgnored private var spokenOpening = false
     @ObservationIgnored private let motion = MotionRecorder()
     @ObservationIgnored private var brakes = BrakeMeter()
+    @ObservationIgnored private var warnedHazards: Set<UUID> = []
+    @ObservationIgnored private var speedTrace: [[Double]] = []
 
     init(trip: TripSession) {
         self.trip = trip
@@ -260,9 +264,14 @@ final class RunModel {
         regroupPins = []
         spokenOpening = false
         finished = nil
+        DriveLiveActivity.shared.title = "\(route.name) run"
+        DriveLiveActivity.shared.next = cues.first { $0.isCorner || $0.isJunction }?.label
         if !trip.isActive { trip.start() }
         motion.start()
         brakes = BrakeMeter()
+        warnedHazards = []
+        speedTrace = []
+        Task { await HazardStore.shared.load() }
         phase = .running
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -282,8 +291,13 @@ final class RunModel {
                                   speedMps: max(0, l.speed), accuracy: l.horizontalAccuracy, now: l.timestamp)
             guide = g
             motion.mark(along: g.along)
+            DriveLiveActivity.shared.next = cues.first { $0.along > g.along && ($0.isCorner || $0.isJunction) }?.label.capitalized
             brakes.add(speedMps: l.speed, at: l.timestamp, accuracy: l.horizontalAccuracy)
+            if l.speed >= 0, l.horizontalAccuracy < 30, speedTrace.count < 20_000 {
+                speedTrace.append([g.along, l.speed, l.timestamp.timeIntervalSinceReferenceDate])
+            }
             perform(events)
+            warnHazards(near: l)
         case .detour:
             guard let t = detourTarget else { return }
             if CLLocation(latitude: t.point[0], longitude: t.point[1]).distance(from: l) < 40 {
@@ -294,6 +308,16 @@ final class RunModel {
             }
         default:
             break
+        }
+    }
+
+    /// Reported hazards on this run's roads within 400 m: said once each.
+    private func warnHazards(near l: CLLocation) {
+        let ids = Set(route?.roadIDs ?? [])
+        let live = HazardStore.shared.hazards.filter { ids.contains($0.road_id) && !warnedHazards.contains($0.id) }
+        for h in HazardStore.ahead(live, near: l.coordinate, within: 400) {
+            warnedHazards.insert(h.id)
+            say("Heads up. \(h.type.title.replacingOccurrences(of: " / ", with: " or ")) reported ahead, \(MeetStatus.ago(h.created_at)).")
         }
     }
 
@@ -363,6 +387,9 @@ final class RunModel {
         motion.stop()
         let cs = SmoothnessScorer.corners(cues.filter { $0.along <= along + 30 }, samples: motion.samples())
         if cs.count >= 3 { scored.cornerScores = cs; scored.smoothness = SmoothnessScorer.overall(cs) }
+        let coach = CornerCoach.analyze(cues.filter { $0.along <= along + 30 }, trace: speedTrace)
+        if !coach.isEmpty { scored.coaching = coach }
+        if let h = CornerCoach.headline(coach) { print("SpeedWatch RUN COACH \(coach.count) \(h)"); fflush(stdout) }
         let record = scored
         let ghost = GhostComparison.previous(for: record, in: RunStore.shared.records)
             .flatMap { GhostComparison.compare(record, with: $0) }

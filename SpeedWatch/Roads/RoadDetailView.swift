@@ -23,6 +23,7 @@ struct RoadDetailView: View {
                 ConditionsCard(line: road.geometry?.coordinates ?? [], cyclists: road.seed.cyclistDensity,
                                isStateHighway: road.seed.ref?.hasPrefix("CA-") ?? false)
             } header: { Text("Is it good right now?") }
+            HazardSection(road: road)
             Section {
                 NavigationLink { PhotoWallView(title: road.name, roadID: road.id) } label: {
                     Label("Photos and threads from this road", systemImage: "photo.stack")
@@ -108,6 +109,9 @@ struct RoadDetailView: View {
                     }
                     ForEach(nearbyCameras) { cam in
                         Marker(cam.street, systemImage: "camera.fill", coordinate: cam.coordinate).tint(.red)
+                    }
+                    ForEach(HazardStore.shared.hazards(on: road.id)) { h in
+                        Marker(h.type.title, systemImage: h.type.icon, coordinate: h.coordinate).tint(h.type.color)
                     }
                 }
                 .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))

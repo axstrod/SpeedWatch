@@ -76,12 +76,15 @@ final class TripSession {
         location.start()
         isActive = location.isRunning
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
+        if isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
         log.info("trip start, auth=\(String(describing: self.location.auth), privacy: .public)")
     }
 
     func stop() {
         if isActive, let record = recorder.finish() { history.add(record) }
         recorder = TripRecorder()
+        DriveLiveActivity.shared.end()
+        DriveLiveActivity.shared.title = "Driving"
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         isActive = false
@@ -126,6 +129,11 @@ final class TripSession {
             fflush(stdout)
             player.play(event)
         }
+        let ahead = store.nearest(to: l.coordinate, within: 800)
+        let alertText = ahead.map { c in
+            "Camera" + (c.speedLimitMph.map { " \($0) mph" } ?? "") + " · " + Units.distance(c.distance(from: l.coordinate))
+        }
+        DriveLiveActivity.shared.update(speedMph: speedMph, limitMph: nearestLimit, over: isOver, alert: alertText)
         if let extra = ExtraAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, now: l.timestamp,
                                                  redLights: extras.redLights, schools: extras.schools,
                                                  state: &extraState) {
