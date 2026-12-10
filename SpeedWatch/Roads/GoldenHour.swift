@@ -172,6 +172,13 @@ struct GoldenHourScreen: View {
                             Text(String(format: "%.1f mi away", miles(s))).font(.caption2).foregroundStyle(.secondary)
                         }
                         Spacer()
+                        NavigationLink { PhotoWallView(title: s.name, spotID: s.id) } label: {
+                            Image(systemName: "photo.stack").font(.title3)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel("Photos at \(s.name)")
+                        .accessibilityIdentifier("spotPhotos")
                         Button { AppRouter.shared.drive(to: s.coordinate, name: s.name) } label: {
                             Image(systemName: "arrow.triangle.turn.up.right.circle.fill").font(.title2)
                         }
@@ -191,7 +198,7 @@ struct GoldenHourScreen: View {
             } header: {
                 Text("\(store.all.count) spots")
             } footer: {
-                Text("Spots you save stay on this phone. Never stop on the road for a photo: use a pull-off or a lot. Community photos come once accounts are live.")
+                Text("Spots you save stay on this phone. Tap the photo icon to see and share everyone's shots from a spot. Never stop on the road for a photo: use a pull-off or a lot.")
             }
         }
         .appBackground()

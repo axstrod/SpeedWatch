@@ -23,6 +23,12 @@ struct RoadDetailView: View {
                 ConditionsCard(line: road.geometry?.coordinates ?? [], cyclists: road.seed.cyclistDensity,
                                isStateHighway: road.seed.ref?.hasPrefix("CA-") ?? false)
             } header: { Text("Is it good right now?") }
+            Section {
+                NavigationLink { PhotoWallView(title: road.name, roadID: road.id) } label: {
+                    Label("Photos and threads from this road", systemImage: "photo.stack")
+                }
+                .accessibilityIdentifier("roadPhotos")
+            }
             mapSection
             shapeSection
             if !corners.isEmpty { cornerSection }

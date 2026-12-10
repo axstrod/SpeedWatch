@@ -33,6 +33,13 @@ struct YouScreen: View {
                     }
                 }
 
+                Section("Community") {
+                    NavigationLink { AccountView() } label: {
+                        Label("Account", systemImage: "person.badge.key")
+                    }
+                    .accessibilityIdentifier("youAccount")
+                }
+
                 Section("Driving") {
                     NavigationLink { DrivesScreen(history: history) } label: {
                         Label("Drive stats", systemImage: "chart.bar.xaxis")

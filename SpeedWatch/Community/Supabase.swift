@@ -1,0 +1,218 @@
+import Foundation
+import Observation
+import Security
+
+/// The test project's public settings. The publishable key is meant to ship
+/// inside apps: the database's row-level security does the protecting. The
+/// secret key never goes here (or anywhere in this repo).
+enum SupabaseConfig {
+    static let url = URL(string: "https://fmfqddazhjuqrdtvhekk.supabase.co")!
+    static let publishableKey = "sb_publishable_mc_jotBOlj0aae381DHx-A_bb4qsLjZ"
+    static let photoBucket = "photos"
+}
+
+/// A signed-in session (Supabase Auth). Stored in the Keychain.
+struct AuthSession: Codable, Equatable {
+    var accessToken: String
+    var refreshToken: String
+    var expiresAt: Date
+    var userID: String
+    var email: String?
+    var isAnonymous: Bool
+
+    enum CodingKeys: String, CodingKey { case accessToken, refreshToken, expiresAt, userID, email, isAnonymous }
+
+    /// Parses the auth server's token response.
+    static func from(json: [String: Any], now: Date = Date()) -> AuthSession? {
+        guard let access = json["access_token"] as? String,
+              let refresh = json["refresh_token"] as? String,
+              let user = json["user"] as? [String: Any],
+              let id = user["id"] as? String else { return nil }
+        let expiresIn = (json["expires_in"] as? Double) ?? (json["expires_in"] as? Int).map(Double.init) ?? 3600
+        let email = (user["email"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        return AuthSession(accessToken: access, refreshToken: refresh, expiresAt: now.addingTimeInterval(expiresIn),
+                           userID: id, email: email, isAnonymous: (user["is_anonymous"] as? Bool) ?? (email == nil))
+    }
+}
+
+enum SupabaseError: LocalizedError {
+    case http(Int, String)
+    case notSignedIn
+    case badResponse
+
+    var errorDescription: String? {
+        switch self {
+        case .http(let code, let msg): return msg.isEmpty ? "Server error \(code)" : msg
+        case .notSignedIn: return "Not signed in"
+        case .badResponse: return "Unexpected server response"
+        }
+    }
+
+    /// The friendliest message in a Supabase error body.
+    static func message(from data: Data) -> String {
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return String(data: data, encoding: .utf8) ?? ""
+        }
+        for k in ["msg", "message", "error_description", "error"] { if let s = j[k] as? String { return s } }
+        return ""
+    }
+}
+
+/// Minimal Supabase client over URLSession (no third-party SDK): Auth
+/// (anonymous, email code, refresh), PostgREST, Storage and RPC.
+@MainActor
+@Observable
+final class Supabase {
+    static let shared = Supabase()
+
+    private(set) var session: AuthSession?
+    private(set) var isWorking = false
+    var isSignedIn: Bool { session != nil }
+
+    private let http: URLSession
+    private static let keychainAccount = "supabase.session"
+
+    init(http: URLSession = .shared) {
+        self.http = http
+        session = Keychain.load(Self.keychainAccount).flatMap { try? JSONDecoder().decode(AuthSession.self, from: $0) }
+    }
+
+    // MARK: Auth
+
+    /// Creates an account with no email (needs "Allow anonymous sign-ins").
+    func signInAnonymously() async throws {
+        let json = try await auth("signup", body: ["data": [String: String]()])
+        try store(json)
+    }
+
+    /// Emails a 6-digit code. When already signed in anonymously, the email is
+    /// attached to the existing account instead, so posts are kept.
+    func sendEmailCode(_ email: String) async throws {
+        if let s = session, s.isAnonymous {
+            _ = try await request("auth/v1/user", method: "PUT", json: ["email": email], token: try await validToken())
+        } else {
+            _ = try await auth("otp", body: ["email": email, "create_user": true])
+        }
+    }
+
+    func verifyEmailCode(_ email: String, code: String) async throws {
+        let type = (session?.isAnonymous ?? false) ? "email_change" : "email"
+        let json = try await auth("verify", body: ["type": type, "email": email, "token": code])
+        if json["access_token"] != nil { try store(json) } else { try await refresh() }
+    }
+
+    func signOut() {
+        session = nil
+        Keychain.delete(Self.keychainAccount)
+    }
+
+    /// Deletes photos, then the account (cascades to everything else).
+    func deleteAccount(photoKeys: [String]) async throws {
+        let token = try await validToken()
+        if !photoKeys.isEmpty {
+            _ = try await request("storage/v1/object/\(SupabaseConfig.photoBucket)", method: "DELETE",
+                                  json: ["prefixes": photoKeys], token: token)
+        }
+        _ = try await request("rest/v1/rpc/delete_my_account", method: "POST", json: [String: String](), token: token)
+        signOut()
+    }
+
+    func validToken() async throws -> String {
+        guard let s = session else { throw SupabaseError.notSignedIn }
+        if s.expiresAt.timeIntervalSinceNow < 60 { try await refresh() }
+        guard let t = session?.accessToken else { throw SupabaseError.notSignedIn }
+        return t
+    }
+
+    private func refresh() async throws {
+        guard let s = session else { throw SupabaseError.notSignedIn }
+        let json = try await auth("token?grant_type=refresh_token", body: ["refresh_token": s.refreshToken])
+        try store(json)
+    }
+
+    private func auth(_ path: String, body: [String: Any]) async throws -> [String: Any] {
+        let data = try await request("auth/v1/\(path)", method: "POST", json: body, token: nil)
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+    }
+
+    private func store(_ json: [String: Any]) throws {
+        guard let s = AuthSession.from(json: json) else { throw SupabaseError.badResponse }
+        session = s
+        if let data = try? JSONEncoder().encode(s) { Keychain.save(data, Self.keychainAccount) }
+    }
+
+    // MARK: Data
+
+    /// PostgREST: `path` like "posts?select=*&spot_id=eq.x".
+    func rest(_ path: String, method: String = "GET", json: Any? = nil, prefer: String? = nil) async throws -> Data {
+        try await request("rest/v1/\(path)", method: method, json: json, token: try await validToken(), prefer: prefer)
+    }
+
+    func uploadPhoto(_ jpeg: Data, key: String) async throws {
+        var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/\(SupabaseConfig.photoBucket)/\(key)"))
+        req.httpMethod = "POST"
+        req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization")
+        req.httpBody = jpeg
+        try await send(req)
+    }
+
+    func downloadPhoto(_ key: String) async throws -> Data {
+        var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/authenticated/\(SupabaseConfig.photoBucket)/\(key)"))
+        req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization")
+        return try await send(req)
+    }
+
+    @discardableResult
+    private func request(_ path: String, method: String, json: Any?, token: String?, prefer: String? = nil) async throws -> Data {
+        var req = URLRequest(url: URL(string: path, relativeTo: SupabaseConfig.url)!)
+        req.httpMethod = method
+        req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        if let json {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: json)
+        }
+        return try await send(req)
+    }
+
+    @discardableResult
+    private func send(_ req: URLRequest) async throws -> Data {
+        isWorking = true
+        defer { isWorking = false }
+        let (data, resp) = try await http.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw SupabaseError.http(code, SupabaseError.message(from: data)) }
+        return data
+    }
+}
+
+/// Generic-password Keychain storage for the session.
+enum Keychain {
+    private static let service = "com.axstrod.SpeedWatch"
+
+    static func save(_ data: Data, _ account: String) {
+        delete(account)
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account, kSecValueData as String: data,
+                                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        SecItemAdd(q as CFDictionary, nil)
+    }
+
+    static func load(_ account: String) -> Data? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account, kSecReturnData as String: true,
+                                kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+    }
+
+    static func delete(_ account: String) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account]
+        SecItemDelete(q as CFDictionary)
+    }
+}
