@@ -128,3 +128,68 @@ final class BatchFiveTests: XCTestCase {
         XCTAssertTrue(TravelMode.bike.recordsHistory)
     }
 }
+
+@MainActor
+final class ApexTests: XCTestCase {
+    func testComboAndMilestones() {
+        var s = ApexSession()
+        XCTAssertNil(s.grade(.good))
+        XCTAssertNil(s.grade(.good))
+        XCTAssertEqual(s.grade(.good), "Clean. 3 in a row.")
+        XCTAssertEqual(s.combo, 3)
+        XCTAssertEqual(s.grade(.lateBrake), "Combo broken at 3. Brake earlier.")
+        XCTAssertEqual(s.combo, 0)
+        XCTAssertEqual(s.bestCombo, 3)
+        XCTAssertEqual(s.cleanPercent, 75)
+        XCTAssertGreaterThan(s.xp, 0)
+    }
+
+    func testOverLimitVoidsBest() {
+        var s = ApexSession()
+        for _ in 0..<8 { _ = s.grade(.good) }
+        let xpBefore = s.xp
+        _ = s.overLimit()
+        XCTAssertEqual(s.combo, 0)
+        _ = s.grade(.good)
+        XCTAssertEqual(s.xp, xpBefore)          // no XP after a speed alert
+        var p = ApexProfile()
+        let o = p.finish(route: "Hicks Rd", session: s, hairpinsClean: 0)
+        XCTAssertNil(p.bests["Hicks Rd"])
+        XCTAssertFalse(o.newBest)
+    }
+
+    func testPersonalBestAndBadges() {
+        var p = ApexProfile()
+        var a = ApexSession()
+        for i in 0..<10 { _ = a.grade(i == 4 ? .earlyThrottle : .good) }
+        let o1 = p.finish(route: "Hicks Rd", session: a, hairpinsClean: 1)
+        XCTAssertFalse(o1.newBest)               // first time sets the bar, no "new best"
+        XCTAssertEqual(p.bests["Hicks Rd"], 90)
+        XCTAssertTrue(p.badges.contains("first"))
+        var b = ApexSession()
+        for _ in 0..<10 { _ = b.grade(.good) }
+        let o2 = p.finish(route: "Hicks Rd", session: b, hairpinsClean: 0)
+        XCTAssertTrue(o2.newBest)
+        XCTAssertTrue(o2.spoken.contains { $0.contains("New personal best") })
+        XCTAssertTrue(p.badges.contains("perfect"))
+        XCTAssertTrue(p.badges.contains("combo10"))
+    }
+
+    func testLevels() {
+        var p = ApexProfile()
+        XCTAssertEqual(p.level.name, "Rookie")
+        p.xp = 1_500
+        XCTAssertEqual(p.level.name, "Club")
+        XCTAssertEqual(p.levelProgress, 0.25, accuracy: 0.001)
+        p.xp = 25_000
+        XCTAssertEqual(p.level.name, "Apex")
+        XCTAssertEqual(p.levelProgress, 1)
+    }
+
+    func testTipsFollowHabits() {
+        let n = [CornerCoachNote(index: 1, label: "", lat: 0, lng: 0, verdict: .earlyThrottle, minMph: 20),
+                 CornerCoachNote(index: 2, label: "", lat: 0, lng: 0, verdict: .earlyThrottle, minMph: 20),
+                 CornerCoachNote(index: 3, label: "", lat: 0, lng: 0, verdict: .lateBrake, minMph: 20)]
+        XCTAssertEqual(ProTips.forHabits(n).first?.title, "Patience at the apex")
+    }
+}

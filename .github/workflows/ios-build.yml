@@ -111,6 +111,7 @@ jobs:
           shot roads -SWTab roads
           shot garage -SWTab garage
           shot coach -SWTab garage -SWCoach YES -SWCoachDemo YES
+          shot apex -SWTab garage -SWApex YES
           shot you -SWTab you
           shot hybrid -baseMap hybrid -SWSeedBookmarks YES
           shot night -displayMode night -SWSeedBookmarks YES

@@ -108,6 +108,15 @@ final class RunModel {
     @ObservationIgnored private var brakes = BrakeMeter()
     @ObservationIgnored private var warnedHazards: Set<UUID> = []
     @ObservationIgnored private var speedTrace: [[Double]] = []
+    /// Apex (premium coach): live combo for this run, and the result at the finish.
+    private(set) var apex = ApexSession()
+    private(set) var apexOutcome: ApexProfile.Outcome?
+    @ObservationIgnored private var apexGraded = 0          // corner cues graded so far
+    @ObservationIgnored private var apexOn = false
+    @ObservationIgnored private var overLimitAtStart = 0
+    @ObservationIgnored private var hairpinsClean = 0
+    static let apexVoiceKey = "apexVoice"
+    static var apexVoice: Bool { UserDefaults.standard.object(forKey: apexVoiceKey) as? Bool ?? true }
 
     init(trip: TripSession) {
         self.trip = trip
@@ -271,6 +280,9 @@ final class RunModel {
         brakes = BrakeMeter()
         warnedHazards = []
         speedTrace = []
+        apex = ApexSession(); apexOutcome = nil; apexGraded = 0; hairpinsClean = 0
+        apexOn = ApexStore.shared.isUnlocked
+        overLimitAtStart = trip.overLimitCount
         Task { await HazardStore.shared.load() }
         phase = .running
         timer?.invalidate()
@@ -298,6 +310,7 @@ final class RunModel {
             }
             perform(events)
             warnHazards(near: l)
+            if apexOn { apexTick(along: g.along) }
         case .detour:
             guard let t = detourTarget else { return }
             if CLLocation(latitude: t.point[0], longitude: t.point[1]).distance(from: l) < 40 {
@@ -308,6 +321,28 @@ final class RunModel {
             }
         default:
             break
+        }
+    }
+
+    /// Grades corners 60 m after their apex; voids the run on an over-limit alert.
+    private func apexTick(along: Double) {
+        if trip.overLimitCount > overLimitAtStart {
+            overLimitAtStart = trip.overLimitCount
+            let line = apex.overLimit()
+            if Self.apexVoice { say(line) }
+        }
+        let corners = cues.filter(\.isCorner)
+        while apexGraded < corners.count, corners[apexGraded].along + 60 < along {
+            let c = corners[apexGraded]
+            apexGraded += 1
+            guard let note = CornerCoach.analyze([c], trace: speedTrace).first else { continue }
+            var grade = 4
+            if case .corner(_, let g, _, _) = c.kind { grade = g }
+            if note.verdict == .good && grade == 1 { hairpinsClean += 1 }
+            if let line = apex.grade(note.verdict, grade: grade) {
+                print("SpeedWatch APEX \(line)"); fflush(stdout)
+                if Self.apexVoice { say(line) }
+            }
         }
     }
 
@@ -395,6 +430,12 @@ final class RunModel {
             .flatMap { GhostComparison.compare(record, with: $0) }
         RunStore.shared.upsert(record)
         if let ghost { say(ghost.spokenSummary) }
+        if apexOn, apex.graded > 0 {
+            let o = ApexStore.shared.finish(route: route.name, session: apex, hairpinsClean: hairpinsClean)
+            apexOutcome = o
+            print("SpeedWatch APEX FINISH clean=\(apex.cleanPercent) combo=\(apex.bestCombo) xp=\(apex.xp)"); fflush(stdout)
+            if Self.apexVoice { for line in o.spoken { say(line) } }
+        }
         if (guide?.arrived ?? false) || along > (guide?.total ?? 0) * 0.9 {
             UserDefaults.standard.set(Self.completedRuns + 1, forKey: "completedRuns")
         }

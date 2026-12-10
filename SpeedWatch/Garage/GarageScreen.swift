@@ -6,6 +6,7 @@ struct GarageScreen: View {
     var history: HistoryStore = .shared
     var fuel: FuelStore = .shared
     @State private var showCoach = false
+    @State private var showApex = false
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,8 @@ struct GarageScreen: View {
                     }
                 }
                 Section {
+                    NavigationLink { ApexScreen() } label: { ApexCard() }
+                        .accessibilityIdentifier("garageApex")
                     NavigationLink { CornerCoachIntro() } label: { CoachGarageCard() }
                         .accessibilityIdentifier("garageCoach")
                 }
@@ -39,8 +42,12 @@ struct GarageScreen: View {
             .appBackground()
             .navigationTitle("Garage")
             .navigationDestination(isPresented: $showCoach) { CornerCoachIntro() }
+            .navigationDestination(isPresented: $showApex) { ApexScreen() }
             #if DEBUG
-            .onAppear { if UserDefaults.standard.bool(forKey: "SWCoach") { showCoach = true } }
+            .onAppear {
+                if UserDefaults.standard.bool(forKey: "SWCoach") { showCoach = true }
+                if UserDefaults.standard.bool(forKey: "SWApex") { showApex = true }
+            }
             #endif
         }
     }

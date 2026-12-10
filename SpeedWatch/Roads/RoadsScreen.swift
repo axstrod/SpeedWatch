@@ -224,6 +224,8 @@ struct RoadsScreen: View {
                 }
                 .buttonStyle(.plain)
                 .listRowSeparator(.hidden)
+                NavigationLink { ApexScreen() } label: { ApexCard() }
+                    .accessibilityIdentifier("roadsApex")
                 NavigationLink(value: CoverageDestination()) {
                     HStack(spacing: 12) {
                         Image(systemName: "flag.checkered").font(.title2).foregroundStyle(Theme.accent)

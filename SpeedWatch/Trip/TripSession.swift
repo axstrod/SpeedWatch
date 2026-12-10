@@ -36,6 +36,8 @@ final class TripSession {
     /// Set by navigation before starting: bike and walk routes get no camera
     /// alerts, and walks aren't saved as drives. Reset to car on stop.
     var travelMode: TravelMode = .car
+    /// Over-limit alerts since launch (runs watch it to void Apex scoring).
+    private(set) var overLimitCount = 0
 
     var isOver: Bool {
         guard let s = speedMph, let l = nearestLimit else { return false }
@@ -127,7 +129,7 @@ final class TripSession {
         if let event = AlertEngine.evaluate(fix: fix, near: nearby, state: &state) {
             lastEvent = event
             recorder.cameraPasses += 1
-            if case .overLimit = event { recorder.overLimitAlerts += 1 }
+            if case .overLimit = event { recorder.overLimitAlerts += 1; overLimitCount += 1 }
             let text = AlertPlayer.text(for: event)
             print("SpeedWatch ALERT \(event.camera.street): \(text)")
             fflush(stdout)

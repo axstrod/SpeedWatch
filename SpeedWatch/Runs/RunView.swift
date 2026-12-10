@@ -7,6 +7,7 @@ struct RunView: View {
     let run: RunModel
     @State private var showBailOuts = false
     @State private var confirmEnd = false
+    @AppStorage(RunModel.apexVoiceKey) private var apexVoice = true
     @State private var position: MapCameraPosition = .userLocation(followsHeading: true, fallback: .automatic)
     @Environment(\.dismiss) private var dismiss
 
@@ -53,12 +54,42 @@ struct RunView: View {
                                          heading: l.course >= 0 ? l.course : 0, pitch: 50))
         }
         .safeAreaInset(edge: .top) { cueBanner }
+        .overlay(alignment: .topTrailing) { apexHUD }
         .safeAreaInset(edge: .bottom) { bottomBar }
         .sheet(isPresented: $showBailOuts) { bailOutSheet.presentationDetents([.medium, .large]) }
         .confirmationDialog("End this run?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End run", role: .destructive) { run.finish() }
         }
         .statusBarHidden()
+    }
+
+    // MARK: Apex combo + voice toggle
+
+    @ViewBuilder private var apexHUD: some View {
+        if ApexStore.shared.isUnlocked {
+            VStack(alignment: .trailing, spacing: 6) {
+                if run.apex.graded > 0 {
+                    VStack(spacing: 0) {
+                        Text("x\(run.apex.combo)").font(.system(size: 30, weight: .heavy, design: .rounded))
+                            .foregroundStyle(run.apex.voided ? .gray : (run.apex.combo >= 5 ? .orange : .white))
+                            .contentTransition(.numericText())
+                            .animation(.spring, value: run.apex.combo)
+                        Text(run.apex.voided ? "NO SCORE" : "COMBO").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    }
+                    .padding(10)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                }
+                Button { apexVoice.toggle() } label: {
+                    Image(systemName: apexVoice ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.title3).frame(width: 48, height: 48)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .accessibilityLabel(apexVoice ? "Apex voice on" : "Apex voice off")
+                .accessibilityIdentifier("apexVoiceRun")
+            }
+            .padding(.trailing, 12)
+            .padding(.top, 190)
+        }
     }
 
     // MARK: Top: next cue + stay on
@@ -216,6 +247,9 @@ struct PostRunView: View {
                     if let prev = GhostComparison.previous(for: record, in: RunStore.shared.records),
                        let ghost = GhostComparison.compare(record, with: prev) {
                         GhostPanel(ghost: ghost).padding(.horizontal)
+                    }
+                    if let o = AppModel.shared.run.apexOutcome {
+                        ApexResultPanel(session: AppModel.shared.run.apex, outcome: o).padding(.horizontal)
                     }
                     if let notes = record.coaching, !notes.isEmpty {
                         CoachPanel(notes: notes).padding(.horizontal)
