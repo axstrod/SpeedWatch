@@ -23,6 +23,23 @@
    ]
   },
   {
+   "id": "sv-shannon",
+   "name": "Shannon Rd (Hicks split to Los Gatos)",
+   "keys": [
+    "Shannon"
+   ],
+   "pts": [
+    [
+     37.21717183551387,
+     -121.91274841676692
+    ],
+    [
+     37.230580854448476,
+     -121.95029408127706
+    ]
+   ]
+  },
+  {
    "id": "sv-umunhum",
    "name": "Mt Umunhum Rd",
    "keys": [

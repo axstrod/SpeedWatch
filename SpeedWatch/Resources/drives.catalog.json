@@ -35,6 +35,27 @@
    ]
   },
   {
+   "id": "shannon",
+   "name": "Shannon Road",
+   "segment": "Hicks Rd split to Los Gatos",
+   "survey": "sv-shannon",
+   "types": [
+    "flowing",
+    "tight"
+   ],
+   "pullouts": [],
+   "notes": "Twisty connector over the hills from the Hicks Rd split to Los Gatos. Bear right where Hicks goes left.",
+   "cautions": [
+    "Recently reopened: watch for work zones",
+    "Narrow with residential driveways"
+   ],
+   "verified": "measured",
+   "sources": [
+    "Apple Maps route trace, street names cross-checked by reverse geocoding (CI survey 2026-12-10)",
+    "Open-Meteo elevation (Copernicus DEM 90 m)"
+   ]
+  },
+  {
    "id": "umunhum",
    "name": "Mt Umunhum Road",
    "segment": "Hicks Rd to the summit",
