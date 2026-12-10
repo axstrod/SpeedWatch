@@ -386,7 +386,7 @@ struct AccountView: View {
         .appBackground()
         .navigationTitle("Account")
         .disabled(working)
-        .task { try? await community.loadProfile() }
+        .task { try? await community.api.refreshUser(); try? await community.loadProfile() }
         .confirmationDialog("Delete your account and everything you've posted?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { run { try await community.deleteAccount(); message = "Account deleted." } }
         }

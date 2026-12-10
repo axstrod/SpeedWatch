@@ -88,6 +88,7 @@ final class Supabase {
     /// Emails a 6-digit code. When already signed in anonymously, the email is
     /// attached to the existing account instead, so posts are kept.
     func sendEmailCode(_ email: String) async throws {
+        try? await refreshUser()
         if let s = session, s.isAnonymous {
             _ = try await request("auth/v1/user", method: "PUT", json: ["email": email], token: try await validToken())
         } else {
@@ -99,6 +100,21 @@ final class Supabase {
         let type = (session?.isAnonymous ?? false) ? "email_change" : "email"
         let json = try await auth("verify", body: ["type": type, "email": email, "token": code])
         if json["access_token"] != nil { try store(json) } else { try await refresh() }
+    }
+
+    /// Re-reads the account from the server (an email may have been confirmed
+    /// by a link outside the app since the session was issued).
+    func refreshUser() async throws {
+        guard var s = session else { return }
+        let data = try await request("auth/v1/user", method: "GET", json: nil, token: try await validToken())
+        guard let user = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        let email = (user["email"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        s.email = email
+        s.isAnonymous = (user["is_anonymous"] as? Bool) ?? (email == nil)
+        if s != session {
+            session = s
+            if let d = try? JSONEncoder().encode(s) { Keychain.save(d, Self.keychainAccount) }
+        }
     }
 
     func signOut() {
