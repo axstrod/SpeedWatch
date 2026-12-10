@@ -320,6 +320,7 @@ jobs:
 
       - name: Increased-contrast screenshots
         if: always()
+        continue-on-error: true      # screenshots only; must not block the IPA
         timeout-minutes: 10
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
