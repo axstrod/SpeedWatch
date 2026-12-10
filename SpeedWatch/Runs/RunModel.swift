@@ -23,6 +23,10 @@ struct RunRecord: SyncedRecord, Hashable {
     var signalLosses: Int
     var cleanRunScore: Int
     var path: [[Double]] = []
+    /// Motion-sensor smoothness (0–100) and per-corner scores; nil when the
+    /// phone had no motion data (simulator) or too few corners were driven.
+    var smoothness: Int? = nil
+    var cornerScores: [CornerScore]? = nil
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
     var avgMph: Double { duration > 0 ? miles / (duration / 3600) : 0 }
@@ -95,6 +99,7 @@ final class RunModel {
     @ObservationIgnored private var startedAt = Date()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var spokenOpening = false
+    @ObservationIgnored private let motion = MotionRecorder()
 
     init(trip: TripSession) {
         self.trip = trip
@@ -252,6 +257,7 @@ final class RunModel {
         spokenOpening = false
         finished = nil
         if !trip.isActive { trip.start() }
+        motion.start()
         phase = .running
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -270,6 +276,7 @@ final class RunModel {
             let events = g.update(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                                   speedMps: max(0, l.speed), accuracy: l.horizontalAccuracy, now: l.timestamp)
             guide = g
+            motion.mark(along: g.along)
             perform(events)
         case .detour:
             guard let t = detourTarget else { return }
@@ -336,13 +343,18 @@ final class RunModel {
         let missed = guide?.missedTurns ?? 0
         let over = t?.overLimitAlerts ?? 0
         let along = guide?.along ?? 0
-        let record = RunRecord(routeName: route.name, templateID: route.templateID, start: startedAt, end: Date(),
+        let base = RunRecord(routeName: route.name, templateID: route.templateID, start: startedAt, end: Date(),
                                miles: t?.miles ?? along / 1609.344, maxMph: t?.maxSpeedMph ?? 0,
                                corners: cues.filter { $0.isCorner && $0.along <= along + 30 }.count,
                                camerasPassed: t?.cameraPasses ?? 0, missedTurns: missed, overLimitAlerts: over,
                                signalLosses: signalLosses,
                                cleanRunScore: RunRecord.score(missedTurns: missed, overLimit: over, signalLosses: signalLosses),
                                path: t?.path ?? [])
+        var scored = base
+        motion.stop()
+        let cs = SmoothnessScorer.corners(cues.filter { $0.along <= along + 30 }, samples: motion.samples())
+        if cs.count >= 3 { scored.cornerScores = cs; scored.smoothness = SmoothnessScorer.overall(cs) }
+        let record = scored
         RunStore.shared.upsert(record)
         if (guide?.arrived ?? false) || along > (guide?.total ?? 0) * 0.9 {
             UserDefaults.standard.set(Self.completedRuns + 1, forKey: "completedRuns")
@@ -354,6 +366,7 @@ final class RunModel {
 
     func close() {
         timer?.invalidate(); timer = nil
+        motion.stop()
         if isActive { trip.stop() }
         phase = .idle
         guide = nil; detour = nil; detourTarget = nil

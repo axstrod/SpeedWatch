@@ -126,7 +126,7 @@ struct DriveResults: View {
                     if unlocked || i == 0 {
                         DriveCard(entry: d, shape: catalog.stats[d.id], distanceMi: catalog.distanceMi(d, from: origin),
                                   rank: i + 1, onFocus: { focus = d; frame(d) },
-                                  onRoute: { c, n in onRoute(c, n) }, start: catalog.start(d))
+                                  onRoute: { c, n in onRoute(c, n) }, start: catalog.start(d), line: catalog.line(d))
                     } else {
                         LockedRow(name: d.name)
                     }
@@ -193,6 +193,8 @@ struct DriveCard: View {
     let onFocus: () -> Void
     let onRoute: (CLLocationCoordinate2D, String) -> Void
     let start: CLLocationCoordinate2D?
+    var line: [CLLocationCoordinate2D] = []
+    @State private var showConditions = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -225,6 +227,16 @@ struct DriveCard: View {
             Text(entry.notes).font(.subheadline)
             if !entry.cautions.isEmpty {
                 Text(entry.cautions.joined(separator: " · ")).font(.caption).foregroundStyle(.orange)
+            }
+            if !line.isEmpty {
+                DisclosureGroup(isExpanded: $showConditions) {
+                    ConditionsCard(line: line, isStateHighway: entry.name.contains("(CA-") || entry.name.hasPrefix("Highway"))
+                        .padding(.top, 4)
+                } label: {
+                    Label("Is it good right now?", systemImage: "cloud.sun")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .accessibilityIdentifier("driveConditions")
             }
             ForEach(entry.pullouts) { p in
                 Button { onRoute(p.coordinate, p.name) } label: {

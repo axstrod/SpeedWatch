@@ -13,7 +13,7 @@ struct RunView: View {
     var body: some View {
         Group {
             if run.phase == .finished, let r = run.finished {
-                PostRunView(record: r, route: run.route) { run.close(); dismiss() }
+                PostRunView(record: r, route: run.route, points: run.points) { run.close(); dismiss() }
             } else {
                 live
             }
@@ -65,6 +65,13 @@ struct RunView: View {
 
     private var cueBanner: some View {
         VStack(spacing: 0) {
+            if !NetworkStatus.shared.isOnline {
+                Label("NO DATA · CALL-OUTS STILL WORK", systemImage: "icloud.slash")
+                    .font(.subheadline.weight(.semibold).width(.condensed))
+                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .background(Color.gray.opacity(0.85))
+                    .accessibilityLabel("No data connection. Corner call-outs still work.")
+            }
             if run.guide?.frozen == true {
                 Label("SIGNAL LOST · HOLDING LAST HEADING", systemImage: "antenna.radiowaves.left.and.right.slash")
                     .font(.headline.width(.condensed))
@@ -195,6 +202,7 @@ struct RunView: View {
 struct PostRunView: View {
     let record: RunRecord
     let route: SavedRoute?
+    var points: [[Double]] = []
     var onDone: () -> Void
 
     var body: some View {
@@ -202,6 +210,8 @@ struct PostRunView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     RunCard(record: record)
+                        .padding(.horizontal)
+                    SmoothnessPanel(record: record, points: points.isEmpty ? record.path : points)
                         .padding(.horizontal)
                     if let image = ImageRenderer(content: RunCard(record: record).frame(width: 360).environment(\.colorScheme, .dark)).uiImage {
                         ShareLink(item: Image(uiImage: image), preview: SharePreview(record.routeName, image: Image(uiImage: image))) {
@@ -241,8 +251,18 @@ struct RunCard: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text("\(record.cleanRunScore)").font(Theme.instrument(40, weight: .bold)).foregroundStyle(Theme.accent)
-                    DashLabel("Clean run")
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        if let s = record.smoothness {
+                            VStack(alignment: .trailing, spacing: 0) {
+                                Text("\(s)").font(Theme.instrument(40, weight: .bold))
+                                DashLabel("Smooth")
+                            }
+                        }
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text("\(record.cleanRunScore)").font(Theme.instrument(40, weight: .bold)).foregroundStyle(Theme.accent)
+                            DashLabel("Clean run")
+                        }
+                    }
                 }
             }
             Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 12) {
@@ -274,5 +294,87 @@ struct RunCard: View {
     static func time(_ t: TimeInterval) -> String {
         let m = Int(t) / 60, s = Int(t) % 60
         return m >= 60 ? String(format: "%d:%02d:%02d", m / 60, m % 60, s) : String(format: "%d:%02d", m, s)
+    }
+}
+
+
+/// Smoothness after a run: overall score, a corner-by-corner map (green is
+/// smooth, red is abrupt) and the corners worth working on.
+struct SmoothnessPanel: View {
+    let record: RunRecord
+    let points: [[Double]]
+    @State private var selected: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Smoothness", systemImage: "waveform.path.ecg").font(.headline)
+                Spacer()
+                if let s = record.smoothness {
+                    Text("\(s)").font(Theme.instrument(28, weight: .bold)).foregroundStyle(Self.color(s))
+                }
+            }
+            if let scores = record.cornerScores, !scores.isEmpty {
+                Map(initialPosition: .automatic, interactionModes: [.pan, .zoom]) {
+                    if points.count > 1 {
+                        MapPolyline(coordinates: points.map { .init(latitude: $0[0], longitude: $0[1]) })
+                            .stroke(.white.opacity(0.5), lineWidth: 4)
+                    }
+                    ForEach(scores) { c in
+                        Annotation("", coordinate: .init(latitude: c.lat, longitude: c.lng)) {
+                            Text("\(c.index)")
+                                .font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+                                .frame(width: 20, height: 20)
+                                .background(Circle().fill(Self.color(c.score)))
+                                .overlay(Circle().stroke(selected == c.index ? .white : .clear, lineWidth: 2))
+                                .onTapGesture { selected = c.index }
+                        }
+                        .annotationTitles(.hidden)
+                    }
+                }
+                .mapStyle(.imagery)
+                .frame(height: 240)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                if let s = selected, let c = scores.first(where: { $0.index == s }) {
+                    Text("Corner \(c.index), \(c.label): \(c.score). \(Self.tip(c.score))").font(.subheadline)
+                }
+                let worst = scores.sorted { $0.score < $1.score }.prefix(3).filter { $0.score < 80 }
+                if !worst.isEmpty {
+                    Text("Work on").font(Theme.label(.caption)).foregroundStyle(.secondary)
+                    ForEach(worst) { c in
+                        HStack {
+                            Text("\(c.index)").font(Theme.instrument(15, weight: .bold)).foregroundStyle(Self.color(c.score)).frame(width: 28)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(c.label.capitalized).font(.subheadline.weight(.semibold))
+                                Text(Self.tip(c.score)).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("\(c.score)").font(Theme.instrument(15, weight: .bold))
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { selected = c.index }
+                    }
+                }
+                Text("Scored from the phone's motion sensor: smooth means gentle changes in braking, turning and throttle, not speed. Keep the phone in a mount for honest numbers.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Text("No smoothness score for this run: it needs motion data from a phone in a mount and at least three corners.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityIdentifier("smoothnessPanel")
+    }
+
+    static func color(_ s: Int) -> Color { s >= 80 ? .green : s >= 60 ? .yellow : s >= 40 ? .orange : .red }
+
+    static func tip(_ s: Int) -> String {
+        switch s {
+        case 80...: "Smooth: steady in, steady out."
+        case 60..<80: "A little abrupt. Finish braking before you turn in."
+        case 40..<60: "Choppy. Brake earlier and roll onto the throttle after the apex."
+        default: "Abrupt inputs. Slow down more before the corner and keep the wheel still through it."
+        }
     }
 }

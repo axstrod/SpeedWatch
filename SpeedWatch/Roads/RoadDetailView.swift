@@ -19,6 +19,10 @@ struct RoadDetailView: View {
     var body: some View {
         List {
             header
+            Section {
+                ConditionsCard(line: road.geometry?.coordinates ?? [], cyclists: road.seed.cyclistDensity,
+                               isStateHighway: road.seed.ref?.hasPrefix("CA-") ?? false)
+            } header: { Text("Is it good right now?") }
             mapSection
             shapeSection
             if !corners.isEmpty { cornerSection }
