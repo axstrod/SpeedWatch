@@ -110,4 +110,17 @@ final class BatchFiveTests: XCTestCase {
         XCTAssertTrue(DriveLiveActivity.shouldSend(S(speedMph: 35, limitMph: 25, over: false, alert: nil, next: nil), after: a, lastSent: t, now: t.addingTimeInterval(3)))
         XCTAssertTrue(DriveLiveActivity.shouldSend(S(speedMph: 30, limitMph: 25, over: false, alert: "Camera", next: nil), after: a, lastSent: t, now: t))
     }
+
+    // MARK: Travel modes
+
+    func testTravelModes() {
+        XCTAssertEqual(TravelMode.car.transportType, .automobile)
+        XCTAssertEqual(TravelMode.walk.transportType, .walking)
+        XCTAssertEqual(TravelMode.transit.transportType, .transit)
+        XCTAssertEqual(TravelMode.bike.transportType.rawValue, 1 << 3)
+        XCTAssertTrue(TravelMode.car.cameraAlerts)
+        XCTAssertFalse(TravelMode.bike.cameraAlerts)
+        XCTAssertFalse(TravelMode.walk.recordsHistory)
+        XCTAssertTrue(TravelMode.bike.recordsHistory)
+    }
 }

@@ -19,6 +19,16 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
     private(set) var errorText: String?
     private(set) var progress: RouteProgress?
     private(set) var startedAt: Date?
+    /// Car, bike, walk or transit. Changing it re-plans the current destination.
+    var mode: TravelMode = TravelMode(rawValue: UserDefaults.standard.string(forKey: TravelMode.defaultsKey) ?? "") ?? .car {
+        didSet {
+            guard mode != oldValue else { return }
+            UserDefaults.standard.set(mode.rawValue, forKey: TravelMode.defaultsKey)
+            if phase == .preview, let d = destination { Task { await plan(to: d) } }
+        }
+    }
+    /// Transit: Apple's trip time (no step-by-step route is available to apps).
+    private(set) var transitETA: MKDirections.ETAResponse?
 
     var route: MKRoute? { routes.indices.contains(selectedRoute) ? routes[selectedRoute] : nil }
 
@@ -54,6 +64,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     func cancel() {
         if startedTrip { trip.stop(); startedTrip = false }
+        transitETA = nil
         phase = .idle
         destination = nil
         routes = []
@@ -114,18 +125,32 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         req.source = trip.location.fix.map { MKMapItem(placemark: MKPlacemark(coordinate: $0.coordinate)) }
             ?? .forCurrentLocation()
         req.destination = item
-        req.transportType = .automobile
-        req.requestsAlternateRoutes = true
+        req.transportType = mode.transportType
+        req.requestsAlternateRoutes = mode != .transit
+        transitETA = nil
+        errorText = nil
+        if mode == .transit {
+            routes = []
+            do {
+                transitETA = try await MKDirections(request: req).calculateETA()
+            } catch {
+                print("SpeedWatch NAV TRANSIT ETA ERROR \(error)"); fflush(stdout)
+            }
+            phase = .preview    // the card offers Apple Maps either way
+            return
+        }
         do {
             let response = try await MKDirections(request: req).calculate()
             routes = response.routes
             selectedRoute = 0
-            phase = routes.isEmpty ? .searching : .preview
-            if routes.isEmpty { errorText = "No driving route found" }
+            phase = routes.isEmpty && mode == .car ? .searching : .preview
+            if routes.isEmpty { errorText = mode.noRoute }
         } catch {
             print("SpeedWatch NAV ERROR \(error)"); fflush(stdout)
-            errorText = "Couldn't get directions. Check your connection and location, then try again."
-            phase = .searching
+            routes = []
+            // Keep the card up for bike/walk so the mode can be switched back.
+            errorText = mode == .car ? "Couldn't get directions. Check your connection and location, then try again." : mode.noRoute
+            phase = mode == .car ? .searching : .preview
         }
     }
 
@@ -139,6 +164,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         DriveLiveActivity.shared.title = destination?.name.map { "To \($0)" } ?? "Navigating"
         DriveLiveActivity.shared.next = progress?.nextManeuver?.instruction
         if !trip.isActive {                    // camera alerts run alongside guidance
+            trip.travelMode = mode
             trip.start()
             startedTrip = trip.isActive
         }
@@ -149,6 +175,12 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     func end() { cancel() }
+
+    /// Hands the destination to Apple Maps in the current mode (transit steps live there).
+    func openInAppleMaps() {
+        guard let d = destination else { return }
+        d.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: mode.appleMapsMode])
+    }
 
     private func handle(_ l: CLLocation) {
         guard phase == .navigating, var p = progress else { return }

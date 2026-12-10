@@ -102,6 +102,29 @@ struct RoutePreviewCard: View {
                 }
                 .accessibilityLabel("Cancel route")
             }
+            Picker("Travel by", selection: $nav.mode) {
+                ForEach(TravelMode.allCases) { m in Label(m.title, systemImage: m.icon).tag(m) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("travelMode")
+            if nav.isRouting {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if let e = nav.errorText, nav.mode != .transit {
+                Text(e).font(.footnote).foregroundStyle(.orange)
+            }
+            if nav.mode == .transit {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let eta = nav.transitETA {
+                        Text(formatDuration(eta.expectedTravelTime)).font(.title3.weight(.semibold))
+                        Text("By bus and train · leave \(eta.expectedDepartureDate.formatted(date: .omitted, time: .shortened)), arrive \(eta.expectedArrivalDate.formatted(date: .omitted, time: .shortened))")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else if !nav.isRouting {
+                        Text("Transit times aren't available here right now.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Text("Apple doesn't give apps the bus and train steps, so the trip opens in Apple Maps.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             ForEach(Array(nav.routes.enumerated()), id: \.offset) { i, r in
                 Button { nav.selectedRoute = i } label: {
                     HStack {
@@ -122,7 +145,18 @@ struct RoutePreviewCard: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("routeOption")
             }
+            if nav.mode == .transit {
+                Button { nav.openInAppleMaps() } label: {
+                    Label("Open in Apple Maps", systemImage: "tram.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(NavColor.go)
+                .accessibilityIdentifier("openTransit")
+            } else {
             HStack(spacing: 10) {
+                if nav.mode == .car {
                 Button(action: onPreviewDrive) {
                     Label("Preview drive", systemImage: "view.3d")
                         .font(.headline)
@@ -131,6 +165,7 @@ struct RoutePreviewCard: View {
                 .buttonStyle(.bordered)
                 .accessibilityHint("Plays the route in 3D, as if you were driving it")
                 .accessibilityIdentifier("previewDrive")
+                }
                 Button { nav.start() } label: {
                     Label("Start", systemImage: "location.north.line.fill")
                         .font(.headline)
@@ -139,6 +174,11 @@ struct RoutePreviewCard: View {
                 .buttonStyle(.borderedProminent)
                 .tint(NavColor.go)
                 .accessibilityIdentifier("startNavigation")
+                .disabled(nav.routes.isEmpty)
+            }
+            }
+            if nav.mode != .car && nav.mode != .transit {
+                Text("No camera alerts on \(nav.mode == .bike ? "bike" : "walking") routes.").font(.caption2).foregroundStyle(.secondary)
             }
         }
         .padding(14)

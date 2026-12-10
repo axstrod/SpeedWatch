@@ -33,6 +33,9 @@ final class TripSession {
     private(set) var speedMph: Double?
     private(set) var nearestLimit: Int?
     private(set) var lastEvent: AlertEngine.Event?
+    /// Set by navigation before starting: bike and walk routes get no camera
+    /// alerts, and walks aren't saved as drives. Reset to car on stop.
+    var travelMode: TravelMode = .car
 
     var isOver: Bool {
         guard let s = speedMph, let l = nearestLimit else { return false }
@@ -68,7 +71,7 @@ final class TripSession {
         }
         state = AlertEngine.State()
         let v = history.vehicle(id: history.defaultVehicleID)
-        kind = v?.kind ?? .car
+        kind = travelMode.cameraAlerts ? (v?.kind ?? .car) : .bicycle
         recorder = TripRecorder(kind: kind, vehicleID: v?.id)
         extraState = ExtraAlertEngine.State()
         lastEvent = nil
@@ -81,7 +84,8 @@ final class TripSession {
     }
 
     func stop() {
-        if isActive, let record = recorder.finish() { history.add(record) }
+        if isActive, travelMode.recordsHistory, let record = recorder.finish() { history.add(record) }
+        travelMode = .car
         recorder = TripRecorder()
         DriveLiveActivity.shared.end()
         DriveLiveActivity.shared.title = "Driving"
