@@ -51,7 +51,7 @@ struct RoutePreviewScreen: View {
                 VStack(spacing: 0) {
                     if player.mode == .driver { DriverDashOverlay(mph: player.displayMph) }
                     FlyoverControls(player: player, onLookAround: lookAround, onClose: close, title: "Preview: \(route.name)",
-                                    onPhotoDrive: startPhotoDrive)
+                                    onPhotoDrive: photoDriveAction)
                 }
             }
         }
@@ -74,6 +74,17 @@ struct RoutePreviewScreen: View {
         player?.pause()
         photo?.pause()
         dismiss()
+    }
+
+    /// Photo drive stays in test builds only: Look Around photos face
+    /// whichever way Apple chooses (often the roadside), and MapKit has no way
+    /// to set the heading, so it doesn't yet look like driving.
+    private var photoDriveAction: (() -> Void)? {
+        #if DEBUG
+        startPhotoDrive
+        #else
+        nil
+        #endif
     }
 
     private func startPhotoDrive() {
