@@ -364,9 +364,9 @@ struct AccountView: View {
                     TextField("you@example.com", text: $email)
                         .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     if codeSent {
-                        TextField("6-digit code", text: $code).keyboardType(.numberPad)
+                        TextField("Code from the email", text: $code).keyboardType(.numberPad)
                         Button("Verify code") { run { try await community.api.verifyEmailCode(email, code: code); try await community.loadProfile(); codeSent = false; message = "Signed in." } }
-                            .disabled(code.count < 6)
+                            .disabled(code.filter(\.isNumber).count < 6)
                     } else {
                         Button("Email me a code") { run { try await community.api.sendEmailCode(email); codeSent = true; message = "Check your email for the code." } }
                             .disabled(!email.contains("@"))
