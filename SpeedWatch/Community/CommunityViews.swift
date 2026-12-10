@@ -304,7 +304,11 @@ struct ProfileSetupSheet: View {
                     TextField("Handle", text: $handle).textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Your car (optional), e.g. 2019 Miata", text: $car)
                 } footer: {
-                    Text("3–20 letters, numbers or _. Shown on your posts. Don't use your real name if you'd rather not.")
+                    if Community.reservedHandle(handle) {
+                        Text("That name is reserved. Pick another.").foregroundStyle(.orange)
+                    } else {
+                        Text("3–20 letters, numbers or _. Shown on your posts. Don't use your real name if you'd rather not.")
+                    }
                 }
                 if let error { Text(error).foregroundStyle(.orange) }
             }
@@ -328,7 +332,8 @@ struct ProfileSetupSheet: View {
             dismiss()
             done()
         } catch {
-            self.error = error.localizedDescription.contains("duplicate") ? "That handle is taken." : error.localizedDescription
+            self.error = error.localizedDescription.contains("duplicate") ? "That handle is taken."
+                : error.localizedDescription.contains("handle_not_reserved") ? "That name is reserved. Pick another." : error.localizedDescription
         }
     }
 }

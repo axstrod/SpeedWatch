@@ -38,6 +38,9 @@ final class CommunityTests: XCTestCase {
         XCTAssertTrue(Community.validHandle("john_s2000"))
         XCTAssertFalse(Community.validHandle("jo"))
         XCTAssertFalse(Community.validHandle("john smith"))
+        XCTAssertFalse(Community.validHandle("SpeedWatch_Official"))
+        XCTAssertFalse(Community.validHandle("Admin"))
+        XCTAssertTrue(Community.validHandle("teamredline"))
     }
 
     func testDecodePostFromAPI() throws {
