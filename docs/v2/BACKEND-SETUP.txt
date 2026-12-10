@@ -96,9 +96,11 @@ plus a 30 KB thumbnail.
        password saved in a password manager.
 [ ] 2. Also create "speedwatch-dev" for testing (free tier). Never test
        on prod.
-[ ] 3. Project Settings > API: copy the Project URL and the "anon"
-       public key. These two go in the app. NEVER put the
-       "service_role" key in the app or the public GitHub repo.
+[ ] 3. Project Settings > API Keys: copy the Project URL and the
+       PUBLISHABLE key (starts with sb_publishable_; older projects
+       call it the "anon" key). These two go in the app. NEVER put the
+       SECRET key (sb_secret_, formerly "service_role") in the app,
+       in chat, or in the public GitHub repo.
 
 ======================================================================
 5. SIGN IN WITH APPLE
@@ -190,7 +192,7 @@ R2 setup:
 Supabase > Edge Functions > Secrets, never in GitHub:
   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET, MODERATION_API_KEY,
   APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_PRIVATE_KEY
-In the app (safe to be public): SUPABASE_URL, SUPABASE_ANON_KEY.
+In the app (safe to be public): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY.
 Your GitHub repo is PUBLIC: double-check every commit.
 
 ======================================================================
@@ -229,7 +231,7 @@ Your GitHub repo is PUBLIC: double-check every commit.
 12. ORDER OF WORK
 ======================================================================
 1. You: steps 3, 4 and 5 (accounts, project, Apple sign-in), about an
-   hour. Send Claude the Project URL and anon key ONLY.
+   hour. Send Claude the Project URL and publishable key ONLY.
 2. Claude: SQL tables + security rules, Edge Functions, app sign-in
    screen, account deletion. Test on speedwatch-dev.
 3. Claude: photo upload + moderation + report/block, then the community
