@@ -42,6 +42,16 @@ REPORTS["b-poop-chute"] = dict(
               "Hard to avoid coming down Sweetness"],
     note="The gnarly bit at the bottom of Sweetness. Commit and let it roll.")
 
+REPORTS["b-crankcase"] = dict(
+    styles=["enduro", "technical", "steep", "jumps"],
+    features=["Very steep technical drop-in right at the start (walk it down, butt off the back of the seat)",
+              "Steep, tight and technical for the first quarter",
+              "Fast, flowing, very technical and steep descent with 6 downhill bridges",
+              "Halfway split: right line = mandatory creek gap jump",
+              "Left line = steep tech with an optional right hip jump and a left berm jump into a right downhill landing",
+              "Optional 10 ft gap jump on the left at about 3/4"],
+    note="Same trail as Bridgerton. Gnarly from the first move, then fast and flowing with lots of bridges. Finish near 37.02278, -122.10592.")
+
 # Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
 WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
 PUBLISHED = {
@@ -65,6 +75,31 @@ ACCESS_POINT = {
 }
 
 d = json.loads(P.read_text())
+
+# Crankcase and Bridgerton (a.k.a. Lower Crankcase) are the same trail (local rider, 2026-12-11): merge into one entry.
+T = {t["id"]: t for t in d["trails"]}
+if "b-bridgerton" in T and "b-crankcase" in T:
+    c, b = T["b-crankcase"], T["b-bridgerton"]
+    c["alt"] = sorted(set(c["alt"]) | {"Bridgerton"} | set(b["alt"]))
+    c["lines"] += b["lines"]
+    c["osmWays"] += b["osmWays"]
+    c["lengthMi"] = round(c["lengthMi"] + b["lengthMi"], 2)
+    c["end"] = b["end"]
+    off = (c["elevationFt"] or [[0, 0]])[-1][0]
+    if c.get("elevationFt") and b.get("elevationFt"):
+        c["elevationFt"] = c["elevationFt"] + [[round(off + m, 3), e] for m, e in b["elevationFt"]]
+        c["gainFt"] += b["gainFt"]; c["lossFt"] += b["lossFt"]
+        c["maxGradePct"] = max(c["maxGradePct"] or 0, b["maxGradePct"] or 0)
+        c["steepness"] = max(c["steepness"] or 0, b["steepness"] or 0)
+        lenft = c["lengthMi"] * 5280
+        c["avgGradePct"] = round((c["gainFt"] + c["lossFt"]) / lenft * 100, 1)
+    c["profileLine"] = c["profileLine"] + b["profileLine"]
+    c["connects"] = sorted((set(c["connects"]) | set(b["connects"])) - {"b-crankcase", "b-bridgerton"})
+    c["sources"] = c["sources"] + [x for x in b["sources"] if x not in c["sources"]]
+    d["trails"] = [t for t in d["trails"] if t["id"] != "b-bridgerton"]
+    for t in d["trails"]:
+        if "b-bridgerton" in t["connects"]:
+            t["connects"] = sorted((set(t["connects"]) - {"b-bridgerton"}) | ({"b-crankcase"} if t["id"] != "b-crankcase" else set()))
 for t in d["trails"]:
     reps = []
     if t["id"] in REPORTS: reps.append(dict(source=SRC, **REPORTS[t["id"]]))
@@ -84,6 +119,12 @@ for t in d["trails"]:
 d["unmapped"] = []
 d["gaps"] = [g for g in d["gaps"] if not g.startswith("Jugs:")]
 d["accessPoints"] = [a for a in d["accessPoints"] if a["id"] != ACCESS_POINT["id"]] + [ACCESS_POINT]
+ACCESS_POINT2 = {
+    "id": "ap-crankcase-bottom", "name": "Crankcase bottom pullout", "lat": 37.021936, "lng": -122.105485,
+    "verification": "probable",
+    "note": "Right-side pullout about 1,000 ft down the road from the Crankcase finish. Park here.",
+}
+d["accessPoints"] = [a for a in d["accessPoints"] if a["id"] != ACCESS_POINT2["id"]] + [ACCESS_POINT2]
 AP_NOTES = {
     "ap-twin-gates": "Empire Grade, top corner of campus. Chinquapin Road and Chinquapin Trail start here (both open to bikes).",
     "ap-rincon-hwy9": "Gate off Hwy 9 by the 20 MPH sign. Gravel Rincon Road climbs to the Rincon Connector and U-Con, all legal.",

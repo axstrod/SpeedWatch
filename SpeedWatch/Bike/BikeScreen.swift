@@ -291,7 +291,7 @@ struct BikeLegend: View {
                     }
                 }
                 Section("Markers") {
-                    Label("Trailheads: Twin Gates, Rincon (Hwy 9) and the Jugs / Crankcase pullout", systemImage: "signpost.right.fill")
+                    Label("Trailheads and parking: Twin Gates, Rincon (Hwy 9), Jugs / Crankcase top and Crankcase bottom", systemImage: "signpost.right.fill")
                 }
                 Section {
                     Text(store.network.attribution).font(.caption).foregroundStyle(.secondary)
