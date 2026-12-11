@@ -25,11 +25,11 @@ q = f"""[out:json][timeout:120];
 out tags geom;"""
 
 data = None
-for rnd in range(4):
+for rnd in range(2):
     for url in MIRRORS:
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers=UA)
-            raw = urllib.request.urlopen(req, timeout=180).read()
+            raw = urllib.request.urlopen(req, timeout=90).read()
             try:
                 data = json.loads(raw)
             except ValueError:
@@ -41,9 +41,47 @@ for rnd in range(4):
             print(f"overpass {url} failed: {e}", file=sys.stderr)
     if data is not None:
         break
-    time.sleep(20 + rnd * 20)
+    time.sleep(10)
 if data is None:
-    sys.exit("no overpass mirror answered")
+    # Fallback: the main OSM API in small tiles (XML), rebuilt into Overpass-like elements.
+    import xml.etree.ElementTree as ET
+    print("overpass unavailable; using OSM API tiles", file=sys.stderr, flush=True)
+    nodes, wayd, step = {}, {}, 0.02
+    lat = BBOX[0]
+    while lat < BBOX[2]:
+        lon = BBOX[1]
+        while lon < BBOX[3]:
+            url = f"https://api.openstreetmap.org/api/0.6/map?bbox={lon},{lat},{min(lon+step,BBOX[3])},{min(lat+step,BBOX[2])}"
+            for attempt in range(3):
+                try:
+                    root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read())
+                    break
+                except Exception as e:
+                    print(f"tile {lat:.3f},{lon:.3f} attempt {attempt}: {e}", file=sys.stderr, flush=True)
+                    root = None
+                    time.sleep(3)
+            if root is not None:
+                for n in root.iter("node"):
+                    t = {x.get("k"): x.get("v") for x in n.iter("tag")}
+                    nodes[n.get("id")] = (float(n.get("lat")), float(n.get("lon")), t)
+                for w in root.iter("way"):
+                    t = {x.get("k"): x.get("v") for x in w.iter("tag")}
+                    if t.get("highway") in ("path", "track", "footway", "cycleway", "bridleway") or \
+                       t.get("boundary") == "protected_area" or t.get("leisure") == "nature_reserve":
+                        wayd[w.get("id")] = ([nd.get("ref") for nd in w.iter("nd")], t)
+            lon += step
+            time.sleep(1)
+        lat += step
+    els = []
+    for wid, (refs, t) in wayd.items():
+        geom = [{"lat": nodes[r][0], "lon": nodes[r][1]} for r in refs if r in nodes]
+        if len(geom) > 1:
+            els.append({"type": "way", "id": int(wid), "tags": t, "geometry": geom})
+    for nid, (la, lo, t) in nodes.items():
+        if t.get("barrier") == "gate":
+            els.append({"type": "node", "id": int(nid), "lat": la, "lon": lo, "tags": t})
+    data = {"elements": els}
+    print(f"OSM API: {len(els)} elements", file=sys.stderr, flush=True)
 
 def hav(a, b):
     R = 6371000.0
