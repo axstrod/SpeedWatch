@@ -151,7 +151,7 @@ struct OffroadScreen: View {
                 }
                 .accessibilityIdentifier("airDuringNav")
             } footer: {
-                Text("Mount your phone and keep SpeedWatch open. It listens for the moment your truck leaves the ground and times the hang. Turn on "Also during navigation" to hear call-outs with a route running.")
+                Text("Mount your phone and keep SpeedWatch open. It listens for the moment your truck leaves the ground and times the hang. Turn on “Also during navigation” to hear call-outs with a route running.")
             }
             Section {
                 HStack {
