@@ -1,8 +1,8 @@
 """Fetches named paths/tracks inside Wilder Ranch SP in the Jugs / Crankcase area (west of the first
 build's scope) and prints them as EXTRADUMP base64-gzip chunks."""
 import base64, gzip, json, time, urllib.parse, urllib.request
-BBOX = "37.010,-122.125,37.046,-122.095"
-q = f'[out:json][timeout:120];area["name"="Wilder Ranch State Park"]["boundary"="protected_area"]->.w;(way(area.w)({BBOX})[highway~"^(path|track|bridleway|cycleway)$"];);out tags geom;'
+BBOX = "37.010,-122.130,37.065,-122.095"
+q = f'[out:json][timeout:120];area["name"="Wilder Ranch State Park"]["boundary"="protected_area"]->.w;(way(area.w)({BBOX})[highway~"^(path|track|bridleway|cycleway)$"];way({BBOX})[highway~"^(path|track)$"][name~"Barking|Dog|Shiba",i];);out tags geom;'
 for url in ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"] * 3:
     try:
         r = urllib.request.urlopen(urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": "SpeedWatch-trails/1.0"}), timeout=150)
