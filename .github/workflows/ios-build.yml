@@ -88,7 +88,7 @@ jobs:
           grep "CameraStore loaded $EXPECTED cameras" app.out
 
       - name: Screenshots
-        timeout-minutes: 14
+        timeout-minutes: 22
         continue-on-error: true
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
@@ -116,6 +116,11 @@ jobs:
           shot coach -SWTab garage -SWCoach YES -SWCoachDemo YES
           shot apex -SWTab garage -SWApex YES
           shot you -SWTab you
+          shot bike -SWTab bike
+          shot bike-detail -SWTab bike -SWBikeTrail b-u-con-trail
+          shot bike-detail-unsanctioned -SWTab bike -SWBikeTrail b-sweetness
+          shot bike-rankings -SWTab bike -SWBikeView rankings
+          shot bike-info -SWTab bike -SWBikeView info
           shot hybrid -baseMap hybrid -SWSeedBookmarks YES
           shot night -displayMode night -SWSeedBookmarks YES
           shot appearance -SWTab you -SWAppearance YES -appearanceAccent 8B5A2B -appearanceBackground F4ECDD -appearanceFont serif

@@ -1,7 +1,8 @@
 import MapKit
 import SwiftUI
 
-/// Five tabs: Meets, Twisties (roads and runs), Drive, Garage, You.
+/// Five tabs: Meets, Twisties (roads and runs), Drive, Bike (UCSC trails), Garage.
+/// You (profile and settings) opens from the person button in Garage.
 /// Opens on Drive so the first thing on a cold start is a usable map.
 struct RootView: View {
     typealias Tab = AppRouter.Tab
@@ -23,12 +24,16 @@ struct RootView: View {
             MapScreen()
                 .tabItem { Label("Drive", systemImage: "steeringwheel") }
                 .tag(Tab.drive)
+            BikeScreen()
+                .tabItem { Label("Bike", systemImage: "bicycle") }
+                .tag(Tab.bike)
             GarageScreen()
                 .tabItem { Label("Garage", systemImage: "car.side") }
                 .tag(Tab.garage)
-            YouScreen()
-                .tabItem { Label("You", systemImage: "person.crop.circle") }
-                .tag(Tab.you)
+        }
+        .onChange(of: router.tab) { _, t in
+            // You lives behind Garage's person button now.
+            if t == .you { router.tab = .garage; router.showYou = true }
         }
         .tint(look.accent)
         .fontDesign(look.font.design)
@@ -69,7 +74,8 @@ struct RootView: View {
         case "meets": router.tab = .meets
         case "roads": router.tab = .roads
         case "garage": router.tab = .garage
-        case "you": router.tab = .you
+        case "you": router.tab = .garage; router.showYou = true
+        case "bike": router.tab = .bike
         default: break
         }
         if d.bool(forKey: "SWScenicCheck") {
@@ -97,8 +103,10 @@ struct RootView: View {
 @Observable
 final class AppRouter {
     static let shared = AppRouter()
-    enum Tab: Hashable { case meets, roads, drive, garage, you }
+    enum Tab: Hashable { case meets, roads, drive, bike, garage, you }
     var tab: Tab = .drive
+    /// You (profile and settings) is a sheet over Garage.
+    var showYou = false
 
     /// Plans a route to a point (a drive's start or a pull-off) on the Drive map.
     func drive(to c: CLLocationCoordinate2D, name: String) {

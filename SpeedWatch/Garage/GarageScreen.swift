@@ -7,6 +7,7 @@ struct GarageScreen: View {
     var fuel: FuelStore = .shared
     @State private var showCoach = false
     @State private var showApex = false
+    @State private var router = AppRouter.shared
 
     var body: some View {
         NavigationStack {
@@ -61,6 +62,16 @@ struct GarageScreen: View {
             }
             .appBackground()
             .navigationTitle("Garage")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { router.showYou = true } label: {
+                        Image(systemName: "person.crop.circle").font(.title3)
+                    }
+                    .accessibilityLabel("You: profile and settings")
+                    .accessibilityIdentifier("garageYou")
+                }
+            }
+            .sheet(isPresented: $router.showYou) { YouScreen() }
             .navigationDestination(isPresented: $showCoach) { CornerCoachIntro() }
             .navigationDestination(isPresented: $showApex) { ApexScreen() }
             #if DEBUG
