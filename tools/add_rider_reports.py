@@ -32,11 +32,15 @@ REPORTS["b-sweetness"] = dict(
               "Drops into Poop Chute about 3/4 of the way down (very technical, hard to avoid)"],
     note="Lots of flow and switchbacks. Starts with a few jump lines, then gets rocky and techy lower down.")
 REPORTS["b-roller-coaster"] = dict(
-    styles=["flow"], features=["Constant flowing descent", "Steep switchbacks (not tight)"],
+    styles=["flow", "jumps"],
+    features=["Constant flowing descent", "Steep switchbacks (incredibly tight for a beginner, fine for seasoned riders)",
+              "Optional right-side berm gap", "Tiny bridge crossing (mandatory)"],
     note="Very flowy from the start, just keeps flowing downhill.")
 REPORTS["b-poop-chute"] = dict(
-    styles=["technical", "steep"], features=["Very technical", "Hard to avoid coming down Sweetness"],
-    note="The gnarly bit at the bottom of Sweetness.")
+    styles=["technical", "steep"],
+    features=["One lane wide, rock and sand walls on both sides", "Very steep and rocky", "Loose rocks in a deep rut",
+              "Hard to avoid coming down Sweetness"],
+    note="The gnarly bit at the bottom of Sweetness. Commit and let it roll.")
 
 # Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
 WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
