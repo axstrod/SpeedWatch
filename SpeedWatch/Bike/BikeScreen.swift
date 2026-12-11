@@ -2,7 +2,7 @@ import MapKit
 import SwiftUI
 
 /// The Bike tab: the UCSC mountain bike network. Map first, then the trail
-/// list, rankings and the research notes (counts, routes, reviews, gaps, sources).
+/// list, rankings and info (trailheads, loops, your rides).
 struct BikeScreen: View {
     enum Mode: String, CaseIterable, Identifiable {
         case map = "Map", list = "Trails", rankings = "Rankings", info = "Info"
@@ -12,6 +12,7 @@ struct BikeScreen: View {
     @State private var store = BikeStore.shared
     @State private var mode: Mode = .map
     @State private var path = NavigationPath()
+    @State private var recorder = BikeRecorder.shared
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,6 +34,7 @@ struct BikeScreen: View {
             .navigationTitle("UCSC trails")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: BikeTrail.self) { t in BikeTrailDetail(trail: t, store: store) }
+            .sheet(item: $recorder.finished) { ride in RideReviewSheet(ride: ride) }
             #if DEBUG
             .onAppear(perform: applyDebug)
             #endif
@@ -48,6 +50,13 @@ struct BikeScreen: View {
             mode = m
         }
         if let id = d.string(forKey: "SWBikeTrail"), let t = store.trail(id), path.isEmpty { path.append(t) }
+        // Pretend we just rode a trail, to show the post-ride review popup.
+        if let id = d.string(forKey: "SWBikeRideDemo"), let t = store.trail(id), recorder.finished == nil {
+            let t0 = Date().timeIntervalSince1970 - 600
+            let pts = t.lines.flatMap { BikeRideMath.densify($0, every: 8) }.enumerated().map { i, p in [p[0], p[1], t0 + Double(i) * 2, .nan] }
+            recorder.finishDemo(pts)
+            print("SpeedWatch BIKE ride demo trails=\(recorder.finished?.trailIDs ?? [])"); fflush(stdout)
+        }
     }
     #endif
 }
@@ -140,13 +149,14 @@ struct BikeMapView: View {
 
     @ViewBuilder
     private var bottom: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 8) {
+            if selected == nil { BikeRideControls() }
             if let t = selected {
                 Button { open(t) } label: { BikeTrailCard(trail: t, onClose: { selected = nil }) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("bikeSelected")
             } else {
-                Text("Tap a line to see the trail. \(store.visible.count) of \(store.network.trails.count) shown · \(store.count(.open)) open to bikes.")
+                Text("Tap a trail for the details. \(store.count(.open)) are open to bikes.")
                     .font(.caption).foregroundStyle(.secondary).padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -233,7 +243,7 @@ struct BikeLegend: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Colour = bike access") {
+                Section("Colors") {
                     ForEach(BikeTrail.Access.allCases, id: \.self) { a in
                         HStack {
                             Capsule().fill(a.color).frame(width: 28, height: 5)
@@ -246,14 +256,14 @@ struct BikeLegend: View {
                         }
                     }
                 }
-                Section("Line = class") {
+                Section("Line styles") {
                     legendRow("Trail (complete individual trail)", dash: [], width: 3, count: store.count(.trail))
                     legendRow("Segment of a larger trail", dash: [8, 4], width: 3, count: store.count(.segment))
                     legendRow("Fire / access road", dash: [], width: 4.5, count: store.count(.road))
                     legendRow("Connector", dash: [2, 3], width: 2, count: store.count(.connector))
                     legendRow("Unnamed mapped path", dash: [], width: 1, count: store.network.unnamed.count, color: .white.opacity(0.5))
                 }
-                Section("Strength = verification") {
+                Section("Faded = less sure it's there") {
                     ForEach(BikeTrail.Verification.allCases, id: \.self) { v in
                         HStack {
                             Capsule().fill(.green.opacity(v.opacity)).frame(width: 28, height: 5)
@@ -267,7 +277,7 @@ struct BikeLegend: View {
                     }
                 }
                 Section("Markers") {
-                    Label("Access points: Twin Gates and the Rincon trailhead on Highway 9", systemImage: "signpost.right.fill")
+                    Label("Trailheads: Twin Gates, Rincon (Hwy 9) and the Jugs / Crankcase pullout", systemImage: "signpost.right.fill")
                 }
                 Section {
                     Text(store.network.attribution).font(.caption).foregroundStyle(.secondary)
@@ -371,7 +381,7 @@ struct BikeRankingsView: View {
             }
             if let ranked = ranking.rank(store.network.trails, legalOnly: store.legalOnly) {
                 if ranked.isEmpty {
-                    Text("No trails have the data this ranking needs yet.").foregroundStyle(.secondary)
+                    Text("Nothing here yet.").foregroundStyle(.secondary)
                 } else {
                     Section("\(ranked.count) ranked") {
                         ForEach(Array(ranked.prefix(25).enumerated()), id: \.element.id) { i, t in
@@ -391,8 +401,8 @@ struct BikeRankingsView: View {
                 }
             } else {
                 Section {
-                    Label("Not enough information to rank", systemImage: "chart.bar.xaxis").font(.subheadline.weight(.semibold))
-                    Text("Rankings are only shown when the data supports the comparison.").font(.caption).foregroundStyle(.secondary)
+                    Label("Coming soon", systemImage: "hammer").font(.subheadline.weight(.semibold))
+                    Text("We'll fill this in as riders post.").font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -405,92 +415,55 @@ struct BikeRankingsView: View {
 
 struct BikeInfoView: View {
     let store: BikeStore
+    @State private var log = BikeRideLog.shared
 
     var body: some View {
         List {
-            Section("Inventory") {
+            Section("The network") {
                 ForEach(BikeTrail.Kind.allCases, id: \.self) { k in
                     LabeledContent(k.plural, value: "\(store.count(k))")
                 }
-                LabeledContent("Unnamed mapped paths", value: "\(store.network.unnamed.count)")
-                LabeledContent("Multi-trail routes", value: "\(store.network.routes.count)")
+                LabeledContent("Open to bikes", value: "\(store.count(.open))")
             }
-            Section("Verification") {
-                ForEach(BikeTrail.Verification.allCases, id: \.self) { v in
-                    LabeledContent(v.title, value: "\(store.count(v))")
-                }
-            }
-            Section("Bike access") {
-                ForEach(BikeTrail.Access.allCases, id: \.self) { a in
-                    LabeledContent(a.title, value: "\(store.count(a))")
-                }
-            }
-            Section("Access points") {
+            Section("Where to start") {
                 ForEach(store.network.accessPoints) { a in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(a.name).font(.subheadline.weight(.semibold))
                         Text(a.note).font(.caption).foregroundStyle(.secondary)
-                        Text("\(String(format: "%.5f, %.5f", a.lat, a.lng)) · \(a.verification.capitalized)").font(.caption2).foregroundStyle(.secondary)
+                        Button("Drive here") { AppRouter.shared.drive(to: .init(latitude: a.lat, longitude: a.lng), name: a.name) }
+                            .font(.caption.weight(.semibold))
                     }
                 }
             }
-            Section("Routes") {
-                ForEach(store.network.routes) { r in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(r.name).font(.subheadline.weight(.semibold))
-                        Text(String(format: "%.1f mi of mapped trail · ", store.routeMiles(r)) + r.trails.compactMap { store.trail($0)?.name }.joined(separator: " → "))
-                            .font(.caption)
-                        Text(r.note).font(.caption).foregroundStyle(.secondary)
-                        if let u = r.url, let url = URL(string: u) { Link("Open source", destination: url).font(.caption) }
-                    }
-                }
-            }
-            Section("Rider reviews") {
-                ForEach(store.network.reviews) { r in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(r.platform): \(String(format: "%.1f", r.rating))/5 from \(r.votes) votes").font(.subheadline.weight(.semibold))
-                        Text(r.summary).font(.caption).foregroundStyle(.secondary)
-                        if let url = URL(string: r.url) { Link("Open", destination: url).font(.caption) }
-                    }
-                }
-                Text("Every other trail: insufficient review data.").font(.caption).foregroundStyle(.secondary)
-            }
-            if let unmapped = store.network.unmapped, !unmapped.isEmpty {
-                Section {
-                    ForEach(unmapped) { u in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(u.name).font(.headline)
-                                Spacer()
-                                AccessBadge(access: BikeTrail.Access(rawValue: u.access) ?? .unknown, compact: true)
-                            }
-                            Text(u.area).font(.caption).foregroundStyle(.secondary)
-                            BikeReportView(report: BikeReport(source: u.sources.first?.name ?? "Rider report",
-                                                              styles: u.styles, features: u.features, note: u.note))
-                            if let c = u.startCoordinate {
-                                Text(String(format: "Start: %.5f, %.5f", c.latitude, c.longitude)).font(.caption2).foregroundStyle(.secondary)
-                                if let n = u.startNote { Text(n).font(.caption).foregroundStyle(.secondary) }
-                                Button("Drive to the start") { AppRouter.shared.drive(to: c, name: "\(u.name) start") }
-                                    .font(.caption.weight(.semibold))
-                            }
-                            ForEach(u.sources.dropFirst(), id: \.self) { s in
-                                if let url = URL(string: s.url) { Link(s.name, destination: url).font(.caption) }
-                            }
+            if !store.network.routes.isEmpty {
+                Section("Loops") {
+                    ForEach(store.network.routes) { r in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(r.name).font(.subheadline.weight(.semibold))
+                            Text(String(format: "%.1f mi · ", store.routeMiles(r)) + r.trails.compactMap { store.trail($0)?.name }.joined(separator: " → "))
+                                .font(.caption).foregroundStyle(.secondary)
                         }
-                        .accessibilityIdentifier("bikeUnmapped-\(u.name)")
                     }
-                } header: { Text("Known trails not on the map yet") } footer: {
-                    Text("These have no GPS line in any source we can reach, so they can't be drawn or measured yet.")
                 }
             }
-            Section("Research gaps") {
-                ForEach(store.network.gaps, id: \.self) { Text($0).font(.caption) }
+            Section("Your rides") {
+                if log.rides.isEmpty {
+                    Text("Hit Record ride on the map, or upload a GPX from Strava or Garmin.").font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(log.rides.prefix(20)) { r in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.startedAt, format: .dateTime.month().day().hour().minute()).font(.subheadline.weight(.semibold))
+                        Text(String(format: "%.2f mi", r.distanceM / 1609.34) + (r.trailIDs.isEmpty ? "" : " · " + r.trailIDs.compactMap { store.trail($0)?.name }.prefix(4).joined(separator: ", ")) + (r.uploadedID != nil ? " · shared" : ""))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .swipeActions { Button("Delete", role: .destructive) { log.delete(r) } }
+                }
             }
             Section {
-                Text("Unsanctioned trails are on land where the owner doesn't permit bikes on singletrack. Riding there is tolerated but can mean a ticket. Ride at your own risk, stay on existing lines, and leave no trace. Signs on the ground win over this map.")
+                Text("Unsanctioned trails aren't officially open to bikes, but riders have used them for years and enforcement is rare: riders report tickets are very uncommon. Be chill with hikers, don't cut new lines, and leave no trace. Signs on the ground beat this map.")
                     .font(.caption)
-                Text(store.network.attribution + " Built \(store.network.built).").font(.caption2).foregroundStyle(.secondary)
-            } header: { Text("About this map") }
+                Text("Map data © OpenStreetMap contributors. Elevation: USGS.").font(.caption2).foregroundStyle(.secondary)
+            } header: { Text("Ride it right") }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)

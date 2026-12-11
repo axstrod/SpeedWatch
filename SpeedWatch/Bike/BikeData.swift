@@ -76,7 +76,7 @@ struct BikeTrail: Codable, Identifiable, Hashable {
         /// The full label shown wherever an unsanctioned trail appears.
         var label: String {
             switch self {
-            case .unsanctioned: "Unsanctioned: riding tolerated but not permitted, possible ticket"
+            case .unsanctioned: "Unsanctioned: not official, riding tolerated, rarely enforced"
             case .unknown: "Access unknown: check before riding"
             case .disputed: "Access disputed: sources disagree, check signs"
             default: title
@@ -105,11 +105,18 @@ struct BikeTrail: Codable, Identifiable, Hashable {
 
     enum Verification: String, Codable, CaseIterable {
         case verified, probable, disputed, unverified
-        var title: String { rawValue.capitalized }
+        var title: String {
+            switch self {
+            case .verified: "Confirmed"
+            case .probable: "Likely"
+            case .disputed: "Disputed"
+            case .unverified: "Unconfirmed"
+            }
+        }
         var meaning: String {
             switch self {
-            case .verified: "Mapped line plus at least one independent source names it"
-            case .probable: "Mapped and named in OpenStreetMap only"
+            case .verified: "Confirmed by more than one source"
+            case .probable: "On the map, one source"
             case .disputed: "Sources conflict on its name or identity"
             case .unverified: "Mentioned, too fragmentary to confirm"
             }
@@ -177,16 +184,15 @@ struct BikeTrail: Codable, Identifiable, Hashable {
     }
     /// Why the technical rating is what it is (or why there isn't one).
     var techExplanation: String {
-        guard let t = tech else { return "No mapper has rated this trail's difficulty, so it stays unrated rather than guessed." }
-        let scale = ["S0", "S1", "S2", "S3", "S4+"][min(t - 1, 4)]
-        return "From OpenStreetMap's mtb:scale \(scale), set by local mappers. \(BikeRatings.techMeaning(t))"
+        guard let t = tech else { return "Not rated yet." }
+        return BikeRatings.techMeaning(t)
     }
     var steepExplanation: String {
         guard let s = steepness, let m = maxGradePct else {
-            return elevationFt == nil ? "Elevation wasn't measured for this line." : "Too short to measure a sustained grade."
+            return elevationFt == nil ? "Not measured yet." : "Too short to call."
         }
-        let avg = avgGradePct.map { String(format: " Average grade %.0f%%.", $0) } ?? ""
-        return String(format: "Steepest 50 m (165 ft) stretch: %.0f%%.", m) + avg + " Rating \(s) = \(BikeRatings.steepName(s).lowercased()). Elevation: \(elevationSource ?? "measured")."
+        let avg = avgGradePct.map { String(format: " Averages %.0f%%.", $0) } ?? ""
+        return String(format: "Steepest pitch hits %.0f%%.", m) + avg + (s >= 4 ? " Check your brakes." : "")
     }
 }
 
@@ -315,11 +321,11 @@ enum BikeRatings {
     }
     static func techMeaning(_ t: Int) -> String {
         [
-            "Relatively smooth, predictable terrain.",
-            "Some obstacles and basic technical requirements.",
-            "Regular technical features that need good bike control.",
-            "Significant obstacles, steep sections or demanding features.",
-            "Highly demanding terrain for experienced riders.",
+            "Smooth and predictable. Good first ride.",
+            "A few roots and rocks, nothing scary.",
+            "Rooty, rocky bits where you'll want decent bike handling.",
+            "Big roots, chunk, steep chutes. Know what you're doing.",
+            "Gnarly. Expert riders only.",
         ][max(0, min(4, t - 1))]
     }
     static func steepName(_ s: Int) -> String {
@@ -336,7 +342,7 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .easiest: "Easiest"
         case .technical: "Most technical"
         case .steepest: "Steepest"
-        case .descent: "Biggest elevation drop"
+        case .descent: "Biggest drop"
         case .enduro: "Most enduro"
         case .flow: "Best flow"
         case .jumps: "Most jumps"
@@ -344,13 +350,13 @@ enum BikeRanking: String, CaseIterable, Identifiable {
     }
     var basis: String {
         switch self {
-        case .easiest: "Lowest technical rating first, then gentlest grade. Only trails a mapper has rated."
-        case .technical: "Highest technical rating (OpenStreetMap mtb:scale) first, then steepest grade."
-        case .steepest: "Steepest sustained 50 m stretch, measured from USGS elevation along the mapped line."
-        case .descent: "Largest elevation change from end to end of the mapped line."
-        case .enduro: "Terrain-based estimate: technical rating 3+ (or a rider report calling it enduro) with at least 150 ft of elevation change, ranked by rating × drop."
-        case .flow: "From rider reports only (no measured flow data): trails a local rider describes as flowy, easiest first."
-        case .jumps: "From rider reports only: trails a local rider says have jumps, ranked by how many kinds of jump features were reported."
+        case .easiest: "Mellowest first. Only trails that have a difficulty rating."
+        case .technical: "Gnarliest first, then steepest."
+        case .steepest: "Ranked by the steepest pitch on each trail."
+        case .descent: "Most vertical, top to bottom."
+        case .enduro: "Techy and at least 150 ft of drop. Gnarlier and longer ranks higher."
+        case .flow: "Trails locals call flowy. Only the ones we've heard about so far."
+        case .jumps: "Trails locals say have jumps, most features first. Only the ones we've heard about so far."
         }
     }
 
@@ -409,10 +415,10 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .easiest, .technical: return t.techText
         case .steepest: return t.maxGradePct.map { String(format: "%.0f%% max", $0) } ?? "—"
         case .descent, .enduro: return t.dropFt.map { "\($0) ft" } ?? "—"
-        case .flow: return "Rider report: flowy"
+        case .flow: return "Flowy"
         case .jumps:
             let n = BikeRanking.jumpScore(t)
-            return "Rider report: \(n) jump feature\(n == 1 ? "" : "s")"
+            return "\(n) kind\(n == 1 ? "" : "s") of jumps"
         }
     }
 }

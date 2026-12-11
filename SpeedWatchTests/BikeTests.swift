@@ -31,7 +31,7 @@ final class BikeTests: XCTestCase {
         XCTAssertEqual(t("Ridge Fire Road")?.access, .open)
         XCTAssertEqual(t("Sweetness")?.access, .unsanctioned)
         XCTAssertEqual(t("Star Wars")?.access, .unsanctioned)
-        XCTAssertEqual(BikeTrail.Access.unsanctioned.label, "Unsanctioned: riding tolerated but not permitted, possible ticket")
+        XCTAssertEqual(BikeTrail.Access.unsanctioned.label, "Unsanctioned: not official, riding tolerated, rarely enforced")
         XCTAssertEqual(t("Lower Magic Carpet")?.kind, .segment)
         XCTAssertEqual(t("Rincon Connector Trail")?.kind, .connector)
         XCTAssertEqual(t("U-Con Trail")?.alt, ["University Connector"])
@@ -83,6 +83,6 @@ final class BikeTests: XCTestCase {
         XCTAssertEqual(BikeRatings.steepName(5), "Extremely steep")
         let unrated = trail("u", tech: nil, maxGrade: nil, drop: nil)
         XCTAssertEqual(unrated.techText, "Not rated")
-        XCTAssertTrue(unrated.techExplanation.contains("unrated"))
+        XCTAssertEqual(unrated.techExplanation, "Not rated yet.")
     }
 }

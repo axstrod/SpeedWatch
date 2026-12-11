@@ -37,8 +37,25 @@ for t in d["trails"]:
     r = REPORTS.get(t["id"])
     if r:
         t["reports"] = [dict(source=SRC, **r)]
+NOTES = {  # wording agreed with the app owner: not official, tolerated, rarely enforced
+    "Henry Cowell allows bikes only on four fire roads. Riding here is tolerated but not permitted; possible ticket.":
+        "Henry Cowell officially allows bikes only on four fire roads. Riding here is tolerated and rarely enforced.",
+    "UCSC bans bikes on singletrack (code 24). Riding is tolerated but not permitted; possible ticket.":
+        "UCSC rules (code 24) don't permit bikes on singletrack. Riding is tolerated and rarely enforced.",
+    "Wilder Ranch SP: not an official bike trail. Riders have used it for years, but rangers occasionally give tickets (OpenStreetMap note on Jugs).":
+        "Wilder Ranch SP: not an official bike trail. Riders have used it for years and enforcement is rare (an OpenStreetMap note mentions occasional tickets).",
+}
+for t in d["trails"]:
+    t["accessNote"] = NOTES.get(t["accessNote"], t["accessNote"])
 d["unmapped"] = []
 d["gaps"] = [g for g in d["gaps"] if not g.startswith("Jugs:")]
 d["accessPoints"] = [a for a in d["accessPoints"] if a["id"] != ACCESS_POINT["id"]] + [ACCESS_POINT]
+AP_NOTES = {
+    "ap-twin-gates": "Empire Grade, top corner of campus. Chinquapin Road and Chinquapin Trail start here (both open to bikes).",
+    "ap-rincon-hwy9": "Gate off Hwy 9 by the 20 MPH sign. Gravel Rincon Road climbs to the Rincon Connector and U-Con, all legal.",
+    "ap-jugs-pullout": "Paved pullout on the right. Head up the hill for Jugs, down and right for Crankcase.",
+}
+for a in d["accessPoints"]:
+    a["note"] = AP_NOTES.get(a["id"], a["note"])
 P.write_text(json.dumps(d, separators=(",", ":")))
 print("reports on", sum(1 for t in d["trails"] if t.get("reports")), "trails; access points", len(d["accessPoints"]))

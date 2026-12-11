@@ -50,8 +50,8 @@ slug = lambda n: "b-" + re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-")
 OSM = {"name": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright"}
 RIDER = {"name": "Rider report (app owner, local rider), 2026-12-11", "url": ""}
 TFV = {"name": "Trailforks video: \"Shredding Jugs Trail\"", "url": "https://www.trailforks.com/video/221813/"}
-NOTE = ("Wilder Ranch SP: not an official bike trail. Riders have used it for years, but rangers occasionally "
-        "give tickets (OpenStreetMap note on Jugs).")
+NOTE = ("Wilder Ranch SP: not an official bike trail. Riders have used it for years and enforcement is rare "
+        "(an OpenStreetMap note mentions occasional tickets).")
 KIND = {"Dog Connector": ("connector", None), "Barking Dogs Upper Exit": ("connector", None),
         "Upper Barking Dogs": ("segment", "Barking Dogs")}
 SCALE = {0: 1, 1: 2, 2: 3, 3: 4}
