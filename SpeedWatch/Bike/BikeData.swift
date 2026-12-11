@@ -20,7 +20,11 @@ struct BikeReport: Codable, Hashable {
     var features: [String]
     var note: String
 
-    var jumpCount: Int { styles.contains("jumps") ? features.count : 0 }
+    /// How many of the listed features are jumps (tabletops, gaps, step-ups...).
+    var jumpCount: Int {
+        guard styles.contains("jumps") else { return 0 }
+        return features.filter { f in ["jump", "gap", "tabletop", "step-up"].contains { f.lowercased().contains($0) } }.count
+    }
 }
 
 /// A trail riders confirm exists but that has no GPS line in any source yet.

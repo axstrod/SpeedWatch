@@ -25,6 +25,19 @@ REPORTS["b-jugs"] = dict(
     features=["Tight corners", "Small gap jumps", "Step-up gap jump about halfway down, roughly 5 ft tall"],
     note="Enduro, technical and very steep with tight corners. Start: paved pullout on the right of the road; go up the hill for Jugs (down the hill and right is Crankcase).")
 
+REPORTS["b-sweetness"] = dict(
+    styles=["flow", "jumps", "technical"],
+    features=["Beginner-friendly jumps at the top", "Optional gap jumps on the right side (or just follow the path)",
+              "Switchbacks", "Rocky tech section about halfway down", "Small creek crossing",
+              "Drops into Poop Chute about 3/4 of the way down (very technical, hard to avoid)"],
+    note="Lots of flow and switchbacks. Starts with a few jump lines, then gets rocky and techy lower down.")
+REPORTS["b-roller-coaster"] = dict(
+    styles=["flow"], features=["Constant flowing descent", "Steep switchbacks (not tight)"],
+    note="Very flowy from the start, just keeps flowing downhill.")
+REPORTS["b-poop-chute"] = dict(
+    styles=["technical", "steep"], features=["Very technical", "Hard to avoid coming down Sweetness"],
+    note="The gnarly bit at the bottom of Sweetness.")
+
 # Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
 WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
 PUBLISHED = {
