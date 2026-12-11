@@ -37,6 +37,16 @@ struct GarageScreen: View {
                         .accessibilityIdentifier("garageApex")
                     NavigationLink { CornerCoachIntro() } label: { CoachGarageCard() }
                         .accessibilityIdentifier("garageCoach")
+                    NavigationLink { OffroadScreen() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "truck.pickup.side.fill").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Off-road: AIR TIME!").font(.headline)
+                                Text("Times your jumps at OHV parks and on private land.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageOffroad")
                 }
             }
             .appBackground()
