@@ -67,6 +67,14 @@ areas = [{"id": e["id"], "tags": e.get("tags", {}),
           "pts": [(round(g["lat"], 5), round(g["lon"], 5)) for g in e.get("geometry", [])][::3]}
          for e in data["elements"] if e["type"] == "way" and "highway" not in e.get("tags", {})]
 
+def dump(tag, obj):
+    blob = base64.b64encode(gzip.compress(json.dumps(obj, separators=(",", ":")).encode())).decode()
+    for n in range(0, len(blob), 30000):
+        print(f"{tag} {n // 30000} {blob[n:n + 30000]}", flush=True)
+    print(f"{tag}DONE {len(blob)}", file=sys.stderr, flush=True)
+
+dump("OSMDUMP", {"bbox": BBOX, "ways": ways, "gates": gates, "relations": rels, "areas": areas})
+
 # Elevations for every vertex of named / tracked ways, sampled ≤ every ~25 m.
 need = {}
 for w in ways:
@@ -78,15 +86,15 @@ for i in range(0, len(keys), 100):
     chunk = keys[i:i + 100]
     url = "https://api.open-meteo.com/v1/elevation?latitude=" + ",".join(str(p[0]) for p in chunk) + \
           "&longitude=" + ",".join(str(p[1]) for p in chunk)
-    for attempt in range(4):
+    for attempt in range(2):
         try:
-            ev = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60))["elevation"]
+            ev = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20))["elevation"]
             for p, e in zip(chunk, ev):
                 need[p] = e
             break
         except Exception as e:
             print(f"elev chunk {i} attempt {attempt}: {e}", file=sys.stderr)
-            time.sleep(3 + attempt * 5)
+            time.sleep(2)
     time.sleep(0.25)
 for w in ways:
     w["ele"] = [need.get(p) for p in w["pts"]]
@@ -94,7 +102,4 @@ for w in ways:
 out = {"bbox": BBOX, "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
        "source": "OpenStreetMap contributors (ODbL) via Overpass; elevations Open-Meteo (Copernicus 90 m DEM)",
        "ways": ways, "gates": gates, "relations": rels, "areas": areas}
-blob = base64.b64encode(gzip.compress(json.dumps(out, separators=(",", ":")).encode())).decode()
-for n in range(0, len(blob), 30000):
-    print(f"TRAILSDUMP {n // 30000} {blob[n:n + 30000]}")
-print(f"TRAILSDONE {len(blob)}", file=sys.stderr)
+dump("TRAILSDUMP", out)
