@@ -307,7 +307,7 @@ jobs:
           curl -s -m 30 -o /dev/null -w "MVUM HTTP %{http_code}\n" "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/2?f=pjson" || true
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
           : > offroad.out
-          xcrun simctl launch --stdout="$PWD/offroad.out" "$UDID" $ID -SWTab garage -SWOffroadMap YES >/dev/null &
+          xcrun simctl launch --stdout="$PWD/offroad.out" "$UDID" $ID -SWTab garage -SWOffroadMap YES -offroadAccepted YES >/dev/null &
           for i in $(seq 1 40); do grep -q "OFFROAD routes" offroad.out && break; sleep 3; done
           grep "SpeedWatch OFFROAD" offroad.out || true
           sleep 4

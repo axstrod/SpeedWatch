@@ -151,6 +151,26 @@ final class OffroadModel {
         retier()
     }
 
+    /// The BLM area containing a point (ray casting on its outer rings).
+    func area(containing c: CLLocationCoordinate2D) -> OffroadGeoJSON.Area? {
+        areas.first { a in a.rings.contains { Self.contains($0, c) } }
+    }
+
+    nonisolated static func contains(_ ring: [CLLocationCoordinate2D], _ p: CLLocationCoordinate2D) -> Bool {
+        guard ring.count > 2 else { return false }
+        var inside = false
+        var j = ring.count - 1
+        for i in 0..<ring.count {
+            let a = ring[i], b = ring[j]
+            if (a.latitude > p.latitude) != (b.latitude > p.latitude),
+               p.longitude < (b.longitude - a.longitude) * (p.latitude - a.latitude) / (b.latitude - a.latitude) + a.longitude {
+                inside.toggle()
+            }
+            j = i
+        }
+        return inside
+    }
+
     /// Nearest visible route to a tapped point, within `tolerance` metres.
     func route(near c: CLLocationCoordinate2D, tolerance: Double) -> OffroadRoute? {
         var best: (OffroadRoute, Double)?

@@ -14,12 +14,16 @@ struct OffroadMapScreen: View {
     @State private var region: MKCoordinateRegion?
     @State private var selected: OffroadRoute?
     @State private var showLayers = false
+    @State private var selectedArea: OffroadGeoJSON.Area?
+    @AppStorage("offroadAccepted") private var accepted = false
+    @State private var declined = false
+    @Environment(\.dismiss) private var dismissScreen
 
     var body: some View {
         MapReader { proxy in
             Map(position: $camera) {
                 if model.showAreas {
-                    ForEach(model.areas) { a in
+                    ForEach(model.areas.filter { $0.designation.lowercased() != "undesignated" || model.showTiers.contains(.red) }) { a in
                         ForEach(Array(a.rings.enumerated()), id: \.offset) { _, ring in
                             MapPolygon(coordinates: ring)
                                 .foregroundStyle(areaColor(a.designation).opacity(0.15))
@@ -53,6 +57,7 @@ struct OffroadMapScreen: View {
                 // ~24 points of slop at the current zoom.
                 let metresPerPoint = r.span.latitudeDelta * 111_000 / 700
                 selected = model.route(near: c, tolerance: max(30, metresPerPoint * 24))
+                selectedArea = selected == nil && model.showAreas ? model.area(containing: c) : nil
                 if let s = selected { Task { await model.measureGrade(s) } }
             }
         }
@@ -67,7 +72,10 @@ struct OffroadMapScreen: View {
                     .accessibilityLabel("Map layers")
             }
         }
-        .sheet(isPresented: $showLayers) { layers.presentationDetents([.medium]) }
+        .sheet(isPresented: $showLayers) { layers.presentationDetents([.medium, .large]) }
+        .fullScreenCover(isPresented: Binding(get: { !accepted && !declined }, set: { _ in })) {
+            OffroadWarningSheet(onAccept: { accepted = true }, onDecline: { declined = true; dismissScreen() })
+        }
     }
 
     private var topBar: some View {
@@ -106,6 +114,8 @@ struct OffroadMapScreen: View {
         VStack(spacing: 8) {
             if let s = selected, let t = model.tiers[s.id] {
                 panel(s, t)
+            } else if let a = selectedArea {
+                areaPanel(a)
             } else if let st = model.status {
                 Text(st).font(.footnote).padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -125,6 +135,10 @@ struct OffroadMapScreen: View {
                 Text("\(t.tier.title): \(t.tier.meaning)").font(.caption.weight(.bold))
                 Spacer()
                 Button { selected = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            }
+            if t.tier == .red {
+                Label("Red: you're on your own here. Expect no help, no signal and no recent reports. Carry recovery gear, water and a way to call for help, and tell someone your plan.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.red)
             }
             Text(r.name).font(.headline)
             Text("\(r.kind == .trail ? "Trail" : "Road") · \(Units.distance(r.lengthM))"
@@ -156,6 +170,34 @@ struct OffroadMapScreen: View {
         .accessibilityElement(children: .contain)
     }
 
+    private func areaPanel(_ a: OffroadGeoJSON.Area) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("BLM area: \(a.designation)").font(.caption.weight(.bold))
+                Spacer()
+                Button { selectedArea = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            }
+            Text(a.name).font(.headline)
+            Text(Self.areaText(a.designation)).font(.caption)
+            if a.designation.lowercased() == "undesignated" {
+                Label("Red, gray area: the legal status here isn't settled. Call the BLM field office before riding, stay on existing routes, and leave if it's posted closed.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.red)
+            }
+            Text("Source: BLM California OHV designations").font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    static func areaText(_ d: String) -> String {
+        switch d.lowercased() {
+        case "open": "Open: motor vehicles may travel cross-country here, subject to posted rules."
+        case "limited": "Limited: stay on designated or existing routes only."
+        case "closed": "Closed to motor vehicles."
+        default: "Undesignated: no travel designation has been made yet."
+        }
+    }
+
     private var layers: some View {
         NavigationStack {
             Form {
@@ -168,8 +210,11 @@ struct OffroadMapScreen: View {
                     ForEach(OffroadTier.allCases, id: \.self) { t in
                         Label { Text("\(t.title): \(t.meaning)") } icon: { Circle().fill(t.color).frame(width: 12) }
                     }
-                    Text("All three are legal designated routes. The colour is how much is known: maintenance, season, mapped grade, length. Private land and closed routes are never shown.")
+                    Text("Green and Yellow are designated legal routes; the colour is how much is known (maintenance, season, mapped grade). Red adds remote and extreme routes plus BLM land whose legal status is undesignated. Private land and closed routes are never shown.")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Safety") {
+                    Text(OffroadWarningSheet.disclaimer).font(.caption).foregroundStyle(.secondary)
                 }
                 Section {
                     Button("Reload this area") { if let r = region { Task { await model.load(region: r, force: true) } } }
@@ -181,6 +226,57 @@ struct OffroadMapScreen: View {
     }
 
     private func areaColor(_ d: String) -> Color {
-        switch d.lowercased() { case "open": .teal; case "limited": .blue; case "closed": .gray; default: .clear }
+        switch d.lowercased() { case "open": .teal; case "limited": .blue; case "closed": .gray; default: .red }
+    }
+}
+
+/// Shown once before the off-road map opens.
+struct OffroadWarningSheet: View {
+    var onAccept: () -> Void
+    var onDecline: () -> Void = {}
+    @Environment(\.dismiss) private var dismiss
+
+    static let disclaimer = "Ride at your own risk. Off-road driving can injure or kill you and others. Map data can be out of date or wrong: posted signs, closures and land managers' rules always win. SpeedWatch and its makers aren't responsible for your actions, your vehicle, or where you choose to ride."
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 44)).foregroundStyle(.orange)
+                    Text("Before you head off-road").font(.title2.bold())
+                    tier(.green, "Designated legal routes, maintained and well known.")
+                    tier(.yellow, "Legal, but rougher, steeper, seasonal or less known.")
+                    tier(.red, "Into the unknown: remote, unmaintained or extreme routes, and BLM land with undesignated legal status. Expect no signal and no help.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Stay safe").font(.headline)
+                        Text("• Ride with someone, and tell someone your route and return time.")
+                        Text("• Carry water, recovery gear, a spare and a way to call for help without signal.")
+                        Text("• Wear a helmet and your belt. Never ride beyond your skill or your vehicle.")
+                        Text("• Stay on routes open to your vehicle. Never cross private land or closed gates.")
+                    }
+                    .font(.subheadline)
+                    Text(Self.disclaimer).font(.footnote).foregroundStyle(.secondary)
+                    Button {
+                        onAccept(); dismiss()
+                    } label: {
+                        Text("I understand and accept").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("offroadAccept")
+                }
+                .padding()
+            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss(); onDecline() } } }
+        }
+    }
+
+    private func tier(_ t: OffroadTier, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Circle().fill(t.color).frame(width: 14, height: 14).padding(.top, 3)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(t.title): \(t.meaning)").font(.subheadline.weight(.semibold))
+                Text(text).font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 }

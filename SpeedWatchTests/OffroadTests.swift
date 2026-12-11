@@ -49,6 +49,13 @@ final class OffroadTests: XCTestCase {
         XCTAssertEqual(OffroadTiering.classify(noTruckColumn, vehicle: .fullsize, on: day(7, 1), calendar: cal)?.tier, .red)
     }
 
+    func testPointInArea() {
+        let ring = [CLLocationCoordinate2D(latitude: 35, longitude: -117), .init(latitude: 35, longitude: -116.9),
+                    .init(latitude: 35.1, longitude: -116.9), .init(latitude: 35.1, longitude: -117)]
+        XCTAssertTrue(OffroadModel.contains(ring, .init(latitude: 35.05, longitude: -116.95)))
+        XCTAssertFalse(OffroadModel.contains(ring, .init(latitude: 35.2, longitude: -116.95)))
+    }
+
     func testMaxGrade() {
         let c = (0..<3).map { CLLocationCoordinate2D(latitude: 39 + Double($0) * 0.001, longitude: -122) }   // ~111 m apart
         let g = OffroadTiering.maxGrade(c, elevations: [100, 111, 113])!
