@@ -350,12 +350,19 @@ struct CornerCoachIntro: View {
 @MainActor
 enum CoachDemo {
     static func record() -> RunRecord {
-        let corners = RoadStore.shared.road(id: "rd-hicks")?.corners.prefix(14) ?? []
+        let real = RoadStore.shared.road(id: "rd-hicks")?.corners.prefix(14).map { ($0.callout, $0.coordinate.latitude, $0.coordinate.longitude, Double($0.grade)) } ?? []
+        // Fallback when the road store hasn't loaded yet: points along Hicks Rd (Camden → Viewpoint → Alamitos).
+        let corners: [(String, Double, Double, Double)] = !real.isEmpty ? Array(real) : (0..<14).map { i in
+            let t = Double(i) / 13
+            let (a, b, u) = t < 0.5 ? ((37.226472, -121.904222), (37.19562, -121.876335), t * 2) : ((37.19562, -121.876335), (37.160992, -121.842929), (t - 0.5) * 2)
+            let wiggle = (i % 2 == 0 ? 1.0 : -1.0) * 0.0012
+            return ("\(["Left", "Right"][i % 2]) \(2 + i % 4)", a.0 + (b.0 - a.0) * u + wiggle, a.1 + (b.1 - a.1) * u - wiggle, Double(2 + i % 4))
+        }
         let verdicts: [CornerCoachNote.Verdict] = [.good, .good, .lateBrake, .good, .earlyThrottle, .good, .good, .lateBrake, .good, .coasting, .good, .earlyThrottle, .good, .good]
         var notes: [CornerCoachNote] = []
         for (i, c) in corners.enumerated() {
             let v = verdicts[i % verdicts.count]
-            let base = 18.0 + Double(c.grade) * 4
+            let base = 18.0 + c.3 * 4
             let profile: [[Double]] = stride(from: -120.0, through: 60, by: 10).map { d in
                 let slow: Double
                 switch v {
@@ -366,7 +373,7 @@ enum CoachDemo {
                 }
                 return [d, (slow * 10).rounded() / 10]
             }
-            notes.append(.init(index: i + 1, label: c.callout, lat: c.coordinate.latitude, lng: c.coordinate.longitude,
+            notes.append(.init(index: i + 1, label: c.0, lat: c.1, lng: c.2,
                                verdict: v, minMph: base, profile: profile))
         }
         var r = RunRecord(routeName: "Hicks Rd", start: Date().addingTimeInterval(-3600), end: Date(), miles: 7.8, maxMph: 41,
