@@ -7,7 +7,14 @@ final class BikeRideTests: XCTestCase {
     /// A straight line of points every ~10 m going north from a start point.
     private func line(from p: [Double], meters: Double) -> [[Double]] {
         let n = Int(meters / 10)
-        return (0...n).map { i in [p[0] + Double(i) * 10 / 111_320, p[1], Double(i), 100 + Double(i)] }
+        var pts: [[Double]] = []
+        for i in 0...n {
+            let d: Double = Double(i)
+            let lat: Double = p[0] + d * 10.0 / 111_320.0
+            let pt: [Double] = [lat, p[1], d, 100.0 + d]
+            pts.append(pt)
+        }
+        return pts
     }
 
     func testDistanceAndGain() {
