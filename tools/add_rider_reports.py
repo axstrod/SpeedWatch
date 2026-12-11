@@ -25,6 +25,21 @@ REPORTS["b-jugs"] = dict(
     features=["Tight corners", "Small gap jumps", "Step-up gap jump about halfway down, roughly 5 ft tall"],
     note="Enduro, technical and very steep with tight corners. Start: paved pullout on the right of the road; go up the hill for Jugs (down the hill and right is Crankcase).")
 
+# Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
+WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
+PUBLISHED = {
+    "b-emma-mccrary-trail": dict(styles=["flow"], features=["Lots of berms", "Roots", "Redwood groves"],
+                                 note="Volunteer-built and super flowy on the way down. Mellow grade, good for newer riders."),
+    "b-mailboxes": dict(styles=["flow", "jumps"], features=["Drops and jumps", "Steep, techy last pitch (bail out onto Wally World)"],
+                        note="Shady, flowy singletrack that's mostly a gentle descent until the steep finish."),
+    "b-old-cabin-trail": dict(styles=["flow", "technical"], features=["Flowy sections", "Root crossings"],
+                              note="Classic forest trail: some flow, some techy roots."),
+    "b-enchanted-loop": dict(styles=["technical"], features=["Root-strewn descent"], note="Ride it clockwise for the fun rooty descent."),
+    "b-zane-gray-cutoff": dict(styles=["technical"], features=["Technical rocky terrain"], note="Rocky and techy. Good fun."),
+    "b-engelsman-loop-trail": dict(styles=["flow"], features=["Flowy, some pedaling"], note="Green flow trail. Carry speed and it rides like a blue."),
+    "b-twin-oaks-trail": dict(styles=[], features=["Beginner-friendly singletrack"], note="Easy, well-liked green trail."),
+}
+
 ACCESS_POINT = {
     "id": "ap-jugs-pullout", "name": "Jugs / Crankcase pullout", "lat": 37.02970, "lng": -122.10893,
     "verification": "probable",
@@ -34,9 +49,11 @@ ACCESS_POINT = {
 
 d = json.loads(P.read_text())
 for t in d["trails"]:
-    r = REPORTS.get(t["id"])
-    if r:
-        t["reports"] = [dict(source=SRC, **r)]
+    reps = []
+    if t["id"] in REPORTS: reps.append(dict(source=SRC, **REPORTS[t["id"]]))
+    if t["id"] in PUBLISHED: reps.append(dict(source=WEB, **PUBLISHED[t["id"]]))
+    if reps: t["reports"] = reps
+    else: t.pop("reports", None)
 NOTES = {  # wording agreed with the app owner: not official, tolerated, rarely enforced
     "Henry Cowell allows bikes only on four fire roads. Riding here is tolerated but not permitted; possible ticket.":
         "Henry Cowell officially allows bikes only on four fire roads. Riding here is tolerated and rarely enforced.",

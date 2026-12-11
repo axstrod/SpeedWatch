@@ -122,7 +122,9 @@ struct BikeReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("From a local", systemImage: "person.wave.2").font(.caption.weight(.semibold)).foregroundStyle(.orange)
+            Label(report.source.hasPrefix("Rider report") ? "From a local" : "What riders say",
+                  systemImage: report.source.hasPrefix("Rider report") ? "person.wave.2" : "bubble.left.and.bubble.right")
+                .font(.caption.weight(.semibold)).foregroundStyle(.orange)
             Text(report.note).font(.subheadline)
             ForEach(report.features, id: \.self) { f in
                 Label(f, systemImage: "arrow.up.forward").font(.subheadline)
