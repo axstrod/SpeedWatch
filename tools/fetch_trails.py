@@ -10,7 +10,8 @@ import base64, gzip, json, math, sys, time, urllib.parse, urllib.request
 BBOX = (36.955, -122.115, 37.065, -122.010)   # S, W, N, E: UCSC, Pogonip, Wilder Ranch, Henry Cowell edge
 MIRRORS = ["https://overpass-api.de/api/interpreter",
            "https://overpass.kumi.systems/api/interpreter",
-           "https://overpass.private.coffee/api/interpreter"]
+           "https://overpass.private.coffee/api/interpreter",
+           "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 UA = {"User-Agent": "SpeedWatch-trails/1.0 (CI build)"}
 
 q = f"""[out:json][timeout:120];
@@ -24,14 +25,23 @@ q = f"""[out:json][timeout:120];
 out tags geom;"""
 
 data = None
-for url in MIRRORS:
-    try:
-        req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers=UA)
-        data = json.load(urllib.request.urlopen(req, timeout=180))
-        print(f"overpass ok from {url}: {len(data.get('elements', []))} elements", file=sys.stderr)
+for rnd in range(4):
+    for url in MIRRORS:
+        try:
+            req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers=UA)
+            raw = urllib.request.urlopen(req, timeout=180).read()
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                print(f"overpass {url}: non-JSON reply: {raw[:200]!r}", file=sys.stderr)
+                continue
+            print(f"overpass ok from {url}: {len(data.get('elements', []))} elements", file=sys.stderr)
+            break
+        except Exception as e:
+            print(f"overpass {url} failed: {e}", file=sys.stderr)
+    if data is not None:
         break
-    except Exception as e:
-        print(f"overpass {url} failed: {e}", file=sys.stderr)
+    time.sleep(20 + rnd * 20)
 if data is None:
     sys.exit("no overpass mirror answered")
 
