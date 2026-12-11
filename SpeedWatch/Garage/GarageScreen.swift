@@ -7,6 +7,7 @@ struct GarageScreen: View {
     var fuel: FuelStore = .shared
     @State private var showCoach = false
     @State private var showApex = false
+    @State private var showOffroadMap = false
 
     var body: some View {
         NavigationStack {
@@ -63,10 +64,12 @@ struct GarageScreen: View {
             .navigationTitle("Garage")
             .navigationDestination(isPresented: $showCoach) { CornerCoachIntro() }
             .navigationDestination(isPresented: $showApex) { ApexScreen() }
+            .navigationDestination(isPresented: $showOffroadMap) { OffroadMapScreen() }
             #if DEBUG
             .onAppear {
                 if UserDefaults.standard.bool(forKey: "SWCoach") { showCoach = true }
                 if UserDefaults.standard.bool(forKey: "SWApex") { showApex = true }
+                if UserDefaults.standard.bool(forKey: "SWOffroadMap") { showOffroadMap = true }
             }
             #endif
         }

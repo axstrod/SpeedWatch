@@ -67,6 +67,17 @@ struct DirtScreen: View {
     var body: some View {
         List {
             Section {
+                NavigationLink { OffroadMapScreen() } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Off-road map (beta)").font(.headline)
+                            Text("Legal Forest Service and BLM routes for your vehicle, Green / Yellow / Red.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: { Image(systemName: "map.fill").foregroundStyle(Theme.accent) }
+                }
+                .accessibilityIdentifier("offroadMap")
+            }
+            Section {
                 Picker("I ride", selection: $vehicle) {
                     ForEach(["dirtbike", "atv", "sxs", "truck"], id: \.self) { Text(DirtSpot.vehicleLabel($0)).tag($0) }
                 }
