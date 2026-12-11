@@ -156,6 +156,10 @@ struct BikeTrail: Codable, Identifiable, Hashable {
     var steepness: Int?
     var elevationSource: String?
     var reports: [BikeReport]?
+    var tier: String?
+
+    /// Locals-only trail (Trail Pass / All Access).
+    var isPremium: Bool { tier == "premium" }
 
     var riderReports: [BikeReport] { reports ?? [] }
     func reported(_ style: String) -> Bool { riderReports.contains { $0.styles.contains(style) } }

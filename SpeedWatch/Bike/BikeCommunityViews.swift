@@ -229,7 +229,7 @@ struct RideReviewSheet: View {
                     Section {
                         ForEach(trails) { t in
                             VStack(alignment: .leading, spacing: 6) {
-                                HStack { Text(t.name).font(.subheadline.weight(.semibold)); Spacer(); AccessBadge(access: t.access, compact: true) }
+                                HStack { Text(BikePass.shared.name(t)).font(.subheadline.weight(.semibold)); Spacer(); AccessBadge(access: t.access, compact: true) }
                                 StarPicker(rating: Binding(get: { ratings[t.id] ?? 0 }, set: { ratings[t.id] = $0 }))
                             }
                         }

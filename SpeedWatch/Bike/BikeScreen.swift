@@ -33,8 +33,11 @@ struct BikeScreen: View {
             .appBackground()
             .navigationTitle("UCSC trails")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: BikeTrail.self) { t in BikeTrailDetail(trail: t, store: store) }
+            .navigationDestination(for: BikeTrail.self) { t in
+                if BikePass.shared.isUnlocked(t) { BikeTrailDetail(trail: t, store: store) } else { BikeLockedView(trail: t) }
+            }
             .sheet(item: $recorder.finished) { ride in RideReviewSheet(ride: ride) }
+            .onAppear { BikePass.shared.weeklyDrop(trails: store.network.trails) }
             #if DEBUG
             .onAppear(perform: applyDebug)
             #endif
@@ -46,6 +49,7 @@ struct BikeScreen: View {
     #if DEBUG
     private func applyDebug() {
         let d = UserDefaults.standard
+        if let p = d.string(forKey: "SWBikePass"), let tier = BikePass.Tier(rawValue: p) { BikePass.shared.setTier(tier) }
         if let v = d.string(forKey: "SWBikeView"), let m = Mode.allCases.first(where: { $0.rawValue.lowercased() == v || ($0 == .list && v == "list") }) {
             mode = m
         }
@@ -85,7 +89,9 @@ struct BikeMapView: View {
                 ForEach(store.visible) { t in
                     ForEach(Array(t.coordinates.enumerated()), id: \.offset) { _, line in
                         MapPolyline(coordinates: line)
-                            .stroke(t.access.color.opacity(t.verification.opacity), style: BikeStyle.stroke(t, selected: selected?.id == t.id))
+                            .stroke(BikePass.shared.isUnlocked(t) ? t.access.color.opacity(t.verification.opacity) : Color.gray.opacity(0.55),
+                                    style: BikePass.shared.isUnlocked(t) ? BikeStyle.stroke(t, selected: selected?.id == t.id)
+                                                                         : StrokeStyle(lineWidth: selected?.id == t.id ? 5 : 3, lineCap: .round, dash: [2, 6]))
                     }
                 }
                 ForEach(store.network.accessPoints) { a in
@@ -191,8 +197,12 @@ struct BikeTrailCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(trail.name).font(.headline)
-                    Text("\(trail.kind.title) · \(trail.area) · \(trail.verification.title)")
+                    HStack(spacing: 4) {
+                        if !BikePass.shared.isUnlocked(trail) { Image(systemName: "lock.fill").foregroundStyle(.orange) }
+                        Text(BikePass.shared.name(trail))
+                    }
+                    .font(.headline)
+                    Text("\(trail.kind.title) · \(trail.area)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -202,6 +212,9 @@ struct BikeTrailCard: View {
                 }
             }
             AccessBadge(access: trail.access)
+            if !BikePass.shared.isUnlocked(trail) {
+                Text("Local knowledge. Unlock with Trail Pass or All Access.").font(.caption).foregroundStyle(.orange)
+            } else {
             HStack(spacing: 14) {
                 stat("Distance", String(format: "%.2f mi", trail.lengthMi))
                 stat("Drop", trail.dropFt.map { "\($0) ft" } ?? "—")
@@ -209,6 +222,7 @@ struct BikeTrailCard: View {
                 stat("Steep", trail.steepness.map { "\($0)/5" } ?? "—")
                 Spacer()
                 if onClose != nil { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+            }
             }
         }
         .padding(12)
@@ -336,10 +350,14 @@ struct BikeListView: View {
     private var filtered: [BikeTrail] {
         let order: [BikeTrail.Kind: Int] = [.trail: 0, .segment: 1, .road: 2, .connector: 3]
         return store.visible
-            .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || $0.alt.contains { $0.localizedCaseInsensitiveContains(query) } }
+            .filter { (t: BikeTrail) -> Bool in
+                guard !query.isEmpty else { return true }
+                guard BikePass.shared.isUnlocked(t) else { return false }   // locked names aren't searchable
+                return t.name.localizedCaseInsensitiveContains(query) || t.alt.contains { $0.localizedCaseInsensitiveContains(query) }
+            }
             .sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
                 let ka: Int = order[a.kind] ?? 9, kb: Int = order[b.kind] ?? 9
-                return ka != kb ? ka < kb : a.name < b.name
+                return ka != kb ? ka < kb : BikePass.shared.name(a) < BikePass.shared.name(b)
             }
     }
 }
@@ -350,7 +368,11 @@ struct BikeRow: View {
         HStack(spacing: 10) {
             Image(systemName: trail.access.icon).foregroundStyle(trail.access.color).frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(trail.name)
+                HStack(spacing: 4) {
+                    if !BikePass.shared.isUnlocked(trail) { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.orange) }
+                    Text(BikePass.shared.name(trail))
+                    if BikePass.shared.newThisWeek == trail.id { Text("NEW").font(.caption2.weight(.heavy)).foregroundStyle(.orange) }
+                }
                 Text("\(trail.kind.title) · \(String(format: "%.2f mi", trail.lengthMi)) · \(trail.access.title)")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -389,7 +411,7 @@ struct BikeRankingsView: View {
                                 HStack(alignment: .top, spacing: 10) {
                                     Text("\(i + 1)").font(.headline.monospacedDigit()).frame(width: 26, alignment: .trailing)
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text(t.name).font(.subheadline.weight(.semibold))
+                                        Text(BikePass.shared.name(t)).font(.subheadline.weight(.semibold))
                                         Text("\(t.kind.title) · \(String(format: "%.2f mi", t.lengthMi)) · \(ranking.value(t))")
                                             .font(.caption).foregroundStyle(.secondary)
                                         AccessBadge(access: t.access, compact: t.access == .open)
@@ -446,6 +468,7 @@ struct BikeInfoView: View {
                     }
                 }
             }
+            BikePassPicker()
             Section("Your rides") {
                 if log.rides.isEmpty {
                     Text("Hit Record ride on the map, or upload a GPX from Strava or Garmin.").font(.caption).foregroundStyle(.secondary)

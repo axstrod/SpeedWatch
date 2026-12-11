@@ -47,4 +47,34 @@ final class BikeRideTests: XCTestCase {
         XCTAssertEqual(pts[1][2] - pts[0][2], 60, accuracy: 0.5)
         XCTAssertEqual(pts[0][3], 300.5, accuracy: 0.01)
     }
+
+    @MainActor
+    func testBikePassWeeklyDrop() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "BikePassTest"))
+        d.removePersistentDomain(forName: "BikePassTest")
+        let pass = BikePass(defaults: d)
+        let jugs = try XCTUnwrap(net.trails.first { $0.name == "Jugs" })
+        let ucon = try XCTUnwrap(net.trails.first { $0.name == "U-Con Trail" })
+        XCTAssertTrue(jugs.isPremium)
+        XCTAssertFalse(ucon.isPremium)
+        XCTAssertFalse(pass.isUnlocked(jugs))
+        XCTAssertTrue(pass.isUnlocked(ucon))
+        XCTAssertEqual(pass.name(jugs), "Locals-only trail")
+        XCTAssertNil(pass.weeklyDrop(trails: net.trails), "free tier gets no drops")
+
+        pass.setTier(.trailPass)
+        let monday = Date(timeIntervalSince1970: 1_765_756_800)   // 2025-12-15
+        let first = pass.weeklyDrop(trails: net.trails, now: monday) { $0.first { $0.id == "b-jugs" } }
+        XCTAssertEqual(first?.id, "b-jugs")
+        XCTAssertTrue(pass.isUnlocked(jugs))
+        XCTAssertNil(pass.weeklyDrop(trails: net.trails, now: monday.addingTimeInterval(3 * 86_400)), "one per week")
+        let next = pass.weeklyDrop(trails: net.trails, now: monday.addingTimeInterval(7 * 86_400))
+        XCTAssertNotNil(next)
+        XCTAssertNotEqual(next?.id, "b-jugs", "never re-unlocks one you have")
+        XCTAssertEqual(BikePass(defaults: d).unlocked.count, 2, "unlocks are kept")
+
+        pass.setTier(.allAccess)
+        XCTAssertTrue(net.trails.allSatisfy(pass.isUnlocked))
+        d.removePersistentDomain(forName: "BikePassTest")
+    }
 }

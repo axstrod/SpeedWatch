@@ -142,3 +142,6 @@ begin
   end if;
   return new;
 end $$;
+
+-- Signed-out (anon) requests get nothing at all, same as the other tables.
+revoke all on public.bike_rides, public.trail_posts from anon;

@@ -120,9 +120,10 @@ jobs:
           shot bike-detail -SWTab bike -SWBikeTrail b-u-con-trail
           shot bike-detail-unsanctioned -SWTab bike -SWBikeTrail b-sweetness
           shot bike-rankings -SWTab bike -SWBikeView rankings
-          shot bike-detail-zzz -SWTab bike -SWBikeTrail b-zzz-s
-          shot bike-detail-jugs -SWTab bike -SWBikeTrail b-jugs
-          shot bike-ride-review -SWTab bike -SWBikeRideDemo b-jugs
+          shot bike-detail-zzz -SWTab bike -SWBikePass allAccess -SWBikeTrail b-zzz-s
+          shot bike-detail-jugs -SWTab bike -SWBikePass allAccess -SWBikeTrail b-jugs
+          shot bike-locked -SWTab bike -SWBikePass none -SWBikeTrail b-jugs
+          shot bike-ride-review -SWTab bike -SWBikePass allAccess -SWBikeRideDemo b-jugs
           shot bike-info -SWTab bike -SWBikeView info
           shot hybrid -baseMap hybrid -SWSeedBookmarks YES
           shot night -displayMode night -SWSeedBookmarks YES
