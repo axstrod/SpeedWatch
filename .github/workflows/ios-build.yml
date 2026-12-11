@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     # The survey branch only re-traces roads; it doesn't need a full build.
-    if: github.ref != 'refs/heads/claude/survey' && !contains(github.event.head_commit.message, '[trails]') && !contains(github.event.head_commit.message, '[bounds]') && !contains(github.event.head_commit.message, '[elev]') && !contains(github.event.head_commit.message, '[isin]')
+    if: github.ref != 'refs/heads/claude/survey' && !contains(github.event.head_commit.message, '[trails]') && !contains(github.event.head_commit.message, '[bounds]') && !contains(github.event.head_commit.message, '[elev]') && !contains(github.event.head_commit.message, '[isin]') && !contains(github.event.head_commit.message, '[extra]')
     # macOS arm64 (macos-15) runners were capacity-constrained and never picked
     # the job up; the Intel image has the same Xcode 16 toolchain.
     runs-on: macos-15-intel
