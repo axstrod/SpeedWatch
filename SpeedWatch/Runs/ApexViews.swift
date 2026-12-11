@@ -50,6 +50,7 @@ struct ApexScreen: View {
     var store: ApexStore = .shared
     var runs: RunStore = .shared
     @AppStorage(RunModel.apexVoiceKey) private var voice = true
+    @AppStorage(ApexSession.resetsComboKey) private var speedResets = true
 
     private var p: ApexProfile { store.profile }
     private var recentNotes: [CornerCoachNote] { runs.records.prefix(5).flatMap { $0.coaching ?? [] } }
@@ -77,6 +78,18 @@ struct ApexScreen: View {
                 }
                 .padding().dashPanel()
                 .accessibilityIdentifier("apexVoice")
+
+                Toggle(isOn: $speedResets) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Speed alert resets combo")
+                            Text("Either way, a run with a speed alert earns no XP and can't set a personal best.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: { Image(systemName: "gauge.with.dots.needle.67percent") }
+                }
+                .padding().dashPanel()
+                .accessibilityIdentifier("apexSpeedResets")
 
                 section("Personal bests") {
                     if p.bests.isEmpty {
@@ -122,7 +135,7 @@ struct ApexScreen: View {
                     }
                 }
 
-                Text("Apex scores technique, never speed. Going faster never earns points, and a speed alert resets your combo. Posted limits govern.")
+                Text("Apex scores technique, never speed. Going faster never earns points, and a run with a speed alert earns no XP or best. Posted limits govern.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding()

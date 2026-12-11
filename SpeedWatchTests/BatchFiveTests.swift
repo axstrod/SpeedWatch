@@ -144,6 +144,19 @@ final class ApexTests: XCTestCase {
         XCTAssertGreaterThan(s.xp, 0)
     }
 
+    func testOverLimitCanKeepCombo() {
+        var s = ApexSession()
+        for _ in 0..<5 { _ = s.grade(.good) }
+        let xp = s.xp
+        let line = s.overLimit(resetsCombo: false)
+        XCTAssertEqual(s.combo, 5)
+        XCTAssertTrue(s.voided)
+        XCTAssertFalse(line.contains("Combo reset"))
+        _ = s.grade(.good)
+        XCTAssertEqual(s.combo, 6)
+        XCTAssertEqual(s.xp, xp)                // still no XP after a speed alert
+    }
+
     func testOverLimitVoidsBest() {
         var s = ApexSession()
         for _ in 0..<8 { _ = s.grade(.good) }

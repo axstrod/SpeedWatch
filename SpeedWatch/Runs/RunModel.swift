@@ -328,7 +328,7 @@ final class RunModel {
     private func apexTick(along: Double) {
         if trip.overLimitCount > overLimitAtStart {
             overLimitAtStart = trip.overLimitCount
-            let line = apex.overLimit()
+            let line = apex.overLimit(resetsCombo: ApexSession.speedResetsCombo)
             if Self.apexVoice { say(line) }
         }
         let corners = cues.filter(\.isCorner)

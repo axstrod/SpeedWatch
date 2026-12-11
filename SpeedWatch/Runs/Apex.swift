@@ -39,13 +39,18 @@ struct ApexSession: Equatable {
         return nil
     }
 
-    /// Over the limit: combo gone, no personal best this run.
-    mutating func overLimit() -> String {
+    /// Over the limit: no XP or personal best this run. The combo resets
+    /// too unless the driver turned that off (You can keep the streak going).
+    mutating func overLimit(resetsCombo: Bool = true) -> String {
         let had = !voided
         voided = true
-        combo = 0
-        return had ? "Over the limit. Combo reset, this run won't count for a best." : "Over the limit."
+        if resetsCombo { combo = 0 }
+        guard had else { return "Over the limit." }
+        return resetsCombo ? "Over the limit. Combo reset, this run won't count for a best." : "Over the limit. This run won't count for a best."
     }
+
+    static let resetsComboKey = "apexSpeedResetsCombo"
+    static var speedResetsCombo: Bool { UserDefaults.standard.object(forKey: resetsComboKey) as? Bool ?? true }
 
     var cleanPercent: Int { graded == 0 ? 0 : Int((Double(clean) / Double(graded) * 100).rounded()) }
 
