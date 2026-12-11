@@ -62,6 +62,16 @@ REPORTS["b-cobb"] = dict(
               "Loamy and rooty; gets steeper and more technical toward the bottom"],
     note="Black diamond. Drops in off Ridge Trail at 37.0129, -122.0660 and pops out on the road by the concrete water trough. Starts flowy, ends steep and rutted, so pick your lines.")
 
+REPORTS["b-airborne"] = dict(styles=["enduro", "technical", "steep"],
+    features=["17 features top to bottom", "Techy, steep and rooty", "Proper downhill"],
+    note="Tech, steep, rooty enduro descent.")
+REPORTS["b-99-bottles"] = dict(styles=["flow", "enduro"],
+    features=["11 features top to bottom", "Flowy downhill", "Loose dirt"],
+    note="Flowy, loose enduro descent. Not much recent info on this one, so check the riders' thread.")
+REPORTS["b-wally-world"] = dict(styles=["flow", "steep"],
+    features=["6 features", "Flowy but pedally", "Roots", "Steep sections"],
+    note="Flowy and rooty with some pedaling and steep bits. Also the bail-out from the steep end of Mailboxes.")
+
 # Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
 WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
 PUBLISHED = {
