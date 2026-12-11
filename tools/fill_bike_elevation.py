@@ -32,11 +32,15 @@ def sample(line, step=25.0, cap=90):
     if total - out[-1][0] > step * 0.3: out.append((total, tuple(line[-1])))
     return out
 
+T0 = time.time()
+BUDGET = 9 * 60   # seconds for USGS; whatever is left falls back to Open-Meteo
+
 def usgs(p):
+    if time.time() - T0 > BUDGET: return None, None
     url = f"https://epqs.nationalmap.gov/v1/json?x={p[1]}&y={p[0]}&units=Feet&wkid=4326&includeDate=false"
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            v = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20)).get("value")
+            v = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=8)).get("value")
             v = float(v)
             if v > -1000: return v, "usgs"
         except Exception:
@@ -52,7 +56,7 @@ for t in data["trails"]:
 keys = list(pts)
 print(f"{len(data['trails'])} trails, {len(keys)} sample points", file=sys.stderr, flush=True)
 src = {}
-with ThreadPoolExecutor(12) as ex:
+with ThreadPoolExecutor(24) as ex:
     for k, (v, s) in zip(keys, ex.map(usgs, keys)):
         pts[k], src[k] = v, s
 missing = [k for k in keys if pts[k] is None]
@@ -61,12 +65,15 @@ for i in range(0, len(missing), 100):
     chunk = missing[i:i + 100]
     url = "https://api.open-meteo.com/v1/elevation?latitude=" + ",".join(str(p[0]) for p in chunk) + \
           "&longitude=" + ",".join(str(p[1]) for p in chunk)
-    try:
-        ev = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30))["elevation"]
-        for k, e in zip(chunk, ev): pts[k], src[k] = e * 3.28084, "open-meteo"
-    except Exception as e:
-        print(f"open-meteo chunk {i}: {e}", file=sys.stderr, flush=True)
-    time.sleep(2)
+    for attempt in range(4):
+        try:
+            ev = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30))["elevation"]
+            for k, e in zip(chunk, ev): pts[k], src[k] = e * 3.28084, "open-meteo"
+            break
+        except Exception as e:
+            print(f"open-meteo chunk {i} attempt {attempt}: {e}", file=sys.stderr, flush=True)
+            time.sleep(8 + attempt * 8)
+    time.sleep(2.5)
 
 def steep(maxg):
     if maxg is None: return None
