@@ -7,7 +7,7 @@ on:
 
 jobs:
   fetch:
-    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || github.event_name == 'workflow_dispatch'
+    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -24,3 +24,11 @@ jobs:
         if: contains(github.event.head_commit.message, '[elev]')
         timeout-minutes: 40
         run: python3 tools/fill_bike_elevation.py
+      - name: Extra Wilder area (Jugs)
+        if: contains(github.event.head_commit.message, '[extra]')
+        timeout-minutes: 10
+        run: python3 tools/fetch_extra_area.py
+      - name: Areas containing a point
+        if: contains(github.event.head_commit.message, '[isin]')
+        timeout-minutes: 6
+        run: python3 tools/is_in.py 37.02970143287097 -122.10892779170597
