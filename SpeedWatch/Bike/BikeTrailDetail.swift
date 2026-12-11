@@ -88,10 +88,14 @@ struct BikeTrailDetail: View {
                     ForEach(connected) { c in NavigationLink(value: c) { BikeRow(trail: c) } }
                 }
             }
-            Section("Features") {
-                Text("No reliable source documents jumps, drops or other features on this trail yet, so none are listed.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            Section {
+                if trail.riderReports.isEmpty {
+                    Text("No reliable source documents jumps, drops or other features on this trail yet, so none are listed.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    ForEach(trail.riderReports, id: \.self) { r in BikeReportView(report: r) }
+                }
+            } header: { Text("Features") }
             Section("Rider reviews") {
                 let reviews = store.network.routes.filter { $0.trails.contains(trail.id) }.flatMap { r in store.network.reviews.filter { $0.target == r.id } }
                 if reviews.isEmpty {
@@ -134,5 +138,23 @@ struct BikeTrailDetail: View {
         for p in pts { r = r.union(MKMapRect(origin: p, size: .init(width: 0, height: 0))) }
         let pad = max(r.size.width, r.size.height) * 0.25 + 300
         return r.insetBy(dx: -pad, dy: -pad)
+    }
+}
+
+
+/// A rider report: features and style a local rider described. Labelled so it's never mistaken for measured data.
+struct BikeReportView: View {
+    let report: BikeReport
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Rider report", systemImage: "person.wave.2").font(.caption.weight(.semibold)).foregroundStyle(.orange)
+            Text(report.note).font(.subheadline)
+            ForEach(report.features, id: \.self) { f in
+                Label(f, systemImage: "arrow.up.forward").font(.subheadline)
+            }
+            Text(report.source + ". Not independently verified.").font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
     }
 }

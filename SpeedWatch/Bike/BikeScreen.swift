@@ -450,6 +450,28 @@ struct BikeInfoView: View {
                 }
                 Text("Every other trail: insufficient review data.").font(.caption).foregroundStyle(.secondary)
             }
+            if let unmapped = store.network.unmapped, !unmapped.isEmpty {
+                Section {
+                    ForEach(unmapped) { u in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(u.name).font(.headline)
+                                Spacer()
+                                AccessBadge(access: BikeTrail.Access(rawValue: u.access) ?? .unknown, compact: true)
+                            }
+                            Text(u.area).font(.caption).foregroundStyle(.secondary)
+                            BikeReportView(report: BikeReport(source: u.sources.first?.name ?? "Rider report",
+                                                              styles: u.styles, features: u.features, note: u.note))
+                            ForEach(u.sources.dropFirst(), id: \.self) { s in
+                                if let url = URL(string: s.url) { Link(s.name, destination: url).font(.caption) }
+                            }
+                        }
+                        .accessibilityIdentifier("bikeUnmapped-\(u.name)")
+                    }
+                } header: { Text("Known trails not on the map yet") } footer: {
+                    Text("These have no GPS line in any source we can reach, so they can't be drawn or measured yet.")
+                }
+            }
             Section("Research gaps") {
                 ForEach(store.network.gaps, id: \.self) { Text($0).font(.caption) }
             }

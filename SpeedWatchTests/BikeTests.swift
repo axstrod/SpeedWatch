@@ -58,8 +58,15 @@ final class BikeTests: XCTestCase {
         XCTAssertEqual(BikeRanking.descent.rank(all)?.first?.id, "b")
         XCTAssertEqual(BikeRanking.enduro.rank(all)?.map(\.id), ["b", "c"])
         XCTAssertEqual(BikeRanking.technical.rank(all, legalOnly: true)?.map(\.id), ["c", "a"])
-        XCTAssertNil(BikeRanking.flow.rank(all), "no flow data: no ranking")
-        XCTAssertNil(BikeRanking.jumps.rank(all))
+        // Flow and jumps come from rider reports only.
+        let jumps = BikeRanking.jumps.rank(net.trails) ?? []
+        XCTAssertEqual(jumps.first?.name, "Zzz's", "Zzz's has the most reported jump features")
+        XCTAssertTrue(jumps.allSatisfy { !$0.riderReports.isEmpty })
+        let flow = BikeRanking.flow.rank(net.trails) ?? []
+        XCTAssertTrue(flow.contains { $0.name == "Upper Magic Carpet" })
+        XCTAssertFalse(flow.contains { $0.name == "Zzz's" })
+        XCTAssertEqual(BikeRanking.jumps.rank(net.trails, legalOnly: true)?.count, 0, "no reported jump trail is legal")
+        XCTAssertEqual(net.unmapped?.first?.name, "Jugs")
     }
 
     func testTapDistance() {

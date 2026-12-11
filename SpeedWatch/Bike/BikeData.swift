@@ -13,6 +13,28 @@ struct BikeSource: Codable, Hashable {
     var url: String
 }
 
+/// What a rider told us about a trail. Shown as a rider report, never as measured or verified data.
+struct BikeReport: Codable, Hashable {
+    var source: String
+    var styles: [String]
+    var features: [String]
+    var note: String
+
+    var jumpCount: Int { styles.contains("jumps") ? features.count : 0 }
+}
+
+/// A trail riders confirm exists but that has no GPS line in any source yet.
+struct BikeUnmapped: Codable, Hashable, Identifiable {
+    var name: String
+    var area: String
+    var styles: [String]
+    var features: [String]
+    var note: String
+    var access: String
+    var sources: [BikeSource]
+    var id: String { name }
+}
+
 struct BikeTrail: Codable, Identifiable, Hashable {
     enum Kind: String, Codable, CaseIterable {
         case trail, segment, road, connector
@@ -120,6 +142,10 @@ struct BikeTrail: Codable, Identifiable, Hashable {
     var maxGradePct: Double?
     var steepness: Int?
     var elevationSource: String?
+    var reports: [BikeReport]?
+
+    var riderReports: [BikeReport] { reports ?? [] }
+    func reported(_ style: String) -> Bool { riderReports.contains { $0.styles.contains(style) } }
 
     static func == (a: Self, b: Self) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
@@ -197,6 +223,7 @@ struct BikeNetwork: Codable {
     var gaps: [String]
     var trails: [BikeTrail]
     var unnamed: [[[Double]]]
+    var unmapped: [BikeUnmapped]?
 
     static let empty = BikeNetwork(version: 0, built: "", attribution: "", accessPoints: [], routes: [], reviews: [],
                                    gaps: [], trails: [], unnamed: [])
@@ -316,8 +343,8 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .steepest: "Steepest sustained 50 m stretch, measured from USGS elevation along the mapped line."
         case .descent: "Largest elevation change from end to end of the mapped line."
         case .enduro: "Terrain-based estimate: technical rating 3+ with at least 150 ft of elevation change, ranked by rating × drop."
-        case .flow: "No source rates flow for these trails (no berm, roller or flow data), so there's nothing to rank fairly."
-        case .jumps: "No reliable jump data exists for these trails, so there's nothing to rank fairly."
+        case .flow: "From rider reports only (no measured flow data): trails a local rider describes as flowy, easiest first."
+        case .jumps: "From rider reports only: trails a local rider says have jumps, ranked by how many kinds of jump features were reported."
         }
     }
 
@@ -342,8 +369,12 @@ enum BikeRanking: String, CaseIterable, Identifiable {
             return e.sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
                 BikeRanking.enduroScore(a) > BikeRanking.enduroScore(b)
             }
-        case .flow, .jumps:
-            return nil
+        case .flow:
+            return pool.filter { $0.reported("flow") }.sorted(by: BikeRanking.easier)
+        case .jumps:
+            return pool.filter { $0.reported("jumps") }.sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
+                BikeRanking.jumpScore(a) > BikeRanking.jumpScore(b)
+            }
         }
     }
 
@@ -365,12 +396,17 @@ enum BikeRanking: String, CaseIterable, Identifiable {
 
     static func enduroScore(_ t: BikeTrail) -> Int { (t.tech ?? 0) * (t.dropFt ?? 0) }
 
+    static func jumpScore(_ t: BikeTrail) -> Int { t.riderReports.map(\.jumpCount).max() ?? 0 }
+
     func value(_ t: BikeTrail) -> String {
         switch self {
         case .easiest, .technical: return t.techText
         case .steepest: return t.maxGradePct.map { String(format: "%.0f%% max", $0) } ?? "—"
         case .descent, .enduro: return t.dropFt.map { "\($0) ft" } ?? "—"
-        case .flow, .jumps: return ""
+        case .flow: return "Rider report: flowy"
+        case .jumps:
+            let n = BikeRanking.jumpScore(t)
+            return "Rider report: \(n) jump feature\(n == 1 ? "" : "s")"
         }
     }
 }
