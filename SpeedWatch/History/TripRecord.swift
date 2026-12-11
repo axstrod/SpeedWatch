@@ -15,7 +15,8 @@ struct TripRecord: SyncedRecord {
     var cameraPasses = 0
     var overLimitAlerts = 0
     var maxSpeedMph = 0.0
-    /// Simplified path, [[lat, lng]], about one point every 30 m.
+    /// Simplified path, [[lat, lng, seconds since start]], about one point every
+    /// 30 m. Trips recorded before the ghost feature have [lat, lng] only.
     var path: [[Double]] = []
     var vehicleID: UUID?
     /// Vehicle type at the time of the trip (nil: car).
@@ -129,7 +130,7 @@ struct TripRecorder {
     var miles: Double { metres / 1609.344 }
 
     mutating func add(_ f: Fix) {
-        if first == nil { first = f; startTime = f.time; path = [[f.lat, f.lng]] }
+        if first == nil { first = f; startTime = f.time; path = [[f.lat, f.lng, 0]] }
         if let p = last {
             let d = Self.metres(p.lat, p.lng, f.lat, f.lng)
             let dt = f.time.timeIntervalSince(p.time)
@@ -138,7 +139,7 @@ struct TripRecorder {
         }
         if f.speed >= 0, f.speed <= maxPlausibleMps { maxMps = max(maxMps, f.speed) }
         if let tail = path.last, Self.metres(tail[0], tail[1], f.lat, f.lng) >= Self.pathSpacingM {
-            path.append([f.lat, f.lng])
+            path.append([f.lat, f.lng, f.time.timeIntervalSince(startTime ?? f.time)])
         }
         last = f
     }
@@ -147,7 +148,9 @@ struct TripRecorder {
     func finish(at end: Date = .now) -> TripRecord? {
         guard let a = first, let b = last, let start = startTime, miles >= Self.minMiles else { return nil }
         var pts = path
-        if let tail = pts.last, tail != [b.lat, b.lng] { pts.append([b.lat, b.lng]) }
+        if let tail = pts.last, Array(tail.prefix(2)) != [b.lat, b.lng] {
+            pts.append([b.lat, b.lng, b.time.timeIntervalSince(start)])
+        }
         return TripRecord(start: start, end: max(b.time, start), miles: miles,
                           startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng,
                           cameraPasses: cameraPasses, overLimitAlerts: overLimitAlerts,

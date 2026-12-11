@@ -168,6 +168,7 @@ struct MapScreen: View {
                     EmptyView()
                 } else if nav.phase == .navigating {
                     NavigationBanner(nav: nav)
+                    GhostPill()
                 } else if nav.phase == .idle || nav.phase == .searching {
                     whereToBar
                     BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
@@ -283,6 +284,17 @@ struct MapScreen: View {
             if let r = nav.route {
                 MapPolyline(r)
                     .stroke(NavColor.route, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+            }
+        }
+        if nav.phase == .navigating, GhostSession.shared.isShowing, let g = GhostSession.shared.ghost {
+            Annotation("Ghost", coordinate: g) {
+                Image(systemName: "car.side.fill")
+                    .font(.title3)
+                    .foregroundStyle(.cyan)
+                    .padding(6)
+                    .background(Circle().fill(.cyan.opacity(0.25)))
+                    .opacity(0.75)
+                    .accessibilityLabel("Ghost of your last drive")
             }
         }
         if let d = nav.destination, nav.phase != .idle, nav.phase != .searching {

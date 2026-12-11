@@ -24,13 +24,14 @@ final class AutoDriveDetector {
         trip.location.onPassiveFix = { [weak self] l in
             MainActor.assumeIsolated { self?.passive(l) }
         }
-        if isEnabled { activate() }
+        if isEnabled && Premium.isActive { activate() }
     }
 
     func setEnabled(_ on: Bool) {
         isEnabled = on
         UserDefaults.standard.set(on, forKey: "autoDetectDrives")
         if on {
+            guard Premium.isActive else { return }
             if trip.location.auth == .whenInUse { trip.location.requestAlways() }
             activate()
         } else {

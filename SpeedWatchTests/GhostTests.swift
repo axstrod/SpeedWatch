@@ -1,39 +1,62 @@
+import CoreLocation
 import XCTest
 @testable import SpeedWatch
 
+@MainActor
 final class GhostTests: XCTestCase {
-    private func run(_ start: TimeInterval, template: String? = "tpl", scores: [Int], smooth: Int? = nil) -> RunRecord {
-        var r = RunRecord(routeName: "Hicks", templateID: template, start: Date(timeIntervalSince1970: start),
-                          end: Date(timeIntervalSince1970: start + 600), miles: 7, maxMph: 40, corners: scores.count,
-                          camerasPassed: 0, missedTurns: 0, overLimitAlerts: 0, signalLosses: 0, cleanRunScore: 100)
-        r.cornerScores = scores.enumerated().map { i, s in
-            CornerScore(index: i + 1, along: Double(i) * 200 + 10, label: "left \(i + 1)", lat: 0, lng: 0, score: s)
+    /// A 10-minute drive due north, one point a minute (~1 km apart).
+    private func trip(start: Date = Date(timeIntervalSince1970: 1_000_000), timed: Bool = true,
+                      from lat0: Double = 37.0) -> TripRecord {
+        let pts: [[Double]] = (0...10).map { i in
+            timed ? [lat0 + Double(i) * 0.009, -122, Double(i) * 60] : [lat0 + Double(i) * 0.009, -122]
         }
-        r.smoothness = smooth
-        return r
+        return TripRecord(start: start, end: start + 600, miles: 6.2, startLat: pts[0][0], startLng: -122,
+                          endLat: pts[10][0], endLng: -122, path: pts)
     }
 
-    func testPicksLatestEarlierRunOfSameRoute() {
-        let a = run(100, scores: [50]), b = run(200, scores: [60]), other = run(250, template: "x", scores: [1])
-        let now = run(300, scores: [70])
-        XCTAssertEqual(GhostComparison.previous(for: now, in: [a, b, other, now])?.id, b.id)
-        XCTAssertNil(GhostComparison.previous(for: a, in: [a, b, now]))
+    func testRecorderStoresTimes() {
+        var r = TripRecorder()
+        let t0 = Date(timeIntervalSince1970: 0)
+        for i in 0..<20 { r.add(.init(lat: 37 + Double(i) * 0.001, lng: -122, speed: 10, time: t0 + Double(i) * 10)) }
+        let rec = r.finish(at: t0 + 200)!
+        XCTAssertTrue(rec.path.allSatisfy { $0.count == 3 })
+        XCTAssertEqual(rec.path.first?[2], 0)
+        XCTAssertEqual(rec.path.last?[2] ?? 0, 190, accuracy: 0.01)
+        XCTAssertNotNil(GhostTrack(rec))
     }
 
-    func testCornerByCorner() {
-        let before = run(100, scores: [60, 80, 70, 50], smooth: 65)
-        var now = run(200, scores: [75, 78, 55, 70], smooth: 70)
-        // Shift the new run's corners a little along the route: still matched.
-        now.cornerScores = now.cornerScores?.map { var c = $0; c.along += 15; return c }
-        let g = GhostComparison.compare(now, with: before)!
-        XCTAssertEqual(g.corners.map(\.delta), [15, -2, -15, 20])
-        XCTAssertEqual(g.smoother.map(\.index), [1, 4])
-        XCTAssertEqual(g.rougher.map(\.index), [3])
-        XCTAssertEqual(g.smoothnessDelta, 5)
-        XCTAssertEqual(g.spokenSummary, "Smoother than last time on 2 of 4 corners.")
+    func testOldTripsHaveNoGhost() {
+        XCTAssertNil(GhostTrack(trip(timed: false)))
     }
 
-    func testNoScoresNoGhost() {
-        XCTAssertNil(GhostComparison.compare(run(200, scores: []), with: run(100, scores: [50])))
+    func testPositionInterpolates() {
+        let g = GhostTrack(trip())!
+        XCTAssertEqual(g.duration, 600)
+        XCTAssertEqual(g.position(at: 90).latitude, 37.0135, accuracy: 1e-6)    // halfway between minutes 1 and 2
+        XCTAssertEqual(g.position(at: -5).latitude, 37.0, accuracy: 1e-9)
+        XCTAssertEqual(g.position(at: 9999).latitude, 37.09, accuracy: 1e-9)    // parked at the end
+    }
+
+    func testTimeNear() {
+        let g = GhostTrack(trip())!
+        let m = g.timeNear(.init(latitude: 37.0271, longitude: -122))
+        XCTAssertEqual(m.time, 180)
+        XCTAssertLessThan(m.offM, 50)
+    }
+
+    func testFindPicksMostRecentMatchingTrip() {
+        let older = trip(start: Date(timeIntervalSince1970: 1_000_000))
+        let newer = trip(start: Date(timeIntervalSince1970: 2_000_000))
+        let elsewhere = trip(start: Date(timeIntervalSince1970: 3_000_000), from: 38.0)
+        let g = GhostTrack.find(in: [older, elsewhere, newer], from: .init(latitude: 37.001, longitude: -122),
+                                to: .init(latitude: 37.09, longitude: -122))
+        XCTAssertEqual(g?.tripID, newer.id)
+        XCTAssertNil(GhostTrack.find(in: [elsewhere], from: .init(latitude: 37, longitude: -122), to: .init(latitude: 37.09, longitude: -122)))
+    }
+
+    func testGapText() {
+        XCTAssertEqual(GhostSession.gapText(12), "Ghost 12 s ahead")
+        XCTAssertEqual(GhostSession.gapText(-75), "You're 1:15 ahead")
+        XCTAssertEqual(GhostSession.gapText(0.4), "Even with the ghost")
     }
 }

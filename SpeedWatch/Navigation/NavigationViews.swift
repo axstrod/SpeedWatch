@@ -107,6 +107,7 @@ struct RoutePreviewCard: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("travelMode")
+            if nav.mode == .car || nav.mode == .bike { GhostToggle() }
             if nav.isRouting {
                 ProgressView().frame(maxWidth: .infinity)
             } else if let e = nav.errorText, nav.mode != .transit {

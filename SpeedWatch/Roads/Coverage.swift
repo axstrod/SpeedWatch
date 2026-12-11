@@ -20,7 +20,7 @@ enum RoadCoverage {
     }
 
     static func resample(_ line: [[Double]]) -> [[Double]] {
-        guard let first = line.first, first.count == 2 else { return [] }
+        guard let first = line.first.map({ Array($0.prefix(2)) }), first.count == 2 else { return [] }
         var out = [first]
         var carry = 0.0
         for i in 1..<line.count {
@@ -50,7 +50,7 @@ enum RoadCoverage {
         private var cells: [Int64: [[Double]]] = [:]
 
         init(_ points: [[Double]]) {
-            for p in points where p.count == 2 { cells[Self.key(p[0], p[1]), default: []].append(p) }
+            for p in points where p.count >= 2 { cells[Self.key(p[0], p[1]), default: []].append(Array(p.prefix(2))) }
         }
 
         static func key(_ lat: Double, _ lng: Double) -> Int64 {

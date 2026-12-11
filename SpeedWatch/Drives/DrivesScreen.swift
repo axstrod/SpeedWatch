@@ -152,13 +152,23 @@ struct DrivesScreen: View {
     private var autoSection: some View {
         if let autoDrive {
             Section {
-                Toggle("Record drives automatically", isOn: Binding(get: { autoDrive.isEnabled },
-                                                                     set: { autoDrive.setEnabled($0) }))
-                    .accessibilityIdentifier("autoDetectToggle")
+                Toggle(isOn: Binding(get: { autoDrive.isEnabled && Premium.isActive },
+                                     set: { autoDrive.setEnabled($0) })) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Ride log: record drives automatically")
+                            if !Premium.isActive {
+                                Text("Premium. Turn on Premium preview in You to try it.").font(.caption).foregroundStyle(.orange)
+                            }
+                        }
+                    } icon: { Image(systemName: Premium.isActive ? "record.circle" : "crown.fill").foregroundStyle(Theme.accent) }
+                }
+                .disabled(!Premium.isActive)
+                .accessibilityIdentifier("autoDetectToggle")
             } footer: {
                 Text(autoDrive.isEnabled && autoDrive.needsAlways
                      ? "Set Location to \"Always\" in Settings so drives start on their own."
-                     : "Starts recording when your phone is in a moving car and stops a few minutes after you park. Speed-camera alerts run during these drives too.")
+                     : "Starts recording when your phone is in a moving car, stops a few minutes after you park, and logs the drive here with its route. Drive the same trip again with navigation and turn on Ghost to see your last drive in real time. Speed-camera alerts run during these drives too.")
             }
         }
     }

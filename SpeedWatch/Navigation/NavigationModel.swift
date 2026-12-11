@@ -63,6 +63,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     func cancel() {
+        GhostSession.shared.stop()
         if startedTrip { trip.stop(); startedTrip = false }
         transitETA = nil
         phase = .idle
@@ -143,6 +144,9 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             let response = try await MKDirections(request: req).calculate()
             routes = response.routes
             selectedRoute = 0
+            if mode == .car || mode == .bike {
+                GhostSession.shared.prepare(from: trip.location.fix?.coordinate, to: item.placemark.coordinate)
+            }
             phase = routes.isEmpty && mode == .car ? .searching : .preview
             if routes.isEmpty { errorText = mode.noRoute }
         } catch {
@@ -169,6 +173,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             startedTrip = trip.isActive
         }
         if let text = progress?.openingAnnouncement() { say(text) }
+        GhostSession.shared.start(overLimitCount: trip.overLimitCount)
         #if DEBUG
         printRoute(route)
         #endif
@@ -186,6 +191,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         guard phase == .navigating, var p = progress else { return }
         let events = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude))
         progress = p
+        GhostSession.shared.update(l, overLimitCount: trip.overLimitCount)
         DriveLiveActivity.shared.next = p.nextManeuver?.instruction
         for e in events {
             switch e {
@@ -194,6 +200,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
                 DriveLiveActivity.shared.next = "Arrived"
                 say("You have arrived" + (destination?.name.map { " at \($0)" } ?? ""))
                 phase = .arrived
+                GhostSession.shared.stop()
                 print("SpeedWatch NAV ARRIVED"); fflush(stdout)
             case .reroute:
                 Task { await reroute() }
