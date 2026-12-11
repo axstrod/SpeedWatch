@@ -47,6 +47,9 @@ jobs:
             -derivedDataPath build \
             | tee build.log | grep -E "warning:|error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+          # The home-screen icon must be in the bundle.
+          ls build/Build/Products/Debug-iphonesimulator/SpeedWatch.app | grep -i "AppIcon" || { echo "No app icon in bundle"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist
 
       - name: Launch in Simulator and check camera count
         timeout-minutes: 15
