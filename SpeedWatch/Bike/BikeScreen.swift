@@ -459,16 +459,13 @@ struct BikeInfoView: View {
             }
             if !store.network.routes.isEmpty {
                 Section("Loops") {
-                    ForEach(store.network.routes) { r in
-                        let open = r.trails.compactMap { store.trail($0) }.allSatisfy { BikePass.shared.isUnlocked($0) }
+                    // Loops with a locked trail don't show at all until it's unlocked.
+                    ForEach(store.network.routes.filter { r in r.trails.compactMap { store.trail($0) }.allSatisfy { BikePass.shared.isUnlocked($0) } }) { r in
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 4) {
-                                if !open { Image(systemName: "lock.fill").foregroundStyle(.orange) }
-                                Text(open ? r.name : "Locals-only loop").font(.subheadline.weight(.semibold))
-                            }
-                            Text(String(format: "%.1f mi", store.routeMiles(r)) + (open ? " · " + r.trails.compactMap { store.trail($0)?.name }.joined(separator: " → ") : ""))
+                            Text(r.name).font(.subheadline.weight(.semibold))
+                            Text(r.trails.compactMap { store.trail($0)?.name }.joined(separator: " → "))
                                 .font(.caption).foregroundStyle(.secondary)
-                            if open { Text(r.note).font(.caption).foregroundStyle(.secondary) }
+                            Text(r.note).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }

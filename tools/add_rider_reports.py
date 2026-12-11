@@ -133,7 +133,7 @@ ACCESS_POINT3 = {
 d["accessPoints"] = [a for a in d["accessPoints"] if a["id"] != ACCESS_POINT3["id"]] + [ACCESS_POINT3]
 ROUTE = {"id": "r-barking-dogs", "name": "Barking Dogs", "kind": "unsanctioned",
          "trails": ["b-upper-barking-dogs", "b-dog-connector", "b-barking-dogs"],
-         "note": "Drop in off Empire Grade at the top of Upper Barking Dogs and ride it all the way down."}
+         "note": "Full loop is about 7.8 mi with 1,732 ft of climbing. Drop in off Empire Grade at the top of Upper Barking Dogs and ride it all the way down."}
 d["routes"] = [r for r in d["routes"] if r["id"] != ROUTE["id"]] + [ROUTE]
 for r in d["routes"]:
     if r["id"] == "r-legal-campus": r["note"] = "All legal, start to finish. Climb from Hwy 9 up into campus."
