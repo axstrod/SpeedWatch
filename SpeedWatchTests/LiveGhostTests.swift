@@ -3,7 +3,7 @@ import XCTest
 @testable import SpeedWatch
 
 @MainActor
-final class GhostTests: XCTestCase {
+final class LiveGhostTests: XCTestCase {
     /// A 10-minute drive due north, one point a minute (~1 km apart).
     private func trip(start: Date = Date(timeIntervalSince1970: 1_000_000), timed: Bool = true,
                       from lat0: Double = 37.0) -> TripRecord {
