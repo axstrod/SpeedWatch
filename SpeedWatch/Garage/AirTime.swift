@@ -63,6 +63,11 @@ final class OffroadSession {
         didSet { UserDefaults.standard.set(voiceOn, forKey: "airVoice") }
     }
 
+    /// Also call out jumps while navigating (off by default; for private land).
+    var duringNavigation: Bool = UserDefaults.standard.bool(forKey: "airDuringNav") {
+        didSet { UserDefaults.standard.set(duringNavigation, forKey: "airDuringNav") }
+    }
+
     var best: AirTimeDetector.Jump? { jumps.max { $0.seconds < $1.seconds } }
     var totalAir: Double { jumps.reduce(0) { $0 + $1.seconds } }
 
@@ -98,7 +103,7 @@ final class OffroadSession {
     private func sample(t: Double, g: Double) {
         let fix = AppModel.shared.trip.location.fix
         guard let air = detector.add(t: t, g: g, speed: fix?.speed ?? -1) else { return }
-        guard AppModel.shared.nav.phase != .navigating else { return }      // never on a guided road trip
+        guard duringNavigation || AppModel.shared.nav.phase != .navigating else { return }
         record(air, at: fix?.coordinate)
     }
 
@@ -111,7 +116,7 @@ final class OffroadSession {
         if let d = try? JSONEncoder().encode(jumps) { UserDefaults.standard.set(d, forKey: Self.jumpsKey) }
         print("SpeedWatch AIRTIME \(String(format: "%.2f", seconds)) s"); fflush(stdout)
         guard voiceOn else { return }
-        var line = "Air time! " + String(format: "%.1f seconds.", seconds)
+        var line = "AIR TIME! " + String(format: "%.1f seconds!", seconds)
         if seconds > wasBest, wasBest > 0 { line += " New air record!" }
         let u = AVSpeechUtterance(string: line)
         u.rate = 0.52
@@ -136,8 +141,17 @@ struct OffroadScreen: View {
                 }
                 .accessibilityIdentifier("offroadToggle")
                 Toggle(isOn: $s.voiceOn) { Label("Say \"AIR TIME!\" out loud", systemImage: "speaker.wave.2.fill") }
+                Toggle(isOn: $s.duringNavigation) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Also during navigation")
+                            Text("For private land and OHV parks with a route running.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: { Image(systemName: "location.north.line.fill") }
+                }
+                .accessibilityIdentifier("airDuringNav")
             } footer: {
-                Text("Mount your phone and keep SpeedWatch open. It listens for the moment your truck leaves the ground and times the hang. Call-outs stay off while you're navigating.")
+                Text("Mount your phone and keep SpeedWatch open. It listens for the moment your truck leaves the ground and times the hang. Turn on "Also during navigation" to hear call-outs with a route running.")
             }
             Section {
                 HStack {
