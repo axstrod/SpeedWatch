@@ -146,7 +146,10 @@ ROUTE = {"id": "r-barking-dogs", "name": "Barking Dogs", "kind": "unsanctioned",
          "note": "Full loop is about 7.8 mi with 1,732 ft of climbing. Drop in off Empire Grade at the top of Upper Barking Dogs and ride it all the way down."}
 d["routes"] = [r for r in d["routes"] if r["id"] != ROUTE["id"]] + [ROUTE]
 for t in d["trails"]:
-    if t["id"] == "b-cobb": t["alt"] = [x for x in t["alt"] if x != "Cobb's"]
+    if t["id"] == "b-cobb":
+        t["alt"] = [x for x in t["alt"] if x != "Cobb's"]
+        # Local rider: the mapped line runs the wrong way (real Cobb exits onto Empire Grade). Faded until redrawn.
+        t["verification"] = "disputed"
 for r in d["routes"]:
     if r["id"] == "r-legal-campus": r["note"] = "All legal, start to finish. Climb from Hwy 9 up into campus."
     if r["id"] == "r-mtbp-ucsc":
