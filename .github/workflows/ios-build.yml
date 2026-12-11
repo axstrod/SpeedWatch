@@ -298,7 +298,7 @@ jobs:
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
 
       - name: Off-road live data check (offroad branch only)
-        if: github.ref == 'refs/heads/claude/offroad'
+        if: ${{ !cancelled() && github.ref == 'refs/heads/claude/offroad' }}
         timeout-minutes: 8
         continue-on-error: true
         run: |

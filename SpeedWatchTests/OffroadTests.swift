@@ -6,7 +6,7 @@ final class OffroadTests: XCTestCase {
     private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "America/Los_Angeles")!; return c }
     private func day(_ m: Int, _ d: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: m, day: d, hour: 12))! }
 
-    private func route(_ kind: OffroadRoute.Kind = .road, _ attrs: [String: String], km: Double = 2) -> OffroadRoute {
+    private func route(_ attrs: [String: String], kind: OffroadRoute.Kind = .road, km: Double = 2) -> OffroadRoute {
         let n = 10
         let pts = (0...n).map { CLLocationCoordinate2D(latitude: 39 + Double($0) * km / 111 / Double(n), longitude: -122.6) }
         return OffroadRoute(id: UUID().uuidString, name: "Test", kind: kind, coordinates: pts, attributes: attrs, source: "test")
@@ -23,7 +23,7 @@ final class OffroadTests: XCTestCase {
     }
 
     func testLegalityPerVehicle() {
-        let single = route(.trail, ["motorcycle": "open"])
+        let single = route(["motorcycle": "open"], kind: .trail)
         XCTAssertNotNil(OffroadTiering.classify(single, vehicle: .dirtbike, on: day(7, 1), calendar: cal))
         XCTAssertNil(OffroadTiering.classify(single, vehicle: .stock4x4, on: day(7, 1), calendar: cal), "single-track never for a truck")
         XCTAssertNil(OffroadTiering.classify(single, vehicle: .fullsize, on: day(7, 1), calendar: cal))
