@@ -72,6 +72,9 @@ struct RootView: View {
         case "you": router.tab = .you
         default: break
         }
+        if d.bool(forKey: "SWScenicCheck") {
+            Task { await ScenicCheck.run() }
+        }
         if d.bool(forKey: "SWSurvey") {
             Task { await RoadSurvey.run() }
         }

@@ -386,7 +386,7 @@ jobs:
     # Only on the survey branch: main builds don't need to re-trace roads.
     if: github.ref == 'refs/heads/claude/survey'
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 16
@@ -401,6 +401,8 @@ jobs:
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Road survey (drive-type catalogue)
+        # Re-trace only when the commit message asks for it with [survey].
+        if: contains(github.event.head_commit.message, '[survey]')
         timeout-minutes: 30
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
@@ -422,3 +424,35 @@ jobs:
           grep "SpeedWatch SURVEY " survey.out || true
           grep -c "SURVEYGEOM" survey.out || true
           grep "SURVEYGEOM" survey.out || true
+      - name: Statewide roads check and road trip screenshots
+        timeout-minutes: 20
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+          for k in reversed(ios):
+              for dev in d[k]:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["udid"]); sys.exit()
+          ')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch || true
+          ID=com.axstrod.SpeedWatch
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          : > scenic.out
+          xcrun simctl launch --stdout="$PWD/scenic.out" "$UDID" $ID -SWScenicCheck YES >/dev/null &
+          for i in $(seq 1 120); do grep -q "SCENIC DONE" scenic.out && break; sleep 5; done
+          grep "SpeedWatch SCENIC" scenic.out || true
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl location "$UDID" set 37.3382,-121.8863
+          : > trip.out
+          xcrun simctl launch --stdout="$PWD/trip.out" "$UDID" $ID -SWTab roads -SWTripDemo YES >/dev/null &
+          for i in $(seq 1 30); do grep -q "TRIP ROUTED" trip.out && break; sleep 3; done
+          grep "SpeedWatch TRIP" trip.out || true
+          sleep 6
+          xcrun simctl io "$UDID" screenshot screenshot-trip.png
+          sips -s format jpeg -s formatOptions 60 -Z 900 screenshot-trip.png --out small-trip.jpg >/dev/null
+          echo "::group::SCREENSHOT trip (base64 jpeg)"; base64 -i small-trip.jpg; echo "::endgroup::"

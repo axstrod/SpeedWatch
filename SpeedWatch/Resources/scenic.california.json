@@ -1,0 +1,586 @@
+{
+ "source": "Curated list of well-known California driving roads. Endpoints are approximate (town or junction); Apple Maps draws the route between them.",
+ "asOf": "2026-12-11",
+ "roads": [
+  {
+   "id": "ca-angeles-crest",
+   "name": "Angeles Crest Highway",
+   "highway": "CA-2",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.2097,
+    "lng": -118.185,
+    "label": "La Cañada Flintridge (I-210)"
+   },
+   "end": {
+    "lat": 34.372,
+    "lng": -117.689,
+    "label": "Big Pines, near Wrightwood"
+   },
+   "miles": 55,
+   "character": "flowing",
+   "seasonal": true,
+   "note": "High-country sweepers above LA. The Islip Saddle to Vincent Gap stretch closes in winter. Heavily patrolled on weekends."
+  },
+  {
+   "id": "ca-angeles-forest",
+   "name": "Angeles Forest Highway",
+   "highway": "Forest Hwy N3",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.2683,
+    "lng": -118.155,
+    "label": "CA-2 at Clear Creek"
+   },
+   "end": {
+    "lat": 34.488,
+    "lng": -118.137,
+    "label": "Pearblossom Hwy, Palmdale"
+   },
+   "miles": 24,
+   "character": "sweepers",
+   "seasonal": false,
+   "note": "Fast, open curves and a tunnel, linking the Crest to the high desert."
+  },
+  {
+   "id": "ca-gmr",
+   "name": "Glendora Mountain and Ridge Roads",
+   "highway": "GMR / GRR",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.153,
+    "lng": -117.858,
+    "label": "Sierra Madre Ave, Glendora"
+   },
+   "end": {
+    "lat": 34.238,
+    "lng": -117.66,
+    "label": "Mt Baldy Village"
+   },
+   "miles": 22,
+   "character": "tight",
+   "seasonal": true,
+   "note": "Narrow, tight and popular with cyclists. Glendora Ridge Rd can close for snow or fire risk."
+  },
+  {
+   "id": "ca-mulholland",
+   "name": "Mulholland Highway",
+   "highway": "Mulholland Hwy",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.0446,
+    "lng": -118.9327,
+    "label": "PCH at Leo Carrillo"
+   },
+   "end": {
+    "lat": 34.1,
+    "lng": -118.728,
+    "label": "Mulholland Hwy at Las Virgenes Rd"
+   },
+   "miles": 22,
+   "character": "tight",
+   "seasonal": false,
+   "note": "Santa Monica Mountains classic, including the section known as The Snake. Patrolled; stay legal."
+  },
+  {
+   "id": "ca-33",
+   "name": "Highway 33 (Ojai to Ventucopa)",
+   "highway": "CA-33",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.45,
+    "lng": -119.27,
+    "label": "Ojai (CA-150)"
+   },
+   "end": {
+    "lat": 34.833,
+    "lng": -119.485,
+    "label": "Ventucopa"
+   },
+   "miles": 55,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "Gorge, tunnels and a summit over Pine Mountain. Little traffic past Wheeler Gorge."
+  },
+  {
+   "id": "ca-154",
+   "name": "San Marcos Pass",
+   "highway": "CA-154",
+   "region": "Central Coast",
+   "start": {
+    "lat": 34.443,
+    "lng": -119.76,
+    "label": "US-101, Santa Barbara"
+   },
+   "end": {
+    "lat": 34.605,
+    "lng": -120.075,
+    "label": "CA-246, Santa Ynez"
+   },
+   "miles": 24,
+   "character": "sweepers",
+   "seasonal": false,
+   "note": "Climb over the Santa Ynez Mountains with lake views. Busy; passing lanes are limited."
+  },
+  {
+   "id": "ca-big-sur",
+   "name": "Big Sur Coast Highway",
+   "highway": "CA-1",
+   "region": "Central Coast",
+   "start": {
+    "lat": 36.539,
+    "lng": -121.908,
+    "label": "Carmel (Rio Rd)"
+   },
+   "end": {
+    "lat": 35.643,
+    "lng": -121.188,
+    "label": "San Simeon"
+   },
+   "miles": 90,
+   "character": "coastal",
+   "seasonal": false,
+   "note": "Cliffside coast road. Slides close sections for months; check Caltrans before you go. Slow traffic: use turnouts."
+  },
+  {
+   "id": "ca-nacimiento",
+   "name": "Nacimiento-Fergusson Road",
+   "highway": "Nacimiento-Fergusson Rd",
+   "region": "Central Coast",
+   "start": {
+    "lat": 35.992,
+    "lng": -121.496,
+    "label": "CA-1 at Kirk Creek"
+   },
+   "end": {
+    "lat": 36.008,
+    "lng": -121.235,
+    "label": "Mission Rd, Fort Hunter Liggett"
+   },
+   "miles": 24,
+   "character": "tight",
+   "seasonal": false,
+   "note": "Steep, narrow climb from the coast over the Santa Lucias. Passes through Fort Hunter Liggett (ID may be checked); closes after storms."
+  },
+  {
+   "id": "ca-25",
+   "name": "Highway 25 (Pinnacles road)",
+   "highway": "CA-25",
+   "region": "Central Coast",
+   "start": {
+    "lat": 36.79,
+    "lng": -121.32,
+    "label": "Tres Pinos"
+   },
+   "end": {
+    "lat": 36.165,
+    "lng": -120.93,
+    "label": "CA-198 junction"
+   },
+   "miles": 55,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "Empty ranch-country curves past Pinnacles. No gas for long stretches."
+  },
+  {
+   "id": "ca-1-sonoma",
+   "name": "Sonoma Coast Highway",
+   "highway": "CA-1",
+   "region": "North Coast",
+   "start": {
+    "lat": 38.4496,
+    "lng": -123.1158,
+    "label": "Jenner (CA-116)"
+   },
+   "end": {
+    "lat": 38.765,
+    "lng": -123.528,
+    "label": "Gualala"
+   },
+   "miles": 36,
+   "character": "coastal",
+   "seasonal": false,
+   "note": "Hairpins above the ocean north of Jenner, then rolling coast. Watch for gravel and fog."
+  },
+  {
+   "id": "ca-1-leggett",
+   "name": "Highway 1 (Leggett to Westport)",
+   "highway": "CA-1",
+   "region": "North Coast",
+   "start": {
+    "lat": 39.8742,
+    "lng": -123.7178,
+    "label": "US-101, Leggett"
+   },
+   "end": {
+    "lat": 39.6366,
+    "lng": -123.7814,
+    "label": "Westport"
+   },
+   "miles": 22,
+   "character": "tight",
+   "seasonal": false,
+   "note": "Over 100 tight bends through redwoods down to the coast. Slow trucks; use turnouts."
+  },
+  {
+   "id": "ca-128",
+   "name": "Anderson Valley Highway",
+   "highway": "CA-128",
+   "region": "North Coast",
+   "start": {
+    "lat": 38.803,
+    "lng": -123.018,
+    "label": "US-101, Cloverdale"
+   },
+   "end": {
+    "lat": 39.191,
+    "lng": -123.756,
+    "label": "CA-1 at the Navarro River"
+   },
+   "miles": 56,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "Vineyard sweepers, then a redwood tunnel along the Navarro River to the coast."
+  },
+  {
+   "id": "ca-36",
+   "name": "Highway 36 (Red Bluff to Alton)",
+   "highway": "CA-36",
+   "region": "Northern California",
+   "start": {
+    "lat": 40.178,
+    "lng": -122.24,
+    "label": "I-5, Red Bluff"
+   },
+   "end": {
+    "lat": 40.55,
+    "lng": -124.13,
+    "label": "US-101, Alton"
+   },
+   "miles": 140,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "One of the longest twisty highways in the state. Remote: fill up in Red Bluff, little cell service."
+  },
+  {
+   "id": "ca-299",
+   "name": "Highway 299 (Redding to Weaverville)",
+   "highway": "CA-299",
+   "region": "Northern California",
+   "start": {
+    "lat": 40.587,
+    "lng": -122.392,
+    "label": "Redding"
+   },
+   "end": {
+    "lat": 40.731,
+    "lng": -122.941,
+    "label": "Weaverville"
+   },
+   "miles": 47,
+   "character": "sweepers",
+   "seasonal": false,
+   "note": "Over Buckhorn Summit past Whiskeytown Lake. Busy with trucks; passing lanes help."
+  },
+  {
+   "id": "ca-lassen",
+   "name": "Lassen Volcanic Highway",
+   "highway": "CA-89",
+   "region": "Northern California",
+   "start": {
+    "lat": 40.357,
+    "lng": -121.59,
+    "label": "CA-36 near Mineral"
+   },
+   "end": {
+    "lat": 40.537,
+    "lng": -121.565,
+    "label": "Manzanita Lake"
+   },
+   "miles": 30,
+   "character": "climb",
+   "seasonal": true,
+   "note": "Through the national park past 8,500 ft. Closed in winter; park entry fee."
+  },
+  {
+   "id": "ca-49-downieville",
+   "name": "Highway 49 (Nevada City to Downieville)",
+   "highway": "CA-49",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 39.262,
+    "lng": -121.017,
+    "label": "Nevada City"
+   },
+   "end": {
+    "lat": 39.559,
+    "lng": -120.827,
+    "label": "Downieville"
+   },
+   "miles": 45,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "Gold Country curves down to the Yuba River and back up."
+  },
+  {
+   "id": "ca-89-tahoe",
+   "name": "Emerald Bay Road",
+   "highway": "CA-89",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 39.168,
+    "lng": -120.145,
+    "label": "Tahoe City"
+   },
+   "end": {
+    "lat": 38.918,
+    "lng": -120.005,
+    "label": "US-50, South Lake Tahoe"
+   },
+   "miles": 28,
+   "character": "tight",
+   "seasonal": true,
+   "note": "Lake Tahoe's west shore and the Emerald Bay switchbacks. Can close for snow; summer traffic is heavy."
+  },
+  {
+   "id": "ca-4-ebbetts",
+   "name": "Ebbetts Pass",
+   "highway": "CA-4",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 38.255,
+    "lng": -120.35,
+    "label": "Arnold"
+   },
+   "end": {
+    "lat": 38.694,
+    "lng": -119.779,
+    "label": "Markleeville"
+   },
+   "miles": 60,
+   "character": "tight",
+   "seasonal": true,
+   "note": "Narrow, steep and often single-lane near the top. Closed in winter. Not for trailers."
+  },
+  {
+   "id": "ca-108-sonora",
+   "name": "Sonora Pass",
+   "highway": "CA-108",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 38.197,
+    "lng": -120.01,
+    "label": "Strawberry"
+   },
+   "end": {
+    "lat": 38.364,
+    "lng": -119.449,
+    "label": "US-395 junction"
+   },
+   "miles": 50,
+   "character": "climb",
+   "seasonal": true,
+   "note": "Grades up to 26% over 9,600 ft. Closed in winter. Not for trailers or weak brakes."
+  },
+  {
+   "id": "ca-120-tioga",
+   "name": "Tioga Pass",
+   "highway": "CA-120",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 37.752,
+    "lng": -119.801,
+    "label": "Crane Flat, Yosemite"
+   },
+   "end": {
+    "lat": 37.94,
+    "lng": -119.125,
+    "label": "US-395, Lee Vining"
+   },
+   "miles": 60,
+   "character": "sweepers",
+   "seasonal": true,
+   "note": "Across Yosemite's high country. Closed in winter; park fee and sometimes a reservation."
+  },
+  {
+   "id": "ca-180-kings",
+   "name": "Kings Canyon Scenic Byway",
+   "highway": "CA-180",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 36.745,
+    "lng": -118.963,
+    "label": "Grant Grove"
+   },
+   "end": {
+    "lat": 36.795,
+    "lng": -118.583,
+    "label": "Road's End, Cedar Grove"
+   },
+   "miles": 33,
+   "character": "flowing",
+   "seasonal": true,
+   "note": "Down into one of the deepest canyons in the country. Dead end: you drive back out. Lower section closed in winter."
+  },
+  {
+   "id": "ca-155",
+   "name": "Highway 155 (Glennville to Kernville)",
+   "highway": "CA-155",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 35.728,
+    "lng": -118.702,
+    "label": "Glennville"
+   },
+   "end": {
+    "lat": 35.708,
+    "lng": -118.456,
+    "label": "Wofford Heights"
+   },
+   "miles": 25,
+   "character": "tight",
+   "seasonal": false,
+   "note": "Quiet, tight climb over Greenhorn Summit to Lake Isabella."
+  },
+  {
+   "id": "ca-m99",
+   "name": "Mountain 99 (Kern River)",
+   "highway": "Sierra Way / M-99",
+   "region": "Sierra Nevada",
+   "start": {
+    "lat": 35.748,
+    "lng": -118.424,
+    "label": "Kernville"
+   },
+   "end": {
+    "lat": 35.97,
+    "lng": -118.54,
+    "label": "Johnsondale bridge"
+   },
+   "miles": 22,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "Follows the Kern River upstream. Swimming in the river is dangerous; the road is the fun part."
+  },
+  {
+   "id": "ca-74",
+   "name": "Palms to Pines Highway",
+   "highway": "CA-74",
+   "region": "Southern California",
+   "start": {
+    "lat": 33.722,
+    "lng": -116.374,
+    "label": "CA-111, Palm Desert"
+   },
+   "end": {
+    "lat": 33.747,
+    "lng": -116.971,
+    "label": "Hemet"
+   },
+   "miles": 60,
+   "character": "climb",
+   "seasonal": false,
+   "note": "Switchbacks up from the desert floor, then forest. Hot in summer: carry water."
+  },
+  {
+   "id": "ca-243",
+   "name": "Banning-Idyllwild Highway",
+   "highway": "CA-243",
+   "region": "Southern California",
+   "start": {
+    "lat": 33.925,
+    "lng": -116.877,
+    "label": "I-10, Banning"
+   },
+   "end": {
+    "lat": 33.699,
+    "lng": -116.731,
+    "label": "Mountain Center (CA-74)"
+   },
+   "miles": 30,
+   "character": "tight",
+   "seasonal": false,
+   "note": "Steep switchbacks up to Idyllwild. Pairs with CA-74 for a loop."
+  },
+  {
+   "id": "ca-18-rim",
+   "name": "Rim of the World Highway",
+   "highway": "CA-18",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.182,
+    "lng": -117.27,
+    "label": "Waterman Canyon, San Bernardino"
+   },
+   "end": {
+    "lat": 34.244,
+    "lng": -116.911,
+    "label": "Big Bear Lake"
+   },
+   "miles": 40,
+   "character": "climb",
+   "seasonal": false,
+   "note": "Climbs the San Bernardino Mountains with long drops at the edge. Weekend traffic to Big Bear."
+  },
+  {
+   "id": "ca-palomar",
+   "name": "Palomar Mountain South Grade",
+   "highway": "S6",
+   "region": "Southern California",
+   "start": {
+    "lat": 33.283,
+    "lng": -116.912,
+    "label": "CA-76"
+   },
+   "end": {
+    "lat": 33.329,
+    "lng": -116.877,
+    "label": "Palomar Mountain"
+   },
+   "miles": 7,
+   "character": "tight",
+   "seasonal": false,
+   "note": "Famous hairpins to the observatory. Very heavily patrolled, especially for motorcycles."
+  },
+  {
+   "id": "ca-sunrise",
+   "name": "Sunrise Highway",
+   "highway": "S1",
+   "region": "Southern California",
+   "start": {
+    "lat": 32.861,
+    "lng": -116.413,
+    "label": "I-8, Laguna Junction"
+   },
+   "end": {
+    "lat": 32.989,
+    "lng": -116.57,
+    "label": "CA-79 near Julian"
+   },
+   "miles": 24,
+   "character": "sweepers",
+   "seasonal": false,
+   "note": "Ridge road with desert views through the Laguna Mountains. Watch for cattle."
+  },
+  {
+   "id": "ca-bouquet",
+   "name": "Bouquet Canyon Road",
+   "highway": "Bouquet Canyon Rd",
+   "region": "Southern California",
+   "start": {
+    "lat": 34.44,
+    "lng": -118.53,
+    "label": "Santa Clarita"
+   },
+   "end": {
+    "lat": 34.638,
+    "lng": -118.4,
+    "label": "Elizabeth Lake Rd"
+   },
+   "miles": 22,
+   "character": "flowing",
+   "seasonal": false,
+   "note": "Creekside curves north of Santa Clarita. Can close after storms."
+  }
+ ]
+}

@@ -81,6 +81,7 @@ struct RoadsScreen: View {
             .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
             .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
             .navigationDestination(for: GoldenHourDestination.self) { _ in GoldenHourScreen() }
+            .navigationDestination(for: TripsDestination.self) { _ in TripsScreen() }
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
             }
@@ -109,6 +110,7 @@ struct RoadsScreen: View {
                 if let id = d.string(forKey: "SWRoad"), path.isEmpty { path.append(id) }
                 if d.bool(forKey: "SWCoverage"), path.isEmpty { path.append(CoverageDestination()) }
                 if d.bool(forKey: "SWGolden"), path.isEmpty { path.append(GoldenHourDestination()) }
+                if d.bool(forKey: "SWTripDemo"), path.isEmpty { path.append(TripsDestination()) }
                 if d.string(forKey: "SWDriveType") != nil { showPicker = true }
                 if let t = d.string(forKey: "SWPreviewRoute"), let r = RouteTemplates.all.first(where: { $0.templateID == t }) { previewing = r }
                 if let t = d.string(forKey: "SWRunTemplate"), path.isEmpty,
@@ -226,6 +228,17 @@ struct RoadsScreen: View {
                 .listRowSeparator(.hidden)
                 NavigationLink { ApexScreen() } label: { ApexCard() }
                     .accessibilityIdentifier("roadsApex")
+                NavigationLink(value: TripsDestination()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "map.fill").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Road trip planner").font(.headline)
+                            Text("Anywhere in California: stops, twisty detours, gas and food along the way.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("roadsTrips")
                 NavigationLink(value: CoverageDestination()) {
                     HStack(spacing: 12) {
                         Image(systemName: "flag.checkered").font(.title2).foregroundStyle(Theme.accent)
