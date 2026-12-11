@@ -1,0 +1,295 @@
+{
+ "source": "Legal OHV parks, motocross tracks and truck areas in California. Coordinates are approximate entrances; check the official site for hours, fees and closures.",
+ "asOf": "2026-12-11",
+ "places": [
+  {
+   "id": "metcalf",
+   "name": "Metcalf Motorcycle County Park",
+   "town": "San Jose",
+   "region": "Bay Area",
+   "lat": 37.2407,
+   "lng": -121.7616,
+   "vehicles": [
+    "dirtbike",
+    "atv"
+   ],
+   "features": [
+    "mx",
+    "jumps",
+    "trails",
+    "hillclimb"
+   ],
+   "note": "About 20 mi of one-way rated trails, a Grand Prix MX track, a TT track, hill climbs, small and large jumps. ATVs up to 50 in. on marked trails; no side-by-sides or 4x4s. Open Thu–Mon; $6 entry. Green sticker and spark arrestor required, 96 dB limit.",
+   "url": "https://www.riderplanet-usa.com/atv/trails/info/california_04335/ride_459e.htm"
+  },
+  {
+   "id": "carnegie",
+   "name": "Carnegie SVRA",
+   "town": "Tracy",
+   "region": "Bay Area",
+   "lat": 37.634,
+   "lng": -121.548,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "mx",
+    "jumps",
+    "trails",
+    "hillclimb",
+    "4x4"
+   ],
+   "note": "State OHV park in the Corral Hollow hills: motocross track, hill climbs, trails and a 4x4 obstacle area.",
+   "url": "https://ohv.parks.ca.gov/"
+  },
+  {
+   "id": "hollister",
+   "name": "Hollister Hills SVRA",
+   "town": "Hollister",
+   "region": "Central Coast",
+   "lat": 36.78,
+   "lng": -121.391,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "mx",
+    "jumps",
+    "trails",
+    "4x4"
+   ],
+   "note": "Separate lower ranch (bikes/ATVs, MX and kids tracks) and upper ranch with a 4x4 obstacle course and truck trails.",
+   "url": "https://ohv.parks.ca.gov/"
+  },
+  {
+   "id": "prairie",
+   "name": "Prairie City SVRA",
+   "town": "Rancho Cordova",
+   "region": "Sacramento",
+   "lat": 38.598,
+   "lng": -121.163,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "mx",
+    "jumps",
+    "trails",
+    "4x4"
+   ],
+   "note": "Close to Sacramento: several motocross tracks, a kids track, open riding and a 4x4 practice area.",
+   "url": "https://ohv.parks.ca.gov/PrairieCity_Infosheet"
+  },
+  {
+   "id": "claypit",
+   "name": "Clay Pit SVRA",
+   "town": "Oroville",
+   "region": "Northern California",
+   "lat": 39.499,
+   "lng": -121.602,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "hillclimb",
+    "jumps",
+    "open"
+   ],
+   "note": "Small open-riding bowl with hill climbs and natural jumps; good for beginners and trucks.",
+   "url": "https://ohv.parks.ca.gov/"
+  },
+  {
+   "id": "mammothbar",
+   "name": "Mammoth Bar OHV Area",
+   "town": "Auburn",
+   "region": "Sierra Nevada",
+   "lat": 38.933,
+   "lng": -121.03,
+   "vehicles": [
+    "dirtbike",
+    "atv"
+   ],
+   "features": [
+    "mx",
+    "trails"
+   ],
+   "note": "Trails and a small MX track on the American River in Auburn SRA. Limited days; check before you go.",
+   "url": "https://ohv.parks.ca.gov/SiteMap"
+  },
+  {
+   "id": "oceano",
+   "name": "Oceano Dunes SVRA",
+   "town": "Oceano",
+   "region": "Central Coast",
+   "lat": 35.064,
+   "lng": -120.628,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "dunes",
+    "open"
+   ],
+   "note": "The only California state park where you can drive on the beach. Street-legal trucks on the sand; dunes for OHVs. Vehicle access has had court-ordered changes: check current rules.",
+   "url": "https://ohv.parks.ca.gov/SiteMap"
+  },
+  {
+   "id": "hungry",
+   "name": "Hungry Valley SVRA",
+   "town": "Gorman",
+   "region": "Southern California",
+   "lat": 34.736,
+   "lng": -118.838,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "mx",
+    "jumps",
+    "trails",
+    "4x4"
+   ],
+   "note": "Big park off I-5 with MX tracks, 4x4 trails and an obstacle course. Recovering from the 2024 Post Fire: some areas may be closed.",
+   "url": "https://ohv.parks.ca.gov/SiteMap"
+  },
+  {
+   "id": "onyx",
+   "name": "Eastern Kern County Onyx Ranch SVRA",
+   "town": "Jawbone / Dove Springs",
+   "region": "Southern California",
+   "lat": 35.302,
+   "lng": -118.164,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "trails",
+    "hillclimb",
+    "open"
+   ],
+   "note": "Desert canyons, hill climbs and long trails near Jawbone Canyon and Dove Springs.",
+   "url": "https://ohv.parks.ca.gov/"
+  },
+  {
+   "id": "ocotillo",
+   "name": "Ocotillo Wells SVRA",
+   "town": "Borrego Springs",
+   "region": "Desert",
+   "lat": 33.144,
+   "lng": -116.134,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "open",
+    "dunes",
+    "hillclimb"
+   ],
+   "note": "Huge open desert riding area with dunes, washes and a hill climb. Best in cooler months.",
+   "url": "https://ohv.parks.ca.gov/"
+  },
+  {
+   "id": "heber",
+   "name": "Heber Dunes SVRA",
+   "town": "Heber",
+   "region": "Desert",
+   "lat": 32.706,
+   "lng": -115.41,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "dunes",
+    "open"
+   ],
+   "note": "Small dune park near El Centro; good family spot.",
+   "url": "https://ohv.parks.ca.gov/"
+  },
+  {
+   "id": "glamis",
+   "name": "Imperial Sand Dunes (Glamis)",
+   "town": "Glamis",
+   "region": "Desert",
+   "lat": 32.986,
+   "lng": -115.13,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "dunes",
+    "jumps",
+    "open"
+   ],
+   "note": "Federal (BLM) dunes, the biggest in California. Permit required; very busy on holiday weekends.",
+   "url": "https://www.blm.gov/"
+  },
+  {
+   "id": "johnson",
+   "name": "Johnson Valley OHV Area",
+   "town": "Lucerne Valley",
+   "region": "Desert",
+   "lat": 34.45,
+   "lng": -116.65,
+   "vehicles": [
+    "dirtbike",
+    "atv",
+    "sxs",
+    "truck"
+   ],
+   "features": [
+    "rock",
+    "trails",
+    "open"
+   ],
+   "note": "Federal (BLM) open area, home of the hammers rock trails. Trucks and rock crawlers welcome.",
+   "url": "https://www.blm.gov/"
+  },
+  {
+   "id": "glenhelen",
+   "name": "Glen Helen Raceway",
+   "town": "San Bernardino",
+   "region": "Southern California",
+   "lat": 34.203,
+   "lng": -117.412,
+   "vehicles": [
+    "dirtbike"
+   ],
+   "features": [
+    "mx",
+    "jumps"
+   ],
+   "note": "Private motocross facility with famous big hills and jumps; practice days and races. Check the schedule.",
+   "url": "https://redbull.com/us-en/motocross-tracks-southern-california"
+  }
+ ]
+}

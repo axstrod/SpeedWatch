@@ -31,3 +31,16 @@ final class AirTimeTests: XCTestCase {
         XCTAssertEqual(j.feet, 4.02, accuracy: 0.05)   // 1 s hang ≈ 1.23 m
     }
 }
+
+final class DirtCatalogTests: XCTestCase {
+    func testCatalogLoadsAndFilters() {
+        let all = DirtCatalog.all
+        XCTAssertGreaterThanOrEqual(all.count, 10)
+        XCTAssertEqual(Set(all.map(\.id)).count, all.count)
+        for s in all { XCTAssertTrue(TripMath.inCalifornia(s.coordinate), s.id) }
+        let trucks = DirtCatalog.filter(all, vehicle: "truck", feature: nil, near: nil)
+        XCTAssertFalse(trucks.contains { $0.id == "metcalf" }, "no 4x4s at Metcalf")
+        let mxNearSJ = DirtCatalog.filter(all, vehicle: "dirtbike", feature: "mx", near: .init(latitude: 37.3382, longitude: -121.8863))
+        XCTAssertEqual(mxNearSJ.first?.id, "metcalf")
+    }
+}

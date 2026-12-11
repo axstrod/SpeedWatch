@@ -47,6 +47,16 @@ struct GarageScreen: View {
                         }
                     }
                     .accessibilityIdentifier("garageOffroad")
+                    NavigationLink { DirtScreen() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "mountain.2.fill").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Dirt: where to ride").font(.headline)
+                                Text("OHV parks, MX tracks and truck areas across California.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageDirt")
                 }
             }
             .appBackground()
