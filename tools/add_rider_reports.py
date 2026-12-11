@@ -60,7 +60,7 @@ REPORTS["b-cobb"] = dict(
               "Steep rooty step-down with small ledges",
               "Steep lower chute torn up by rain ruts, braking bumps and roots",
               "Loamy and rooty; gets steeper and more technical toward the bottom"],
-    note="Black diamond. Drops in off Ridge Trail at 37.0129, -122.0660. Starts flowy, ends steep and rutted, so pick your lines.")
+    note="Black diamond. Drops in off Ridge Trail at 37.0129, -122.0660 and pops out on the road by the concrete water trough. Starts flowy, ends steep and rutted, so pick your lines.")
 
 # Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
 WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
@@ -148,8 +148,8 @@ d["routes"] = [r for r in d["routes"] if r["id"] != ROUTE["id"]] + [ROUTE]
 for t in d["trails"]:
     if t["id"] == "b-cobb":
         t["alt"] = [x for x in t["alt"] if x != "Cobb's"]
-        # Local rider: the mapped line runs the wrong way (real Cobb exits onto Empire Grade). Faded until redrawn.
-        t["verification"] = "disputed"
+        # Top and bottom confirmed by a local rider (drop-in 37.0129,-122.0660; exit at the water trough).
+        t["verification"] = "verified"
 for r in d["routes"]:
     if r["id"] == "r-legal-campus": r["note"] = "All legal, start to finish. Climb from Hwy 9 up into campus."
     if r["id"] == "r-mtbp-ucsc":
