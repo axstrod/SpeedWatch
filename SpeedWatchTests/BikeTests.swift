@@ -9,7 +9,7 @@ final class BikeTests: XCTestCase {
         XCTAssertGreaterThan(net.trails.count, 100)
         XCTAssertEqual(Set(net.trails.map(\.id)).count, net.trails.count, "no duplicate trail ids")
         XCTAssertEqual(Set(net.trails.map(\.name)).count, net.trails.count, "no duplicate trail names")
-        XCTAssertEqual(net.accessPoints.count, 2)
+        XCTAssertEqual(net.accessPoints.count, 3)
         XCTAssertFalse(net.unnamed.isEmpty)
         let ids = Set(net.trails.map(\.id))
         for t in net.trails {
@@ -66,7 +66,9 @@ final class BikeTests: XCTestCase {
         XCTAssertTrue(flow.contains { $0.name == "Upper Magic Carpet" })
         XCTAssertFalse(flow.contains { $0.name == "Zzz's" })
         XCTAssertEqual(BikeRanking.jumps.rank(net.trails, legalOnly: true)?.count, 0, "no reported jump trail is legal")
-        XCTAssertEqual(net.unmapped?.first?.name, "Jugs")
+        let jugs = net.trails.first { $0.name == "Jugs" }
+        XCTAssertEqual(jugs?.access, .unsanctioned)
+        XCTAssertTrue(jugs?.reported("enduro") ?? false)
     }
 
     func testTapDistance() {

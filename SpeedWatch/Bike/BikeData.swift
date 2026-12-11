@@ -32,7 +32,13 @@ struct BikeUnmapped: Codable, Hashable, Identifiable {
     var note: String
     var access: String
     var sources: [BikeSource]
+    var start: [Double]?
+    var startNote: String?
     var id: String { name }
+    var startCoordinate: CLLocationCoordinate2D? {
+        guard let s = start, s.count == 2 else { return nil }
+        return .init(latitude: s[0], longitude: s[1])
+    }
 }
 
 struct BikeTrail: Codable, Identifiable, Hashable {
@@ -342,7 +348,7 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .technical: "Highest technical rating (OpenStreetMap mtb:scale) first, then steepest grade."
         case .steepest: "Steepest sustained 50 m stretch, measured from USGS elevation along the mapped line."
         case .descent: "Largest elevation change from end to end of the mapped line."
-        case .enduro: "Terrain-based estimate: technical rating 3+ with at least 150 ft of elevation change, ranked by rating × drop."
+        case .enduro: "Terrain-based estimate: technical rating 3+ (or a rider report calling it enduro) with at least 150 ft of elevation change, ranked by rating × drop."
         case .flow: "From rider reports only (no measured flow data): trails a local rider describes as flowy, easiest first."
         case .jumps: "From rider reports only: trails a local rider says have jumps, ranked by how many kinds of jump features were reported."
         }
@@ -365,7 +371,7 @@ enum BikeRanking: String, CaseIterable, Identifiable {
                 (a.dropFt ?? 0) > (b.dropFt ?? 0)
             }
         case .enduro:
-            let e = pool.filter { ($0.tech ?? 0) >= 3 && ($0.dropFt ?? 0) >= 150 }
+            let e = pool.filter { (($0.tech ?? 0) >= 3 || $0.reported("enduro")) && ($0.dropFt ?? 0) >= 150 }
             return e.sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
                 BikeRanking.enduroScore(a) > BikeRanking.enduroScore(b)
             }
@@ -394,7 +400,7 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         return ga > gb
     }
 
-    static func enduroScore(_ t: BikeTrail) -> Int { (t.tech ?? 0) * (t.dropFt ?? 0) }
+    static func enduroScore(_ t: BikeTrail) -> Int { (t.tech ?? (t.reported("enduro") ? 4 : 0)) * (t.dropFt ?? 0) }
 
     static func jumpScore(_ t: BikeTrail) -> Int { t.riderReports.map(\.jumpCount).max() ?? 0 }
 

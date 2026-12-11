@@ -82,6 +82,11 @@ struct BikeMapView: View {
                 ForEach(store.network.accessPoints) { a in
                     Marker(a.name, systemImage: "signpost.right.fill", coordinate: a.coordinate).tint(.blue)
                 }
+                ForEach(store.network.unmapped ?? []) { u in
+                    if let c = u.startCoordinate {
+                        Marker("\(u.name) start (rider report)", systemImage: "flag.fill", coordinate: c).tint(.purple)
+                    }
+                }
                 if let s = selected {
                     Annotation("Start", coordinate: s.startCoordinate) {
                         Circle().fill(.white).frame(width: 10, height: 10).overlay(Circle().stroke(.black, lineWidth: 2))
@@ -462,6 +467,12 @@ struct BikeInfoView: View {
                             Text(u.area).font(.caption).foregroundStyle(.secondary)
                             BikeReportView(report: BikeReport(source: u.sources.first?.name ?? "Rider report",
                                                               styles: u.styles, features: u.features, note: u.note))
+                            if let c = u.startCoordinate {
+                                Text(String(format: "Start: %.5f, %.5f", c.latitude, c.longitude)).font(.caption2).foregroundStyle(.secondary)
+                                if let n = u.startNote { Text(n).font(.caption).foregroundStyle(.secondary) }
+                                Button("Drive to the start") { AppRouter.shared.drive(to: c, name: "\(u.name) start") }
+                                    .font(.caption.weight(.semibold))
+                            }
                             ForEach(u.sources.dropFirst(), id: \.self) { s in
                                 if let url = URL(string: s.url) { Link(s.name, destination: url).font(.caption) }
                             }
