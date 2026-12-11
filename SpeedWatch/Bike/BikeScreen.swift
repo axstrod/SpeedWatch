@@ -291,7 +291,7 @@ struct BikeLegend: View {
                     }
                 }
                 Section("Markers") {
-                    Label("Trailheads and parking: Twin Gates, Rincon (Hwy 9), Jugs / Crankcase top and Crankcase bottom", systemImage: "signpost.right.fill")
+                    Label("Trailheads and parking: Twin Gates, Rincon (Hwy 9), Jugs / Crankcase, Crankcase bottom, Barking Dogs", systemImage: "signpost.right.fill")
                 }
                 Section {
                     Text(store.network.attribution).font(.caption).foregroundStyle(.secondary)
@@ -460,10 +460,15 @@ struct BikeInfoView: View {
             if !store.network.routes.isEmpty {
                 Section("Loops") {
                     ForEach(store.network.routes) { r in
+                        let open = r.trails.compactMap { store.trail($0) }.allSatisfy { BikePass.shared.isUnlocked($0) }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(r.name).font(.subheadline.weight(.semibold))
-                            Text(String(format: "%.1f mi · ", store.routeMiles(r)) + r.trails.compactMap { store.trail($0)?.name }.joined(separator: " → "))
+                            HStack(spacing: 4) {
+                                if !open { Image(systemName: "lock.fill").foregroundStyle(.orange) }
+                                Text(open ? r.name : "Locals-only loop").font(.subheadline.weight(.semibold))
+                            }
+                            Text(String(format: "%.1f mi", store.routeMiles(r)) + (open ? " · " + r.trails.compactMap { store.trail($0)?.name }.joined(separator: " → ") : ""))
                                 .font(.caption).foregroundStyle(.secondary)
+                            if open { Text(r.note).font(.caption).foregroundStyle(.secondary) }
                         }
                     }
                 }

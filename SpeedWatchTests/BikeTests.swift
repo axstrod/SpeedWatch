@@ -9,7 +9,7 @@ final class BikeTests: XCTestCase {
         XCTAssertGreaterThan(net.trails.count, 100)
         XCTAssertEqual(Set(net.trails.map(\.id)).count, net.trails.count, "no duplicate trail ids")
         XCTAssertEqual(Set(net.trails.map(\.name)).count, net.trails.count, "no duplicate trail names")
-        XCTAssertEqual(net.accessPoints.count, 4)
+        XCTAssertEqual(net.accessPoints.count, 5)
         XCTAssertFalse(net.unnamed.isEmpty)
         let ids = Set(net.trails.map(\.id))
         for t in net.trails {

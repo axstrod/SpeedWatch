@@ -125,6 +125,22 @@ ACCESS_POINT2 = {
     "note": "Right-side pullout about 1,000 ft down the road from the Crankcase finish. Park here.",
 }
 d["accessPoints"] = [a for a in d["accessPoints"] if a["id"] != ACCESS_POINT2["id"]] + [ACCESS_POINT2]
+ACCESS_POINT3 = {
+    "id": "ap-barking-dogs", "name": "Barking Dogs parking", "lat": 37.048461, "lng": -122.115011,
+    "verification": "probable",
+    "note": "Small pullout on the left, 3 cars max. The trail drops in at 37.04810, -122.11430: left side of Empire Grade going up, right going down.",
+}
+d["accessPoints"] = [a for a in d["accessPoints"] if a["id"] != ACCESS_POINT3["id"]] + [ACCESS_POINT3]
+ROUTE = {"id": "r-barking-dogs", "name": "Barking Dogs", "kind": "unsanctioned",
+         "trails": ["b-upper-barking-dogs", "b-dog-connector", "b-barking-dogs"],
+         "note": "Drop in off Empire Grade at the top of Upper Barking Dogs and ride it all the way down. AllTrails lists the full loop at about 7.8 mi with 1,732 ft of climbing."}
+d["routes"] = [r for r in d["routes"] if r["id"] != ROUTE["id"]] + [ROUTE]
+for r in d["routes"]:
+    if r["id"] == "r-legal-campus": r["note"] = "All legal, start to finish. Climb from Hwy 9 up into campus."
+    if r["id"] == "r-mtbp-ucsc":
+        r["name"] = "The classic UCSC loop"
+        r["note"] = "About 12.9 mi and 2,300 ft of climbing, almost all singletrack. Starts near Twin Gates."
+        r.pop("url", None)
 AP_NOTES = {
     "ap-twin-gates": "Empire Grade, top corner of campus. Chinquapin Road and Chinquapin Trail start here (both open to bikes).",
     "ap-rincon-hwy9": "Gate off Hwy 9 by the 20 MPH sign. Gravel Rincon Road climbs to the Rincon Connector and U-Con, all legal.",
