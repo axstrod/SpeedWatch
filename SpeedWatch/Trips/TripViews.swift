@@ -161,7 +161,7 @@ struct TripEditorView: View {
                     }
                 }
             }
-            ForEach(planner.detours, id: \.road.id) { d in
+            ForEach(planner.detours.prefix(5), id: \.road.id) { d in
                 Marker(d.road.name, systemImage: "road.lanes.curved.right", coordinate: d.reversed ? d.road.end.coordinate : d.road.start.coordinate)
                     .tint(.orange.opacity(0.6))
             }
@@ -223,6 +223,11 @@ struct TripEditorView: View {
                     } else if let r = leg.route {
                         Text("\(Units.distance(r.distance)) · \(TripMath.duration(r.expectedTravelTime))\(s.kind == .scenicEnd ? " of twisties" : "")")
                             .font(.caption).foregroundStyle(.secondary)
+                        if s.kind == .scenicEnd, let road = ScenicCatalog.all.first(where: { $0.id == s.roadID }),
+                           TripMath.likelyClosed(routedMi: r.distance / TripMath.metresPerMile, roadMi: road.miles) {
+                            Label("Apple Maps routes around this road right now. It may be closed\(road.seasonal ? " for the season" : ""). Check Caltrans.", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption).foregroundStyle(.orange)
+                        }
                     }
                 } else if i == 0 {
                     Text("Start").font(.caption).foregroundStyle(.secondary)
@@ -427,6 +432,10 @@ struct ScenicRoadDetail: View {
                     Text("\(road.characterLabel) · about \(Int(road.miles)) mi\(miles.map { String(format: " (Apple Maps: %.0f mi)", $0) } ?? "")")
                         .font(.subheadline.weight(.semibold))
                     Text(road.note).font(.subheadline)
+                    if let m = miles, TripMath.likelyClosed(routedMi: m, roadMi: road.miles) {
+                        Label("Apple Maps can't route along this road right now, so the line shows the way around. It's probably closed\(road.seasonal ? " for the season" : ""). Check Caltrans.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
                     if road.seasonal {
                         Label("Seasonal: can close for snow or in winter. Check Caltrans.", systemImage: "snowflake")
                             .font(.caption).foregroundStyle(.orange)

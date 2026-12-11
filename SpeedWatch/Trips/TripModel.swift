@@ -252,6 +252,12 @@ enum TripMath {
         return m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
     }
 
+    /// Apple's route between a road's ends is far longer than the road: it is
+    /// routing around it, usually because the road is closed (snow, slides).
+    static func likelyClosed(routedMi: Double, roadMi: Double) -> Bool {
+        roadMi > 0 && routedMi > roadMi * 1.6 && routedMi - roadMi > 10
+    }
+
     /// Is a point inside California's rough bounding box?
     static func inCalifornia(_ c: CLLocationCoordinate2D) -> Bool {
         (32.4...42.1).contains(c.latitude) && (-124.6 ... -114.0).contains(c.longitude)

@@ -85,6 +85,12 @@ final class TripTests: XCTestCase {
         XCTAssertNil(TripStore(filename: name).plan(p.id))
     }
 
+    func testLikelyClosed() {
+        XCTAssertTrue(TripMath.likelyClosed(routedMi: 208, roadMi: 50))     // Sonora Pass in winter
+        XCTAssertFalse(TripMath.likelyClosed(routedMi: 61.5, roadMi: 55))
+        XCTAssertFalse(TripMath.likelyClosed(routedMi: 11, roadMi: 6))       // short road, small absolute gap
+    }
+
     func testDuration() {
         XCTAssertEqual(TripMath.duration(45 * 60), "45 min")
         XCTAssertEqual(TripMath.duration(4 * 3600 + 20 * 60), "4 h 20 min")

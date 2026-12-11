@@ -37,7 +37,7 @@
     "lng": -118.137,
     "label": "Pearblossom Hwy, Palmdale"
    },
-   "miles": 24,
+   "miles": 27,
    "character": "sweepers",
    "seasonal": false,
    "note": "Fast, open curves and a tunnel, linking the Crest to the high desert."
@@ -177,7 +177,7 @@
     "lng": -120.93,
     "label": "CA-198 junction"
    },
-   "miles": 55,
+   "miles": 60,
    "character": "flowing",
    "seasonal": false,
    "note": "Empty ranch-country curves past Pinnacles. No gas for long stretches."
@@ -217,7 +217,7 @@
     "lng": -123.7814,
     "label": "Westport"
    },
-   "miles": 22,
+   "miles": 26,
    "character": "tight",
    "seasonal": false,
    "note": "Over 100 tight bends through redwoods down to the coast. Slow trucks; use turnouts."
@@ -437,7 +437,7 @@
     "lng": -118.456,
     "label": "Wofford Heights"
    },
-   "miles": 25,
+   "miles": 21,
    "character": "tight",
    "seasonal": false,
    "note": "Quiet, tight climb over Greenhorn Summit to Lake Isabella."
@@ -457,7 +457,7 @@
     "lng": -118.54,
     "label": "Johnsondale bridge"
    },
-   "miles": 22,
+   "miles": 25,
    "character": "flowing",
    "seasonal": false,
    "note": "Follows the Kern River upstream. Swimming in the river is dangerous; the road is the fun part."
@@ -533,9 +533,9 @@
     "label": "CA-76"
    },
    "end": {
-    "lat": 33.329,
-    "lng": -116.877,
-    "label": "Palomar Mountain"
+    "lat": 33.3205,
+    "lng": -116.882,
+    "label": "S6/S7 junction, Palomar Mountain"
    },
    "miles": 7,
    "character": "tight",
@@ -557,7 +557,7 @@
     "lng": -116.57,
     "label": "CA-79 near Julian"
    },
-   "miles": 24,
+   "miles": 20,
    "character": "sweepers",
    "seasonal": false,
    "note": "Ridge road with desert views through the Laguna Mountains. Watch for cattle."
