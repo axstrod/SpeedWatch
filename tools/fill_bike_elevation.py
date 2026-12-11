@@ -33,7 +33,7 @@ def sample(line, step=25.0, cap=90):
     return out
 
 T0 = time.time()
-BUDGET = 9 * 60   # seconds for USGS; whatever is left falls back to Open-Meteo
+BUDGET = 24 * 60   # seconds for USGS; whatever is left falls back to Open-Meteo
 
 def usgs(p):
     if time.time() - T0 > BUDGET: return None, None
@@ -96,7 +96,10 @@ for t in data["trails"]:
         for j in range(i + 1, len(prof)):
             run = prof[j][0] - prof[i][0]
             if run >= 50:
-                maxg = max(maxg, abs(prof[j][1] - prof[i][1]) / run / 3.28084 * 100 * 3.28084)
+                # never measure a grade across two different elevation sources (their datums differ)
+                if src.get((round(s[i][1][0], 6), round(s[i][1][1], 6))) != src.get((round(s[j][1][0], 6), round(s[j][1][1], 6))):
+                    break
+                maxg = max(maxg, abs(prof[j][1] - prof[i][1]) / (run * 3.28084) * 100)
                 break
     avg = (gain + loss) / lenft * 100 if lenft > 0 else None
     t["elevationFt"] = [[round(d / 1609.34, 3), round(e)] for d, e in prof]
