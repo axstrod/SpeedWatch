@@ -7,7 +7,7 @@ on:
 
 jobs:
   fetch:
-    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || github.event_name == 'workflow_dispatch'
+    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -20,3 +20,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[trails]')
         timeout-minutes: 15
         run: python3 tools/fetch_trails.py
+      - name: Fill bike trail elevations
+        if: contains(github.event.head_commit.message, '[elev]')
+        timeout-minutes: 25
+        run: python3 tools/fill_bike_elevation.py
