@@ -20,7 +20,7 @@ q = f"""[out:json][timeout:120];
   node["traffic_sign"](around:500,37.009313,-122.049236);
   node["maxspeed"](around:500,37.009313,-122.049236);
 );
-out tags geom;"""
+out geom;"""
 for rnd in range(3):
     for url in MIRRORS:
         try:
