@@ -7,11 +7,17 @@ final class LiveGhostTests: XCTestCase {
     /// A 10-minute drive due north, one point a minute (~1 km apart).
     private func trip(start: Date = Date(timeIntervalSince1970: 1_000_000), timed: Bool = true,
                       from lat0: Double = 37.0) -> TripRecord {
-        let pts: [[Double]] = (0...10).map { i in
-            timed ? [lat0 + Double(i) * 0.009, -122, Double(i) * 60] : [lat0 + Double(i) * 0.009, -122]
+        var pts: [[Double]] = []
+        for i in 0...10 {
+            let lat: Double = lat0 + Double(i) * 0.009
+            let t: Double = Double(i) * 60
+            pts.append(timed ? [lat, -122.0, t] : [lat, -122.0])
         }
-        return TripRecord(start: start, end: start + 600, miles: 6.2, startLat: pts[0][0], startLng: -122,
-                          endLat: pts[10][0], endLng: -122, path: pts)
+        let startLat: Double = pts[0][0]
+        let endLat: Double = pts[10][0]
+        let end: Date = start.addingTimeInterval(600)
+        return TripRecord(start: start, end: end, miles: 6.2, startLat: startLat, startLng: -122.0,
+                          endLat: endLat, endLng: -122.0, path: pts)
     }
 
     func testRecorderStoresTimes() {
