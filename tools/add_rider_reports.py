@@ -50,7 +50,7 @@ REPORTS["b-crankcase"] = dict(
               "Halfway split: right line = mandatory creek gap jump",
               "Left line = steep tech with an optional right hip jump and a left berm jump into a right downhill landing",
               "Optional 10 ft gap jump on the left at about 3/4"],
-    note="Same trail as Bridgerton. Gnarly from the first move, then fast and flowing with lots of bridges. Finish near 37.02278, -122.10592.")
+    note="Same trail as Bridgerton. Gnarly from the first move, then fast and flowing with lots of bridges. Joins Jugs for the last stretch, so both spit you out at the same spot.")
 
 # Features published online (trail pages opened 2026-12-11). Shown as "What riders say".
 WEB = "Rider descriptions online (MTB Project / Trailforks), 2026-12-11"
