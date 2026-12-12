@@ -89,6 +89,8 @@ jobs:
 
       - name: Bike trail page scroll (crash check)
         timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           fail=0
@@ -102,6 +104,15 @@ jobs:
             for i in $(seq 1 150); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
             echo "$(date -u +%T) waited ${i}s; app says: $(grep -o 'BIKE scroll [a-z]*' scroll.out 2>/dev/null | tr '\n' ' ')"
             if grep -q "BIKE scroll done" scroll.out; then echo "SCROLL OK $id"; else
+              # Still running = hung: sample its main thread. Gone = crashed.
+              pid=$(pgrep -f "SpeedWatch.app/SpeedWatch" | head -1)
+              if [ -n "$pid" ]; then echo "HUNG pid $pid"; tmo 20 sample "$pid" 3 -file sample.txt >/dev/null 2>&1 || true; else echo "NOT RUNNING (crashed or never launched)"; fi
+              { echo "Trail scroll check failed on $id (run $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT)"; echo; echo "process: ${pid:-not running}"; echo '```'; echo "--- stdout"; tail -15 scroll.out 2>/dev/null; echo "--- stderr"; tail -40 scroll.err 2>/dev/null; echo "--- sample (main thread)"; grep -A60 "Thread_.*DispatchQueue_1\|com.apple.main-thread" sample.txt 2>/dev/null | head -70; echo '```'; } > diag.md
+              # Saved to the claude/diag branch: readable right away (job logs only appear when the job ends).
+              # "[isin]" in the message keeps that commit from starting a build.
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/diag/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$id.md" \
+                -f message="diag [isin]" -f branch=claude/diag -f content="$(base64 < diag.md | tr -d '\n')" >/dev/null 2>&1 \
+                || echo "could not save diagnostics"
               echo "::error title=Scroll crash::SCROLL CRASH $id stdout-tail: $(tail -3 scroll.out 2>/dev/null | tr "\n" " ") stderr-tail: $(tail -8 scroll.err 2>/dev/null | tr "\n" " " | cut -c1-1500)"; fail=1
               echo "--- stdout"; tail -20 scroll.out || true
               echo "--- stderr"; tail -60 scroll.err || true
