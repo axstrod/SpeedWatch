@@ -471,6 +471,7 @@ struct BikeInfoView: View {
                 }
             }
             BikePassPicker()
+            BikeCoachSettings()
             Section("Your rides") {
                 if log.rides.isEmpty {
                     Text("Hit Record ride on the map, or upload a GPX from Strava or Garmin.").font(.caption).foregroundStyle(.secondary)

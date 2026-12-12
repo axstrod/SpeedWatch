@@ -297,6 +297,7 @@ struct BikeRideControls: View {
                         .font(.headline.monospacedDigit())
                     Text(String(format: "%.2f mi", rec.distanceM / 1609.34)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
+                BikeCoachBadge()
                 Button { rec.stop() } label: { Label("Stop", systemImage: "stop.fill").font(.subheadline.weight(.bold)) }
                     .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("rideStop")
             } else {

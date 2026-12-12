@@ -28,8 +28,8 @@ final class BikePass {
         var pitch: String {
             switch self {
             case .none: "Legal trails, fire roads and the well-known lines."
-            case .trailPass: "A new local-knowledge trail unlocked every week. Keep every one you unlock."
-            case .allAccess: "Every trail on the map, locals-only lines included."
+            case .trailPass: "A new local-knowledge trail unlocked every week. Keep every one you unlock. Ride coach included."
+            case .allAccess: "Every trail on the map, locals-only lines included. Ride coach included."
             }
         }
     }

@@ -198,12 +198,14 @@ final class BikeRecorder: NSObject, CLLocationManagerDelegate {
         manager.allowsBackgroundLocationUpdates = true
         manager.startUpdatingLocation()
         isRecording = true
+        BikeCoach.shared.rideStarted()
     }
 
     func stop() {
         manager.stopUpdatingLocation()
         manager.allowsBackgroundLocationUpdates = false
         isRecording = false
+        BikeCoach.shared.rideEnded()
         guard let s = startedAt, points.count > 1 else { points = []; return }
         var ride = BikeRide(startedAt: s, points: points, source: "recorded")
         ride.trailIDs = BikeRideMath.matchTrails(points, trails: BikeStore.shared.network.trails)
@@ -233,8 +235,13 @@ final class BikeRecorder: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
         let good = locs.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 30 }
             .map { [$0.coordinate.latitude, $0.coordinate.longitude, $0.timestamp.timeIntervalSince1970, $0.verticalAccuracy >= 0 ? $0.altitude : .nan] }
-        guard !good.isEmpty else { return }
-        Task { @MainActor in if self.isRecording { self.points += good } }
+        guard !good.isEmpty, let last = locs.last(where: { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 30 }) else { return }
+        let lat = last.coordinate.latitude, lng = last.coordinate.longitude, speed = last.speed
+        Task { @MainActor in
+            guard self.isRecording else { return }
+            self.points += good
+            BikeCoach.shared.update(lat: lat, lng: lng, speed: speed, trails: BikeStore.shared.network.trails)
+        }
     }
 }
 
