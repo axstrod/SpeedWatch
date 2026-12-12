@@ -13,6 +13,11 @@ struct BikeScreen: View {
     @State private var mode: Mode = .map
     @State private var path = NavigationPath()
     @State private var recorder = BikeRecorder.shared
+    // Map state lives here so the map can be torn down while a trail page is open
+    // (a live 3D map behind the page ran the phone out of memory) and come back where it was.
+    @State private var mapCamera: MapCameraPosition = .region(MKCoordinateRegion(
+        center: .init(latitude: 37.008, longitude: -122.062), span: .init(latitudeDelta: 0.05, longitudeDelta: 0.05)))
+    @State private var mapSelected: BikeTrail?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,7 +29,12 @@ struct BikeScreen: View {
                 .padding(.horizontal).padding(.vertical, 6)
                 .accessibilityIdentifier("bikeMode")
                 switch mode {
-                case .map: BikeMapView(store: store, open: open)
+                case .map:
+                    if path.isEmpty {
+                        BikeMapView(store: store, camera: $mapCamera, selected: $mapSelected, open: open)
+                    } else {
+                        Color.clear
+                    }
                 case .list: BikeListView(store: store)
                 case .rankings: BikeRankingsView(store: store)
                 case .info: BikeInfoView(store: store)
@@ -69,11 +79,10 @@ struct BikeScreen: View {
 
 struct BikeMapView: View {
     @Bindable var store: BikeStore
+    @Binding var camera: MapCameraPosition
+    @Binding var selected: BikeTrail?
     var open: (BikeTrail) -> Void
-    @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(
-        center: .init(latitude: 37.008, longitude: -122.062), span: .init(latitudeDelta: 0.05, longitudeDelta: 0.05)))
     @State private var region: MKCoordinateRegion?
-    @State private var selected: BikeTrail?
     @State private var showLegend = false
     @AppStorage("bikeMapHybrid") private var hybrid = true
 
