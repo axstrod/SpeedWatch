@@ -9,6 +9,7 @@ struct BikeTrailDetail: View {
     let store: BikeStore
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
@@ -97,6 +98,21 @@ struct BikeTrailDetail: View {
             } footer: {
                 Text(trail.access == .open ? "Signs on the ground beat this map." : "Not official. Ride it like a local: be chill with hikers, no new lines, leave no trace.")
             }
+            .id("bottom")
+        }
+        #if DEBUG
+        .task {
+            // CI: scroll the whole page like a rider would, to catch crashes below the fold.
+            guard UserDefaults.standard.bool(forKey: "SWBikeScroll") else { return }
+            try? await Task.sleep(for: .seconds(3))
+            print("SpeedWatch BIKE scroll start \(trail.id)"); fflush(stdout)
+            withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
+            try? await Task.sleep(for: .seconds(12))
+            withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
+            try? await Task.sleep(for: .seconds(3))
+            print("SpeedWatch BIKE scroll done \(trail.id)"); fflush(stdout)
+        }
+        #endif
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)

@@ -173,5 +173,16 @@ AP_NOTES = {
 }
 for a in d["accessPoints"]:
     a["note"] = AP_NOTES.get(a["id"], a["note"])
+
+# John (2026-12-11): no "closed" trails in the app, call them unsanctioned; no OpenStreetMap tag talk in notes.
+WILDER_UNS = "Wilder Ranch SP: not an official bike trail. Riders have used it for years and enforcement is rare."
+for t in d["trails"]:
+    n = t.get("accessNote", "")
+    if t["access"] == "closed":
+        t["access"] = "unsanctioned"
+        n = WILDER_UNS if n.startswith("Wilder") else "Pogonip (City of Santa Cruz): hiking only on paper. Not an official bike trail."
+    n = n.replace(" (OpenStreetMap bike tag)", "").replace(" (an OpenStreetMap note mentions occasional tickets)", "")
+    n = n.replace("OpenStreetMap marks bikes allowed on some pieces and not on others.", "Bikes are allowed on some pieces and not on others. Stick to the fire road bits.")
+    t["accessNote"] = n
 P.write_text(json.dumps(d, separators=(",", ":")))
 print("reports on", sum(1 for t in d["trails"] if t.get("reports")), "trails; access points", len(d["accessPoints"]))
