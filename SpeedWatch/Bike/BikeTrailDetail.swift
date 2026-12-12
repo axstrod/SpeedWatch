@@ -19,18 +19,11 @@ struct BikeTrailDetail: View {
                 .accessibilityIdentifier("bikeAccess")
             }
             Section {
-                Map(initialPosition: .rect(boundingRect)) {
-                    ForEach(Array(trail.coordinates.enumerated()), id: \.offset) { _, line in
-                        MapPolyline(coordinates: line).stroke(trail.access.color, style: BikeStyle.stroke(trail, selected: true))
-                    }
-                    Annotation("Start", coordinate: trail.startCoordinate) {
-                        Circle().fill(.white).frame(width: 10, height: 10).overlay(Circle().stroke(.black, lineWidth: 2))
-                    }
-                }
-                .mapStyle(.hybrid(elevation: .realistic))
-                .frame(height: 200)
-                .listRowInsets(EdgeInsets())
-                .allowsHitTesting(false)
+                // A still picture, not a live Map: a live 3D map inside a scrolling list was
+                // closing the app on device once its row scrolled away.
+                TrailSnapshot(trail: trail, rect: boundingRect)
+                    .frame(height: 200)
+                    .listRowInsets(EdgeInsets())
             }
             Section("The numbers") {
                 LabeledContent("Length", value: String(format: "%.2f mi (%.0f ft)", trail.lengthMi, trail.lengthMi * 5280))
@@ -147,5 +140,66 @@ struct BikeReportView: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+
+/// Satellite picture of the trail with its line and Start dot drawn on, made once with MKMapSnapshotter.
+struct TrailSnapshot: View {
+    let trail: BikeTrail
+    let rect: MKMapRect
+    @State private var image: UIImage?
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color.black.opacity(0.3)
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+            .task(id: geo.size.width) { await render(size: geo.size) }
+        }
+        .accessibilityLabel("Map of \(trail.name)")
+    }
+
+    private func render(size: CGSize) async {
+        guard size.width > 10, image == nil else { return }
+        let o = MKMapSnapshotter.Options()
+        o.mapRect = rect
+        o.size = size
+        o.scale = scale
+        o.preferredConfiguration = MKHybridMapConfiguration()
+        guard let snap = try? await MKMapSnapshotter(options: o).start() else { return }
+        let lines = trail.coordinates
+        let start = trail.startCoordinate
+        let color = UIColor(trail.access.color)
+        let r = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = scale; return f }())
+        image = r.image { ctx in
+            snap.image.draw(at: .zero)
+            let c = ctx.cgContext
+            c.setLineCap(.round); c.setLineJoin(.round)
+            for line in lines where line.count > 1 {
+                let path = UIBezierPath()
+                path.move(to: snap.point(for: line[0]))
+                for p in line.dropFirst() { path.addLine(to: snap.point(for: p)) }
+                path.lineWidth = 6
+                UIColor.black.withAlphaComponent(0.5).setStroke(); path.lineWidth = 8; path.stroke()
+                color.setStroke(); path.lineWidth = 5; path.stroke()
+            }
+            let s = snap.point(for: start)
+            let dot = UIBezierPath(ovalIn: CGRect(x: s.x - 6, y: s.y - 6, width: 12, height: 12))
+            UIColor.white.setFill(); dot.fill()
+            UIColor.black.setStroke(); dot.lineWidth = 2; dot.stroke()
+            let label = NSAttributedString(string: "Start", attributes: [
+                .font: UIFont.boldSystemFont(ofSize: 12), .foregroundColor: UIColor.white,
+                .strokeColor: UIColor.black, .strokeWidth: -3])
+            label.draw(at: CGPoint(x: s.x - 14, y: s.y - 24))
+        }
     }
 }
