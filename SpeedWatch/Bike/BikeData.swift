@@ -342,7 +342,7 @@ enum BikeRatings {
 }
 
 enum BikeRanking: String, CaseIterable, Identifiable {
-    case easiest, technical, steepest, descent, enduro, flow, jumps
+    case easiest, technical, steepest, drops, descent, enduro, flow, jumps
     var id: Self { self }
 
     var title: String {
@@ -350,7 +350,8 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .easiest: "Easiest"
         case .technical: "Most technical"
         case .steepest: "Steepest"
-        case .descent: "Biggest drop"
+        case .drops: "Biggest drops"
+        case .descent: "Most descent"
         case .enduro: "Most enduro"
         case .flow: "Best flow"
         case .jumps: "Most jumps"
@@ -361,7 +362,8 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .easiest: "Mellowest first. Only trails that have a difficulty rating."
         case .technical: "Gnarliest first, then steepest."
         case .steepest: "Ranked by the steepest pitch on each trail."
-        case .descent: "Most vertical, top to bottom."
+        case .drops: "Step-downs and drops locals told us about, biggest first."
+        case .descent: "Most vertical feet, top to bottom."
         case .enduro: "Techy and at least 150 ft of drop. Gnarlier and longer ranks higher."
         case .flow: "Trails locals call flowy. Only the ones we've heard about so far."
         case .jumps: "Trails locals say have jumps, most features first. Only the ones we've heard about so far."
@@ -379,6 +381,10 @@ enum BikeRanking: String, CaseIterable, Identifiable {
         case .steepest:
             return pool.filter { $0.maxGradePct != nil }.sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
                 (a.maxGradePct ?? 0) > (b.maxGradePct ?? 0)
+            }
+        case .drops:
+            return pool.filter { BikeRanking.dropSize($0) != nil }.sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
+                (BikeRanking.dropSize(a) ?? 0) > (BikeRanking.dropSize(b) ?? 0)
             }
         case .descent:
             return pool.filter { $0.dropFt != nil }.sorted { (a: BikeTrail, b: BikeTrail) -> Bool in
@@ -416,12 +422,34 @@ enum BikeRanking: String, CaseIterable, Identifiable {
 
     static func enduroScore(_ t: BikeTrail) -> Int { (t.tech ?? (t.reported("enduro") ? 4 : 0)) * (t.dropFt ?? 0) }
 
+    /// Biggest reported drop or step-down in feet (0 when a drop is reported without a size).
+    static func dropSize(_ t: BikeTrail) -> Int? {
+        var best: Int?
+        for r in t.riderReports {
+            for f in r.features {
+                let l = f.lowercased()
+                guard (l.contains("drop") && !l.contains("drops into")) || l.contains("step-down") || l.contains("step down") else { continue }
+                best = max(best ?? 0, BikeRanking.feet(in: l) ?? 0)
+            }
+        }
+        return best
+    }
+
+    /// First "N ft" / "N-foot" / "Nft" size in a feature description.
+    static func feet(in s: String) -> Int? {
+        guard let r = s.range(of: #"(\d+)\s*(\+)?\s*(-|\s)?(ft|feet|foot)"#, options: .regularExpression) else { return nil }
+        return Int(s[r].prefix { $0.isNumber })
+    }
+
     static func jumpScore(_ t: BikeTrail) -> Int { t.riderReports.map(\.jumpCount).max() ?? 0 }
 
     func value(_ t: BikeTrail) -> String {
         switch self {
         case .easiest, .technical: return t.techText
         case .steepest: return t.maxGradePct.map { String(format: "%.0f%% max", $0) } ?? "—"
+        case .drops:
+            let n = BikeRanking.dropSize(t) ?? 0
+            return n > 0 ? "\(n) ft" : "Drop"
         case .descent, .enduro: return t.dropFt.map { "\($0) ft" } ?? "—"
         case .flow: return "Flowy"
         case .jumps:

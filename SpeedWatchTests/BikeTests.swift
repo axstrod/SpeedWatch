@@ -56,6 +56,12 @@ final class BikeTests: XCTestCase {
         XCTAssertEqual(BikeRanking.technical.rank(all)?.map(\.id), ["b", "c", "a"], "connectors never rank")
         XCTAssertEqual(BikeRanking.steepest.rank(all)?.map(\.id), ["c", "b", "d", "a"])
         XCTAssertEqual(BikeRanking.descent.rank(all)?.first?.id, "b")
+        XCTAssertEqual(BikeRanking.feet(in: "about a 12ft high step down"), 12)
+        XCTAssertEqual(BikeRanking.feet(in: "tabletops, all 8 ft+"), 8)
+        XCTAssertEqual(BikeRanking.feet(in: "a 10-foot gap"), 10)
+        XCTAssertNil(BikeRanking.feet(in: "steep rooty step-down"))
+        XCTAssertEqual(BikeRanking.drops.title, "Biggest drops")
+        XCTAssertEqual(BikeRanking.descent.title, "Most descent")
         XCTAssertEqual(BikeRanking.enduro.rank(all)?.map(\.id), ["b", "c"])
         XCTAssertEqual(BikeRanking.technical.rank(all, legalOnly: true)?.map(\.id), ["c", "a"])
         // Flow and jumps come from rider reports only.
