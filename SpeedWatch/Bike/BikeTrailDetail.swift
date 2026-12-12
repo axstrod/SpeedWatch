@@ -144,62 +144,45 @@ struct BikeReportView: View {
 }
 
 
-/// Satellite picture of the trail with its line and Start dot drawn on, made once with MKMapSnapshotter.
+/// The trail's shape drawn as a line with its Start dot. No map tiles at all: a live map here, and then a
+/// map snapshot, both closed the app on the phone (memory) and stalled the simulator.
 struct TrailSnapshot: View {
     let trail: BikeTrail
     let rect: MKMapRect
-    @State private var image: UIImage?
-    @Environment(\.displayScale) private var scale
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color.black.opacity(0.3)
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    ProgressView()
-                }
+        Canvas { ctx, size in
+            let pad: CGFloat = 18
+            let r = rect
+            let sx = (size.width - 2 * pad) / max(r.size.width, 1)
+            let sy = (size.height - 2 * pad) / max(r.size.height, 1)
+            let k = min(sx, sy)
+            let ox = (size.width - CGFloat(r.size.width) * k) / 2
+            let oy = (size.height - CGFloat(r.size.height) * k) / 2
+            func pt(_ c: CLLocationCoordinate2D) -> CGPoint {
+                let m = MKMapPoint(c)
+                return CGPoint(x: ox + CGFloat(m.x - r.origin.x) * k, y: oy + CGFloat(m.y - r.origin.y) * k)
             }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .clipped()
-            .task(id: geo.size.width) { await render(size: geo.size) }
-        }
-        .accessibilityLabel("Map of \(trail.name)")
-    }
-
-    private func render(size: CGSize) async {
-        guard size.width > 10, image == nil else { return }
-        let o = MKMapSnapshotter.Options()
-        o.mapRect = rect
-        o.size = size
-        o.scale = scale
-        o.preferredConfiguration = MKHybridMapConfiguration()
-        guard let snap = try? await MKMapSnapshotter(options: o).start() else { return }
-        let lines = trail.coordinates
-        let start = trail.startCoordinate
-        let color = UIColor(trail.access.color)
-        let r = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = scale; return f }())
-        image = r.image { ctx in
-            snap.image.draw(at: .zero)
-            let c = ctx.cgContext
-            c.setLineCap(.round); c.setLineJoin(.round)
-            for line in lines where line.count > 1 {
-                let path = UIBezierPath()
-                path.move(to: snap.point(for: line[0]))
-                for p in line.dropFirst() { path.addLine(to: snap.point(for: p)) }
-                path.lineWidth = 6
-                UIColor.black.withAlphaComponent(0.5).setStroke(); path.lineWidth = 8; path.stroke()
-                color.setStroke(); path.lineWidth = 5; path.stroke()
+            // faint grid so it reads as a map
+            var grid = Path()
+            stride(from: 0, through: size.width, by: 24).forEach { x in grid.move(to: .init(x: x, y: 0)); grid.addLine(to: .init(x: x, y: size.height)) }
+            stride(from: 0, through: size.height, by: 24).forEach { y in grid.move(to: .init(x: 0, y: y)); grid.addLine(to: .init(x: size.width, y: y)) }
+            ctx.stroke(grid, with: .color(.white.opacity(0.06)), lineWidth: 1)
+            for line in trail.coordinates where line.count > 1 {
+                var path = Path()
+                path.move(to: pt(line[0]))
+                for c in line.dropFirst() { path.addLine(to: pt(c)) }
+                ctx.stroke(path, with: .color(.black.opacity(0.5)), style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+                ctx.stroke(path, with: .color(trail.access.color), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
             }
-            let s = snap.point(for: start)
-            let dot = UIBezierPath(ovalIn: CGRect(x: s.x - 6, y: s.y - 6, width: 12, height: 12))
-            UIColor.white.setFill(); dot.fill()
-            UIColor.black.setStroke(); dot.lineWidth = 2; dot.stroke()
-            let label = NSAttributedString(string: "Start", attributes: [
-                .font: UIFont.boldSystemFont(ofSize: 12), .foregroundColor: UIColor.white,
-                .strokeColor: UIColor.black, .strokeWidth: -3])
-            label.draw(at: CGPoint(x: s.x - 14, y: s.y - 24))
+            let s = pt(trail.startCoordinate)
+            let dot = Path(ellipseIn: CGRect(x: s.x - 6, y: s.y - 6, width: 12, height: 12))
+            ctx.fill(dot, with: .color(.white))
+            ctx.stroke(dot, with: .color(.black), lineWidth: 2)
+            ctx.draw(Text("Start").font(.caption.bold()).foregroundStyle(.white), at: CGPoint(x: s.x, y: s.y - 16))
         }
+        .background(LinearGradient(colors: [Color(red: 0.12, green: 0.18, blue: 0.13), Color(red: 0.07, green: 0.1, blue: 0.08)],
+                                   startPoint: .top, endPoint: .bottom))
+        .accessibilityLabel("Shape of \(trail.name)")
     }
 }
