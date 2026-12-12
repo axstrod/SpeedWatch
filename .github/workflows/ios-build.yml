@@ -98,14 +98,31 @@ jobs:
             xcrun simctl launch --stdout="$PWD/scroll.out" --stderr="$PWD/scroll.err" "$UDID" com.axstrod.SpeedWatch -SWTab bike -SWBikePass allAccess -SWBikeTrail $id -SWBikeScroll YES &
             for i in $(seq 1 40); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
             if grep -q "BIKE scroll done" scroll.out; then echo "SCROLL OK $id"; else
-              echo "SCROLL CRASH $id"; fail=1
+              echo "::error title=Scroll crash::SCROLL CRASH $id stdout-tail: $(tail -3 scroll.out 2>/dev/null | tr "\n" " ") stderr-tail: $(tail -8 scroll.err 2>/dev/null | tr "\n" " " | cut -c1-1500)"; fail=1
               echo "--- stdout"; tail -20 scroll.out || true
               echo "--- stderr"; tail -60 scroll.err || true
             fi
           done
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/SpeedWatch* 2>/dev/null | head -2); do
             echo "::group::CRASH $f"; head -150 "$f"; echo "::endgroup::"
+            # Summary as an annotation, readable through the API while the job is still running.
+            python3 - "$f" <<'PY' || true
+          import json, sys
+          raw = open(sys.argv[1]).read()
+          body = json.loads(raw.split("\n", 1)[1])
+          ex = body.get("exception", {}); term = body.get("termination", {})
+          th = next((t for t in body.get("threads", []) if t.get("triggered")), {})
+          imgs = body.get("usedImages", [])
+          frames = []
+          for fr in th.get("frames", [])[:25]:
+              img = imgs[fr["imageIndex"]].get("name", "?") if fr.get("imageIndex", -1) < len(imgs) else "?"
+              frames.append(f"{img}:{fr.get('symbol', hex(fr.get('imageOffset', 0)))}")
+          asi = body.get("asi", {})
+          msg = f"{ex.get('type')} {ex.get('signal')} | {term.get('indicator', '')} | asi={json.dumps(asi)[:600]} | " + " <- ".join(frames)
+          print("::error title=SpeedWatch crash::" + msg.replace("%", "%25").replace("\n", " ")[:3500])
+          PY
           done
+          grep -h -iE "fatal error|precondition|terminating|exception" scroll.err 2>/dev/null | head -5 | while read -r l; do echo "::error title=SpeedWatch stderr::$l"; done
           xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
           exit $fail
       - name: Screenshots
