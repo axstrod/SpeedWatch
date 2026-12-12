@@ -81,6 +81,17 @@ final class BikeCoachTests: XCTestCase {
         for p in pts.reversed() { coach.update(lat: p[0], lng: p[1], speed: 5, trails: net.trails) }
         XCTAssertGreaterThan(said.count, 3)
 
+        // Voice off (music on): no speech, the phone buzzes instead and the call still shows.
+        var buzzes = 0
+        coach.buzz = { buzzes += 1 }
+        coach.voiceOn = false
+        coach.rideEnded(); coach.rideStarted(); said = []
+        for p in pts { coach.update(lat: p[0], lng: p[1], speed: 5, trails: net.trails) }
+        XCTAssertTrue(said.isEmpty)
+        XCTAssertGreaterThan(buzzes, 3)
+        XCTAssertNotNil(coach.lastCue)
+        coach.voiceOn = true
+
         coach.enabled = false
         coach.rideEnded(); coach.rideStarted(); said = []
         for p in pts { coach.update(lat: p[0], lng: p[1], speed: 5, trails: net.trails) }

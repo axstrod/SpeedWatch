@@ -298,11 +298,13 @@ struct BikeRideControls: View {
                     Text(String(format: "%.2f mi", rec.distanceM / 1609.34)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 BikeCoachBadge()
+                BikeCoachQuickToggles()
                 Button { rec.stop() } label: { Label("Stop", systemImage: "stop.fill").font(.subheadline.weight(.bold)) }
                     .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("rideStop")
             } else {
                 Button { rec.start() } label: { Label("Record ride", systemImage: "record.circle").font(.subheadline.weight(.bold)) }
                     .buttonStyle(.borderedProminent).tint(.orange).accessibilityIdentifier("rideRecord")
+                BikeCoachQuickToggles()
                 Button { importing = true } label: { Label("Upload GPX", systemImage: "square.and.arrow.down").font(.subheadline.weight(.semibold)) }
                     .buttonStyle(.bordered).accessibilityIdentifier("rideImport")
             }

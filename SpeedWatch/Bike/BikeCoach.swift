@@ -168,6 +168,9 @@ final class BikeCoach {
     var callTurns: Bool { didSet { defaults.set(callTurns, forKey: "bikeCoachTurns") } }
     var callSteep: Bool { didSet { defaults.set(callSteep, forKey: "bikeCoachSteep") } }
     var callJumps: Bool { didSet { defaults.set(callJumps, forKey: "bikeCoachJumps") } }
+    /// Spoken call-outs. Off = calls show on screen with a tap on the wrist (phone buzz) only,
+    /// for riders listening to music. When on, speech only dips the music (it never stops it).
+    var voiceOn: Bool { didSet { defaults.set(voiceOn, forKey: "bikeCoachVoice") } }
 
     private(set) var trailName: String?
     private(set) var lastCue: String?
@@ -204,6 +207,7 @@ final class BikeCoach {
         callTurns = defaults.object(forKey: "bikeCoachTurns") as? Bool ?? true
         callSteep = defaults.object(forKey: "bikeCoachSteep") as? Bool ?? true
         callJumps = defaults.object(forKey: "bikeCoachJumps") as? Bool ?? true
+        voiceOn = defaults.object(forKey: "bikeCoachVoice") as? Bool ?? true
         if let d = defaults.data(forKey: Self.jumpsKey), let j = try? JSONDecoder().decode([BikeJumpSpot].self, from: d) {
             jumpSpots = j
         } else { jumpSpots = [] }
@@ -278,10 +282,16 @@ final class BikeCoach {
             let cue = forward ? c : c.reversed(length: tr.length)
             spoken.insert(key)
             lastCue = cue.text
-            speak(cue.text, cue.pan)
+            say(cue.text, cue.pan)
             print("SpeedWatch BIKE coach \(tr.trail.id) \(cue.text) at \(Int(c.atM)) m"); fflush(stdout)
         }
     }
+
+    private func say(_ text: String, _ pan: Double) {
+        if voiceOn { speak(text, pan) } else { buzz() }
+    }
+
+    @ObservationIgnored var buzz: () -> Void = { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
 
     private func wanted(_ k: BikeCue.Kind) -> Bool {
         switch k {
@@ -313,7 +323,7 @@ final class BikeCoach {
         track = build(t, line: line)
         lastAlong = nil; spoken = []
         trailName = t.name
-        speak("On \(t.name)", 0)
+        say("On \(t.name)", 0)
         print("SpeedWatch BIKE coach on \(t.id)"); fflush(stdout)
     }
 
@@ -351,6 +361,8 @@ struct BikeCoachSettings: View {
             .disabled(!coach.available)
             .accessibilityIdentifier("bikeCoachToggle")
             if coach.enabled && coach.available {
+                Toggle(isOn: $coach.voiceOn) { Label("Voice call-outs", systemImage: coach.voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill") }
+                    .accessibilityIdentifier("bikeCoachVoice")
                 Toggle("Turns and switchbacks", isOn: $coach.callTurns)
                 Toggle("Steep drops", isOn: $coach.callSteep)
                 Toggle("Jumps", isOn: $coach.callJumps)
@@ -362,7 +374,7 @@ struct BikeCoachSettings: View {
             Text("Ride coach")
         } footer: {
             if coach.available {
-                Text("Hit Record and the coach figures out which trail you're on, then calls the turns, switchbacks and steep drops before you get there. Jumps get learned: catch air with the phone on you and it calls that jump on your next lap.")
+                Text("Hit Record and the coach figures out which trail you're on, then calls the turns, switchbacks and steep drops before you get there. Jumps get learned: catch air with the phone on you and it calls that jump on your next lap. Playing music? The voice just dips it for a second. Voice off = calls show on screen and the phone buzzes instead. Both switches are also on the record bar.")
             } else {
                 Text("Part of Trail Pass and All Access. Calls the turns, switchbacks, steep drops and jumps on the trail you're riding.")
             }
@@ -380,6 +392,31 @@ struct BikeCoachBadge: View {
                 if let c = coach.lastCue { Text(c).font(.caption2).foregroundStyle(.secondary) }
             }
             .accessibilityIdentifier("bikeCoachBadge")
+        }
+    }
+}
+
+/// Coach on/off and voice on/off, right on the record bar.
+struct BikeCoachQuickToggles: View {
+    @State private var coach = BikeCoach.shared
+    var body: some View {
+        if coach.available {
+            HStack(spacing: 6) {
+                Button { coach.enabled.toggle() } label: {
+                    Image(systemName: coach.enabled ? "headphones" : "headphones.slash")
+                }
+                .accessibilityLabel(coach.enabled ? "Ride coach on" : "Ride coach off")
+                .accessibilityIdentifier("bikeCoachQuick")
+                if coach.enabled {
+                    Button { coach.voiceOn.toggle() } label: {
+                        Image(systemName: coach.voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    }
+                    .accessibilityLabel(coach.voiceOn ? "Coach voice on" : "Coach voice off")
+                    .accessibilityIdentifier("bikeCoachVoiceQuick")
+                }
+            }
+            .buttonStyle(.bordered)
+            .font(.subheadline.weight(.semibold))
         }
     }
 }
