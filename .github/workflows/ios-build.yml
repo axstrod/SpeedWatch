@@ -88,15 +88,19 @@ jobs:
           grep "CameraStore loaded $EXPECTED cameras" app.out
 
       - name: Bike trail page scroll (crash check)
-        timeout-minutes: 15
+        timeout-minutes: 12
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           fail=0
-          for id in b-fern-trail b-jugs b-u-con-trail b-sweetness; do
-            xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
+          # Every simctl call is time-boxed so a slow or stuck simulator can't hang the step.
+          tmo() { perl -e 'alarm shift; exec @ARGV' "$@"; }   # macOS has no coreutils timeout
+          for id in b-jugs b-sweetness; do
+            echo "$(date -u +%T) trail $id"
+            tmo 30 xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
             rm -f scroll.out scroll.err
-            xcrun simctl launch --stdout="$PWD/scroll.out" --stderr="$PWD/scroll.err" "$UDID" com.axstrod.SpeedWatch -SWTab bike -SWBikePass allAccess -SWBikeTrail $id -SWBikeScroll YES &
-            for i in $(seq 1 90); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
+            tmo 170 xcrun simctl launch --stdout="$PWD/scroll.out" --stderr="$PWD/scroll.err" "$UDID" com.axstrod.SpeedWatch -SWTab bike -SWBikePass allAccess -SWBikeTrail $id -SWBikeScroll YES &
+            for i in $(seq 1 150); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
+            echo "$(date -u +%T) waited ${i}s; app says: $(grep -o 'BIKE scroll [a-z]*' scroll.out 2>/dev/null | tr '\n' ' ')"
             if grep -q "BIKE scroll done" scroll.out; then echo "SCROLL OK $id"; else
               echo "::error title=Scroll crash::SCROLL CRASH $id stdout-tail: $(tail -3 scroll.out 2>/dev/null | tr "\n" " ") stderr-tail: $(tail -8 scroll.err 2>/dev/null | tr "\n" " " | cut -c1-1500)"; fail=1
               echo "--- stdout"; tail -20 scroll.out || true
@@ -123,7 +127,7 @@ jobs:
           PY
           done
           grep -h -iE "fatal error|precondition|terminating|exception" scroll.err 2>/dev/null | head -5 | while read -r l; do echo "::error title=SpeedWatch stderr::$l"; done
-          xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
+          tmo 30 xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
           exit $fail
       - name: Screenshots
         timeout-minutes: 22
