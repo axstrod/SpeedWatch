@@ -128,7 +128,9 @@ struct DrivesScreen: View {
         let r = DriveStats.records(trips, calendar: cal)
         return Section("Records") {
             if let d = r.longestDrive {
-                NavigationLink(value: d.id) {
+                NavigationLink {
+                    TripDetailView(history: history, id: d.id)
+                } label: {
                     LabeledContent("Longest trip", value: String(format: "%.1f mi", d.miles))
                 }
             }
@@ -179,7 +181,10 @@ struct HistoryList: View {
     let history: HistoryStore
     var body: some View {
         List {
-            ForEach(history.trips) { t in NavigationLink(value: t.id) { TripRow(trip: t) } }
+            ForEach(history.trips) { t in
+                // Destination-style link: value links inside a pushed view pop right back out (the "flash").
+                NavigationLink { TripDetailView(history: history, id: t.id) } label: { TripRow(trip: t) }
+            }
                 .onDelete { idx in history.delete(Set(idx.map { history.trips[$0].id })) }
         }
         .appBackground()
