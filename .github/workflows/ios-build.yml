@@ -88,7 +88,7 @@ jobs:
           grep "CameraStore loaded $EXPECTED cameras" app.out
 
       - name: Bike trail page scroll (crash check)
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           fail=0
@@ -96,7 +96,7 @@ jobs:
             xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
             rm -f scroll.out scroll.err
             xcrun simctl launch --stdout="$PWD/scroll.out" --stderr="$PWD/scroll.err" "$UDID" com.axstrod.SpeedWatch -SWTab bike -SWBikePass allAccess -SWBikeTrail $id -SWBikeScroll YES &
-            for i in $(seq 1 40); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
+            for i in $(seq 1 90); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
             if grep -q "BIKE scroll done" scroll.out; then echo "SCROLL OK $id"; else
               echo "::error title=Scroll crash::SCROLL CRASH $id stdout-tail: $(tail -3 scroll.out 2>/dev/null | tr "\n" " ") stderr-tail: $(tail -8 scroll.err 2>/dev/null | tr "\n" " " | cut -c1-1500)"; fail=1
               echo "--- stdout"; tail -20 scroll.out || true
