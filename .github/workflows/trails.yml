@@ -2,7 +2,7 @@ name: Trails fetch (bike branch)
 
 on:
   push:
-    branches: [claude/bike, claude/bike-elev, claude/milpitas]
+    branches: [claude/bike, claude/bike-elev, claude/milpitas, claude/milpitas-elev]
   workflow_dispatch:
 
 jobs:
