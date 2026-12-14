@@ -68,7 +68,7 @@ enum LocalSort: String, CaseIterable, Identifiable {
         case .twisty: "Corners per mile."
         case .straight: "Fewest corners per mile."
         case .technical: "Tight corners (hairpins and slow bends) per mile."
-        case .climb: "Total climb, bottom to top."
+        case .climb: "Height gained from the lowest point to the highest."
         case .steep: "Average grade of the climb."
         }
     }
@@ -109,19 +109,44 @@ final class LocalRoads {
         }
         if let url = bundle.url(forResource: "\(resource).geometry", withExtension: "json"),
            let data = try? Data(contentsOf: url) {
-            do { geometry = try dec.decode(RoadStore.GeometryFile.self, from: data).roads }
+            do {
+                geometry = try dec.decode(RoadStore.GeometryFile.self, from: data).roads
+                    .mapValues { g in var g = g; g.elevations = LocalRoads.denoised(g.elevations); return g }
+            }
             catch { print("SpeedWatch: \(resource).geometry.json failed: \(error)"); fflush(stdout) }
         }
-        for r in roads { if let g = geometry[r.id], g.points.count > 2 { shapes[r.id] = DriveShape(geometry: g) } }
+        for r in roads {
+            guard let g = geometry[r.id], g.points.count > 2 else { continue }
+            var shape = DriveShape(geometry: g)
+            // "Climb" here is bottom to top, so it doesn't depend on which end you start from.
+            if let lo = g.elevations.min(), let hi = g.elevations.max() { shape.climbFt = (hi - lo) * 3.28084 }
+            shapes[r.id] = shape
+        }
     }
 
     func line(_ r: LocalRoad) -> [CLLocationCoordinate2D] { geometry[r.id]?.coordinates ?? [] }
     func road(_ id: String) -> LocalRoad? { roads.first { $0.id == id } }
 
-    /// Average grade of the climb in percent (climb over length).
+    /// Average grade in percent: bottom-to-top rise over the length.
     func gradePct(_ r: LocalRoad) -> Double? {
-        guard let s = shapes[r.id], let c = s.climbFt, s.lengthMi > 0 else { return nil }
-        return c / (s.lengthMi * 5280) * 100
+        guard let s = shapes[r.id], s.lengthMi > 0, let e = geometry[r.id]?.elevations, let lo = e.min(), let hi = e.max() else { return nil }
+        return (hi - lo) * 3.28084 / (s.lengthMi * 5280) * 100
+    }
+
+    /// The elevation model (90 m grid) wobbles a few metres from sample to
+    /// sample, which adds up to fake climbing on long roads. Hold the last
+    /// value until the road really moves more than 6 m up or down.
+    nonisolated static func denoised(_ e: [Double], step: Double = 6) -> [Double] {
+        // A 5-sample median first knocks out single-cell spikes off the hillside.
+        let med = e.indices.map { i -> Double in
+            let w = e[max(0, i - 2)...min(e.count - 1, i + 2)].sorted()
+            return w[w.count / 2]
+        }
+        guard var held = med.first else { return e }
+        return med.map { v in
+            if abs(v - held) > step { held = v }
+            return held
+        }
     }
 
     /// Sort key, bigger first.

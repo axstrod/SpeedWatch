@@ -27,6 +27,18 @@ final class LocalRoadsTests: XCTestCase {
         XCTAssertNotEqual(a.ranked(.twisty).first?.id, a.ranked(.straight).first?.id)
     }
 
+    func testDenoiseDropsWobbleButKeepsRealClimb() {
+        let wobble: [Double] = [100, 103, 99, 130, 100, 102]
+        XCTAssertEqual(Set(LocalRoads.denoised(wobble)), [100])
+        let climb: [Double] = [100, 110, 120, 130]
+        XCTAssertEqual(LocalRoads.denoised(climb), climb)
+        // Sierra Rd climbs roughly 1,800-1,900 ft bottom to top.
+        let a = LocalRoads.milpitas
+        let sierra = a.road("mp-sierra")!
+        XCTAssertEqual(a.shapes[sierra.id]!.climbFt!, 1_880, accuracy: 150)
+        XCTAssertGreaterThan(a.gradePct(sierra)!, 5)
+    }
+
     func testRoadBecomesDriveEntry() {
         let r = LocalRoads.milpitas.roads[0]
         XCTAssertEqual(r.entry.survey, r.id)
