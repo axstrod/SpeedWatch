@@ -2,12 +2,12 @@ name: Trails fetch (bike branch)
 
 on:
   push:
-    branches: [claude/bike, claude/bike-elev]
+    branches: [claude/bike, claude/bike-elev, claude/milpitas]
   workflow_dispatch:
 
 jobs:
   fetch:
-    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || github.event_name == 'workflow_dispatch'
+    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || contains(github.event.head_commit.message, '[milp]') || contains(github.event.head_commit.message, '[milpelev]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -32,3 +32,11 @@ jobs:
         if: contains(github.event.head_commit.message, '[isin]')
         timeout-minutes: 6
         run: python3 tools/is_in.py 37.02970143287097 -122.10892779170597
+      - name: Milpitas foothill roads
+        if: contains(github.event.head_commit.message, '[milp]')
+        timeout-minutes: 10
+        run: python3 tools/fetch_milpitas.py
+      - name: Milpitas road elevations
+        if: contains(github.event.head_commit.message, '[milpelev]')
+        timeout-minutes: 30
+        run: python3 tools/milpitas_elev.py
