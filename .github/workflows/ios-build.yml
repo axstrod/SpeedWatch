@@ -418,7 +418,7 @@ jobs:
 
       - name: Build unsigned IPA for sideloading
         if: github.ref == 'refs/heads/main'
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           set -o pipefail
           xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Release \
