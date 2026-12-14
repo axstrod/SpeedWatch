@@ -32,6 +32,7 @@ struct MapScreen: View {
     @State private var showHistory = false
     @State private var showLayers = false
     @State private var showCameras = false
+    @State private var showBackroads = false
     @State private var flyover: FlyoverPlayer?
     @State private var droppedPin: CLLocationCoordinate2D?
     @State private var mapRegion: MKCoordinateRegion?
@@ -210,6 +211,12 @@ struct MapScreen: View {
         .onChange(of: nav.selectedRoute) { fitRoute() }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .sheet(isPresented: $showHistory) { HistoryScreen(history: trip.history) }
+        .sheet(isPresented: $showBackroads) {
+            LocalRoadsScreen { c, name in AppRouter.shared.drive(to: c, name: name) }
+        }
+        #if DEBUG
+        .task { if UserDefaults.standard.bool(forKey: "SWBackroads") { showBackroads = true } }
+        #endif
         .sheet(isPresented: $showLayers) {
             LayerSheet(baseMap: $baseMap, cameras: $showCameraLayer, redLights: $showRedLights,
                        schools: $showSchools, heatmap: $showHeatmap,
@@ -306,6 +313,24 @@ struct MapScreen: View {
     // MARK: - Chrome
 
     private var whereToBar: some View {
+        HStack(spacing: 10) {
+            whereToButton
+            Button { showBackroads = true } label: {
+                Image(systemName: "mountain.2.fill")
+                    .font(.title3)
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 50, height: 50)
+                    .dashPanel(radius: 25)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Backroads")
+            .accessibilityHint("Map and rankings of the Milpitas hill roads")
+            .accessibilityIdentifier("backroadsButton")
+        }
+        .padding(.horizontal)
+    }
+
+    private var whereToButton: some View {
         Button { nav.beginSearch() } label: {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.accent)
@@ -317,7 +342,6 @@ struct MapScreen: View {
             .dashPanel(radius: 25)
         }
         .buttonStyle(.plain)
-        .padding(.horizontal)
         .accessibilityIdentifier("whereTo")
     }
 

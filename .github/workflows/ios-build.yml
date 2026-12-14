@@ -169,6 +169,16 @@ jobs:
           shot coach -SWTab garage -SWCoach YES -SWCoachDemo YES
           shot apex -SWTab garage -SWApex YES
           shot you -SWTab you
+          shot backroads -SWTab drive -SWBackroads YES -SWBackroadsSort longest
+          shot backroads-quiet -SWTab drive -SWBackroads YES -SWBackroadsSort quiet
+          shot backroads-detail -SWTab drive -SWBackroads YES -SWBackroad mp-calaveras-reservoir
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          for s in longest quiet twisty straight technical climb steep; do
+            xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+            xcrun simctl launch --stdout="$PWD/br-$s.out" "$UDID" $ID -SWTab drive -SWBackroads YES -SWBackroadsSort $s >/dev/null &
+            sleep 12
+            grep "BACKROADS" "br-$s.out" || echo "no BACKROADS line for $s"
+          done
           shot bike -SWTab bike
           shot bike-detail -SWTab bike -SWBikeTrail b-u-con-trail
           shot bike-detail-unsanctioned -SWTab bike -SWBikeTrail b-sweetness
