@@ -39,9 +39,26 @@
     {
      "text": "Becomes a 680 bypass on weekdays. Weekends are better, but some drivers get reckless.",
      "src": "Jay's Essential Bike Rides (bestrides.org)"
+    },
+    {
+     "text": "Basically one lane for a lot of it. Oncoming cars and trucks cut blind corners, so keep right and stay on your side.",
+     "src": "Bay Area Riders Forum"
+    },
+    {
+     "text": "Google Maps sends trucks and RVs through here when 680 backs up. Commuters head south in the morning and north in the evening.",
+     "src": "Bay Area Riders Forum"
+    },
+    {
+     "text": "Fresh double yellow lines on many of the corners as of October 2025.",
+     "src": "Bay Area Riders Forum"
+    },
+    {
+     "text": "Quietest window locals mention: early (around 8 AM) or weekdays 11 AM to 1 PM.",
+     "src": "Bay Area Riders Forum"
     }
    ],
    "pullouts": [],
+   "combo": false,
    "access_points_per_mi": 0.8
   },
   {
@@ -64,6 +81,10 @@
     {
      "text": "Repaved and smooth on the Milpitas side.",
      "src": "Jay's Essential Bike Rides (bestrides.org)"
+    },
+    {
+     "text": "The steep top before Felter is \"The Wall\" (it's painted on the road). Traffic passes close on the lower part.",
+     "src": "Recycled and Recounted (local rider blog)"
     }
    ],
    "pullouts": [
@@ -74,7 +95,8 @@
      "note": "Sandy Wool Lake, restrooms"
     }
    ],
-   "access_points_per_mi": 7.3
+   "combo": false,
+   "access_points_per_mi": 6.9
   },
   {
    "id": "mp-calaveras-sunol",
@@ -96,6 +118,7 @@
     }
    ],
    "pullouts": [],
+   "combo": false,
    "access_points_per_mi": 2.1
   },
   {
@@ -117,7 +140,11 @@
    ],
    "says": [
     {
-     "text": "Steep pitches up to 11-14%, and the descent is demanding.",
+     "text": "Steep pitches up to 11-14%.",
+     "src": "Jay's Essential Bike Rides (bestrides.org)"
+    },
+    {
+     "text": "Good pavement and long sightlines. Fast with few sharp turns, plus some short rollers.",
      "src": "Jay's Essential Bike Rides (bestrides.org)"
     },
     {
@@ -126,7 +153,8 @@
     }
    ],
    "pullouts": [],
-   "access_points_per_mi": 8.6
+   "combo": false,
+   "access_points_per_mi": 8.1
   },
   {
    "id": "mp-sierra",
@@ -154,9 +182,18 @@
     {
      "text": "Possibly more cops than usual around Sierra Rd.",
      "src": "i-Club (Subaru forum)"
+    },
+    {
+     "text": "Steepest climb around San Jose: 3.6 mi at about 9.5%, steepest quarter mile 13.4%. Excellent pavement as of 2019.",
+     "src": "PJAMM Cycling"
+    },
+    {
+     "text": "Busier since the summit parking lot and trails opened. Lots of cars and no shoulders on a Sunday. Sketchy in the rain.",
+     "src": "Jay's Essential Bike Rides (bestrides.org)"
     }
    ],
    "pullouts": [],
+   "combo": false,
    "access_points_per_mi": 7.9
   },
   {
@@ -183,7 +220,8 @@
     }
    ],
    "pullouts": [],
-   "access_points_per_mi": 2.3
+   "combo": false,
+   "access_points_per_mi": 1.8
   },
   {
    "id": "mp-evans-oldcal",
@@ -207,6 +245,7 @@
     }
    ],
    "pullouts": [],
+   "combo": false,
    "access_points_per_mi": 11.0
   },
   {
@@ -231,6 +270,7 @@
     }
    ],
    "pullouts": [],
+   "combo": false,
    "access_points_per_mi": 5.9
   },
   {
@@ -250,13 +290,164 @@
    ],
    "says": [],
    "pullouts": [],
-   "access_points_per_mi": 24.7
+   "combo": false,
+   "access_points_per_mi": 24.0
+  },
+  {
+   "id": "mp-calaveras-full",
+   "name": "Calaveras Road (all of it)",
+   "segment": "Milpitas to I-680 at Sunol",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "traffic": 3,
+   "traffic_note": "Long stretches with no driveways at all. Commuters use it as a 680 bypass, and weekends bring lots of cyclists.",
+   "notes": "The whole road in one go: the climb out of Milpitas, the ridge, the reservoir run with its one-lane blind corners, then the valley out to 680.",
+   "cautions": [
+    "One-lane sections",
+    "Blind corners",
+    "Commute traffic",
+    "Cyclists",
+    "Quarry trucks near Sunol"
+   ],
+   "says": [
+    {
+     "text": "Narrow, no center line, mostly blind turns. Fun, but there are a lot of cyclists.",
+     "src": "bestbikingroads.com riders"
+    },
+    {
+     "text": "Fresh double yellow lines on many of the corners as of October 2025.",
+     "src": "Bay Area Riders Forum"
+    }
+   ],
+   "pullouts": [],
+   "combo": true,
+   "access_points_per_mi": 1.9
+  },
+  {
+   "id": "mp-loop",
+   "name": "Calaveras, Felter, Sierra loop",
+   "segment": "Up Calaveras, over Felter, down Sierra, back on Piedmont",
+   "types": [
+    "tight",
+    "flowing",
+    "climb"
+   ],
+   "traffic": 3,
+   "traffic_note": "Mix of quiet ranch road on top and neighborhood streets at both ends.",
+   "notes": "The Milpitas classic. Climb Calaveras past Ed Levin, take Felter over the top, drop down Sierra and roll back along Piedmont. Takes in the best views in the East Bay foothills.",
+   "cautions": [
+    "25 mph on Felter and Sierra",
+    "Steep Sierra descent",
+    "Cyclists",
+    "Houses at the bottom of Sierra"
+   ],
+   "says": [
+    {
+     "text": "Many fun twisties and a couple of sweepers. Potholes on the Sierra climb and a short one-lane section.",
+     "src": "motorcycleroads.com"
+    },
+    {
+     "text": "About 18 miles around from Milpitas.",
+     "src": "Go Milpitas"
+    }
+   ],
+   "pullouts": [],
+   "combo": true,
+   "access_points_per_mi": 10.3
+  },
+  {
+   "id": "mp-old-piedmont",
+   "name": "Old Piedmont Road",
+   "segment": "Piedmont Rd up the hill (public part)",
+   "types": [
+    "tight"
+   ],
+   "traffic": 4,
+   "traffic_note": "Old neighborhood road. Homes and side streets the whole way.",
+   "notes": "Narrow old road climbing above Piedmont Rd. Short and slow, and the far end is closed to cars.",
+   "cautions": [
+    "Homes",
+    "Narrow",
+    "Closed to cars at the north end"
+   ],
+   "says": [],
+   "pullouts": [],
+   "combo": false,
+   "access_points_per_mi": 16.2
+  },
+  {
+   "id": "mp-sweigert",
+   "name": "Sweigert Road",
+   "segment": "Canyon View Dr up the hill (public part)",
+   "types": [
+    "tight"
+   ],
+   "traffic": 4,
+   "traffic_note": "Short, narrow, with homes along it.",
+   "notes": "Tiny steep hill road off the foothill neighborhoods. Public for less than a mile, then private drives.",
+   "cautions": [
+    "Homes",
+    "Dead end",
+    "Private beyond"
+   ],
+   "says": [],
+   "pullouts": [],
+   "combo": false,
+   "access_points_per_mi": 12.2
+  },
+  {
+   "id": "mp-marsh",
+   "name": "Marsh Road",
+   "segment": "Felter Rd to the gate",
+   "types": [
+    "climb"
+   ],
+   "traffic": 1,
+   "traffic_note": "Dead end off Felter. Almost nobody.",
+   "notes": "Paved side road off Felter that climbs toward the ridge and stops at a locked ranch gate. Past the gate is private, no cars.",
+   "cautions": [
+    "Dead end at a gate",
+    "Private beyond the gate",
+    "Narrow"
+   ],
+   "says": [
+    {
+     "text": "Turn off Felter onto Marsh and it ends at a gate about 1.9 miles in.",
+     "src": "Bay Area Riders Forum"
+    }
+   ],
+   "pullouts": [],
+   "combo": false,
+   "access_points_per_mi": 2.1
+  },
+  {
+   "id": "mp-geary",
+   "name": "Pat Geary + Geary Road",
+   "segment": "Calaveras Rd to Sunol Regional Wilderness",
+   "types": [
+    "flowing"
+   ],
+   "traffic": 2,
+   "traffic_note": "Quiet country road. Park visitors heading for the Sunol trailheads on weekends.",
+   "notes": "Side road off the south end of Calaveras down the valley to the Sunol Regional Wilderness entrance.",
+   "cautions": [
+    "Park traffic on weekends",
+    "Dead end at the park"
+   ],
+   "says": [],
+   "pullouts": [],
+   "combo": false,
+   "access_points_per_mi": 2.6
   }
  ],
  "status": "Calaveras Rd is open. Santa Clara County lists a slip-out repair on it as pending (road open), and Milpitas closes the lower part for maintenance now and then, so check conditions before you go.",
  "not_included": [
   "Vista Ridge Dr, Country Club Dr, Weller Rd, Oakridge Rd (private)",
-  "Marsh Rd, Monument Peak Rd, Old Piedmont Rd (closed to cars or dirt)",
-  "Mt Hamilton Rd and Clayton Rd (San Jose side, already in The Twisties)"
+  "Monument Peak Rd, Arroyo Hondo Rd and the park fire roads (dirt, no cars)",
+  "Marsh Rd past the gate (private)",
+  "Mt Hamilton Rd and Clayton Rd (San Jose side, Mt Hamilton is in The Twisties)"
  ]
 }

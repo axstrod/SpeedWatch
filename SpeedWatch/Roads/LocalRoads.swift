@@ -23,6 +23,8 @@ struct LocalRoad: Codable, Identifiable, Hashable {
     var says: [Say]
     var pullouts: [DriveEntry.Pullout]
     var accessPointsPerMi: Double
+    /// A whole road or loop made of other entries; drawn on the map only when picked.
+    var combo: Bool? = false
 
     /// The same road as a catalogue entry, so the shared drive card can show it.
     var entry: DriveEntry {
@@ -243,7 +245,7 @@ struct LocalRoadsScreen: View {
             UserAnnotation()
             ForEach(Array(ranked.enumerated()), id: \.element.id) { i, r in
                 let line = area.line(r)
-                if line.count > 1 {
+                if line.count > 1, r.combo != true || focus == r.id {
                     MapPolyline(coordinates: line)
                         .stroke(color(rank: i, id: r.id), style: StrokeStyle(lineWidth: focus == r.id ? 7 : 5, lineCap: .round, lineJoin: .round))
                     Annotation("", coordinate: line[line.count / 2]) {
@@ -293,7 +295,14 @@ struct LocalRoadsScreen: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(rank)").font(Theme.instrument(18, weight: .bold)).foregroundStyle(Theme.accent).frame(minWidth: 22)
             VStack(alignment: .leading, spacing: 3) {
-                Text(r.name).font(.headline)
+                HStack(spacing: 6) {
+                    Text(r.name).font(.headline)
+                    if r.combo == true {
+                        Text(r.id == "mp-loop" ? "LOOP" : "FULL RUN").font(.caption2.weight(.bold))
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Theme.accent.opacity(0.25), in: Capsule())
+                    }
+                }
                 Text(r.segment).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 6) {
                     Circle().fill(LocalRoads.trafficColor(r.traffic)).frame(width: 8, height: 8)

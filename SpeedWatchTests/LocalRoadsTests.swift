@@ -6,7 +6,7 @@ final class LocalRoadsTests: XCTestCase {
     func testMilpitasBundleLoadsAndEveryRoadIsMeasured() {
         let a = LocalRoads.milpitas
         XCTAssertEqual(a.name, "Milpitas hills")
-        XCTAssertGreaterThanOrEqual(a.roads.count, 8)
+        XCTAssertGreaterThanOrEqual(a.roads.count, 15)
         for r in a.roads {
             XCTAssertNotNil(a.shapes[r.id], "\(r.id) has no line")
             XCTAssertGreaterThan(a.line(r).count, 10, r.id)
@@ -21,7 +21,7 @@ final class LocalRoadsTests: XCTestCase {
             let v = a.ranked(s).map { a.value($0, s) }
             XCTAssertEqual(v, v.sorted(by: >), s.rawValue)
         }
-        XCTAssertEqual(a.ranked(.longest).first?.id, "mp-calaveras-reservoir")
+        XCTAssertEqual(a.ranked(.longest).first?.id, "mp-calaveras-full")
         XCTAssertEqual(a.ranked(.quiet).first?.id, "mp-welch")
         XCTAssertEqual(a.ranked(.quiet).last?.traffic, 5)
         XCTAssertNotEqual(a.ranked(.twisty).first?.id, a.ranked(.straight).first?.id)
