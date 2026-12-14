@@ -138,9 +138,10 @@ final class LocalRoads {
     /// value until the road really moves more than 6 m up or down.
     nonisolated static func denoised(_ e: [Double], step: Double = 6) -> [Double] {
         // A 5-sample median first knocks out single-cell spikes off the hillside.
+        // The two samples at each end are kept as they are.
         let med = e.indices.map { i -> Double in
-            let w = e[max(0, i - 2)...min(e.count - 1, i + 2)].sorted()
-            return w[w.count / 2]
+            guard i >= 2, i + 2 < e.count else { return e[i] }
+            return e[(i - 2)...(i + 2)].sorted()[2]
         }
         guard var held = med.first else { return e }
         return med.map { v in
