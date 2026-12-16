@@ -30,6 +30,8 @@ struct BriefingView: View {
             } else {
                 HStack { ProgressView(); Text("Planning the route…").foregroundStyle(.secondary) }
             }
+            OfflinePackRow(route: route)
+            LeaderboardSection(route: route)
             Section("Stops") {
                 ForEach(Array(route.waypoints.enumerated()), id: \.element.id) { i, w in
                     Label(w.name, systemImage: i == 0 ? "flag" : (w.isRally ? "person.3" : "mappin"))

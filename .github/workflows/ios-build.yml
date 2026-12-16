@@ -35,6 +35,7 @@ jobs:
             /usr/libexec/PlistBuddy -c "Print :$k" SpeedWatch/Info.plist
           done
           /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" SpeedWatch/Info.plist | grep -q location
+          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName" SpeedWatch/Info.plist
 
       - name: Build for iOS Simulator
         run: |
@@ -179,6 +180,12 @@ jobs:
             sleep 12
             grep "BACKROADS" "br-$s.out" || echo "no BACKROADS line for $s"
           done
+          shot story-card -SWTab garage -SWGarage story
+          shot obd -SWTab garage -SWGarage obd
+          shot badges -SWTab garage -SWGarage badges
+          shot clubs -SWTab garage -SWGarage clubs
+          shot crash-settings -SWTab garage -SWGarage crash
+          shot crash-alert -SWCrashDemo YES
           shot bike -SWTab bike
           shot bike-detail -SWTab bike -SWBikeTrail b-u-con-trail
           shot bike-detail-unsanctioned -SWTab bike -SWBikeTrail b-sweetness

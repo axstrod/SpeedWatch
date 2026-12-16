@@ -7,6 +7,7 @@ struct GarageScreen: View {
     var fuel: FuelStore = .shared
     @State private var showCoach = false
     @State private var showApex = false
+    @State private var showDebug: String?
     @State private var router = AppRouter.shared
 
     var body: some View {
@@ -34,6 +35,37 @@ struct GarageScreen: View {
                     }
                 }
                 Section {
+                    NavigationLink { ChallengesScreen() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "rosette").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Badges and season challenges").font(.headline)
+                                Text("\(Challenges.Season.current.name): \(Challenges.shared.seasonal.filter(\.earned).count) of \(Challenges.shared.seasonal.count) done")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageBadges")
+                    NavigationLink { ClubsScreen() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.3.sequence.fill").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Clubs and convoy").font(.headline)
+                                Text("Private routes for your crew, and live positions on a group drive.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageClubs")
+                    NavigationLink { OBDScreen() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "gauge.with.dots.needle.67percent").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("OBD-II link").font(.headline)
+                                Text("RPM, throttle and boost from a Bluetooth adapter, on every run.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageOBD")
                     NavigationLink { ApexScreen() } label: { ApexCard() }
                         .accessibilityIdentifier("garageApex")
                     NavigationLink { CornerCoachIntro() } label: { CoachGarageCard() }
@@ -74,10 +106,24 @@ struct GarageScreen: View {
             .sheet(isPresented: $router.showYou) { YouScreen() }
             .navigationDestination(isPresented: $showCoach) { CornerCoachIntro() }
             .navigationDestination(isPresented: $showApex) { ApexScreen() }
+            .navigationDestination(isPresented: Binding(get: { showDebug != nil }, set: { if !$0 { showDebug = nil } })) {
+                switch showDebug {
+                case "obd": OBDScreen()
+                case "badges": ChallengesScreen()
+                case "clubs": ClubsScreen()
+                case "crash": CrashSettingsScreen()
+                case "story": ScrollView { StoryCard(record: .demo).padding(.top) }
+                default: EmptyView()
+                }
+            }
             #if DEBUG
             .onAppear {
                 if UserDefaults.standard.bool(forKey: "SWCoach") { showCoach = true }
                 if UserDefaults.standard.bool(forKey: "SWApex") { showApex = true }
+                if let g = UserDefaults.standard.string(forKey: "SWGarage") {
+                    if g == "obd" { OBDLink.shared.startDemo() }
+                    showDebug = g
+                }
             }
             #endif
         }

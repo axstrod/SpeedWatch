@@ -82,6 +82,7 @@ final class TripSession {
         isActive = location.isRunning
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
         if isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
+        if isActive { CrashDetector.shared.tripStarted() }
         log.info("trip start, auth=\(String(describing: self.location.auth), privacy: .public)")
     }
 
@@ -91,6 +92,7 @@ final class TripSession {
         recorder = TripRecorder()
         DriveLiveActivity.shared.end()
         DriveLiveActivity.shared.title = "Driving"
+        CrashDetector.shared.tripStopped()
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         isActive = false
@@ -111,6 +113,7 @@ final class TripSession {
         guard isActive else { return }
         onFix?(l)
         onRunFix?(l)
+        CrashDetector.shared.fix(l)
         if lastMovedPoint.map({ l.distance(from: $0) > 25 }) ?? true {
             lastMovedPoint = l; lastMovedAt = l.timestamp
         }

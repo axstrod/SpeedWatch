@@ -46,6 +46,7 @@ struct RunView: View {
             }
         }
         .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .overlay { offlineMap }
         .onChange(of: run.lastFix) { _, l in
             guard let l else { return }
             // Heading-up, zoom out with speed. Set without animation: no recentre fights.
@@ -61,6 +62,15 @@ struct RunView: View {
             Button("End run", role: .destructive) { run.finish() }
         }
         .statusBarHidden()
+    }
+
+    // MARK: No signal: the downloaded map takes over
+
+    @ViewBuilder private var offlineMap: some View {
+        if !NetworkStatus.shared.isOnline || UserDefaults.standard.bool(forKey: "SWForceOffline"),
+           let r = run.route, let pack = OfflinePackStore.shared.pack(for: r), pack.hasMap {
+            OfflineRunMap(pack: pack, points: run.points, fix: run.lastFix)
+        }
     }
 
     // MARK: Apex combo + voice toggle
@@ -254,18 +264,21 @@ struct PostRunView: View {
                     if let notes = record.coaching, !notes.isEmpty {
                         CoachPanel(notes: notes).padding(.horizontal)
                     }
-                    if let image = ImageRenderer(content: RunCard(record: record).frame(width: 360).environment(\.colorScheme, .dark)).uiImage {
-                        ShareLink(item: Image(uiImage: image), preview: SharePreview(record.routeName, image: Image(uiImage: image))) {
-                            Label("Share run card", systemImage: "square.and.arrow.up")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 52)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .foregroundStyle(.black)
-                        .padding(.horizontal)
+                    if let obd = record.obd, !obd.isEmpty {
+                        OBDPanel(samples: obd).padding(.horizontal)
                     }
-                    Text("Segment times stay on this phone. No leaderboards.")
+                    NewBadgesPanel(items: Challenges.shared.newlyEarned)
+                        .padding(.horizontal)
+                    ShareRunButtons(record: record)
+                        .padding(.horizontal)
+                    Label(Leaderboards.eligibility(record).reason,
+                          systemImage: Leaderboards.eligibility(record) == .ok ? "list.number" : "info.circle")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .padding(.horizontal)
+                    if let msg = Leaderboards.shared.lastPostResult {
+                        Text(msg).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Text("Times and speeds stay on this phone. Leaderboards rank smoothness only.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.vertical)

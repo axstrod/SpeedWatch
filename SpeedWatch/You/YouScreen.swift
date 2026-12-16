@@ -12,6 +12,7 @@ struct YouScreen: View {
     @AppStorage(SpatialVoice.defaultsKey) private var spatialCoDriver = true
     @AppStorage(MyScenes.key) private var scenesRaw = ""
     @AppStorage(DriveLiveActivity.defaultsKey) private var liveActivity = true
+    @AppStorage(Leaderboards.postKey) private var postScores = true
     var community: Community = .shared
 
     var body: some View {
@@ -66,6 +67,25 @@ struct YouScreen: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("Safety and offline") {
+                    NavigationLink { CrashSettingsScreen() } label: {
+                        Label("Crash detection and SOS", systemImage: "car.side.rear.and.collision.and.car.side.front")
+                    }
+                    .accessibilityIdentifier("youCrash")
+                    NavigationLink { OfflineMapsScreen() } label: {
+                        Label("Offline maps", systemImage: "map")
+                    }
+                    Toggle(isOn: $postScores) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Post smooth runs to leaderboards")
+                                Text("Only your handle and smoothness score. Never times, speeds or where you are.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "list.number") }
+                    }
+                }
+
                 Section("Saved") {
                     NavigationLink { BookmarksList(bookmarks: bookmarks) } label: {
                         Label("Bookmarks (\(bookmarks.records.count))", systemImage: "star")
@@ -118,6 +138,7 @@ struct YouScreen: View {
                     Text("Goes to SpeedWatch's server only when you use community features: your handle, the photos, captions and comments you post, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
                     Text("Your account is created when you first post or check in. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
                     Text("Location is used while you record or navigate, for automatic drive detection if you turn it on, and to confirm you're at a meet when you check in. Meet check-ins share only that you're there, never your live position.")
+                    Text("Leaderboards get your handle and smoothness score for built-in routes, never times, speeds or positions. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when it ends.")
                 } header: { Text("Privacy") }
                 .font(.footnote)
                 .foregroundStyle(.secondary)

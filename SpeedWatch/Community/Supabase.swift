@@ -199,6 +199,13 @@ final class Supabase {
         try await request("rest/v1/\(path)", method: method, json: json, token: try await validToken(), prefer: prefer)
     }
 
+    /// Calls an Edge Function (`functions/v1/<name>`) as the signed-in user.
+    @discardableResult
+    func function(_ name: String, json: [String: Any]) async throws -> Data {
+        if !isSignedIn { try await signInAnonymously() }
+        return try await request("functions/v1/\(name)", method: "POST", json: json, token: try await validToken())
+    }
+
     func uploadPhoto(_ jpeg: Data, key: String) async throws {
         var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/\(SupabaseConfig.photoBucket)/\(key)"))
         req.httpMethod = "POST"

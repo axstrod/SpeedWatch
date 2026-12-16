@@ -32,6 +32,8 @@ struct RunRecord: SyncedRecord, Hashable {
     var hardBrakes: Int? = nil
     /// Cornering coach notes from the GPS speed trace.
     var coaching: [CornerCoachNote]? = nil
+    /// OBD-II samples when an adapter was connected: [seconds, rpm, throttle %, boost psi].
+    var obd: [[Double]]? = nil
 
     var duration: TimeInterval { end.timeIntervalSince(start) }
     var avgMph: Double { duration > 0 ? miles / (duration / 3600) : 0 }
@@ -99,6 +101,8 @@ final class RunModel {
     private(set) var regroupPins: [Waypoint] = []
     private(set) var finished: RunRecord?
     private(set) var signalLosses = 0
+    /// The route came from the offline pack (no signal when planning).
+    private(set) var usedOfflinePack = false
 
     @ObservationIgnored private let trip: TripSession
     @ObservationIgnored private var startedAt = Date()
@@ -139,18 +143,26 @@ final class RunModel {
         briefing = nil
         let wps = r.waypoints.map(\.coordinate)
         guard wps.count >= 2 else { errorText = "This route needs a start and at least one more stop."; phase = .idle; return }
-        var legs: [MKRoute] = []
+        var legs: [PlannedLeg] = []
+        usedOfflinePack = false
         do {
-            for k in 1..<wps.count {
-                let req = MKDirections.Request()
-                req.source = MKMapItem(placemark: MKPlacemark(coordinate: wps[k - 1]))
-                req.destination = MKMapItem(placemark: MKPlacemark(coordinate: wps[k]))
-                req.transportType = .automobile
-                if let leg = try await MKDirections(request: req).calculate().routes.first { legs.append(leg) }
-            }
+            legs = try await OfflinePackStore.route(r)
+            if !legs.isEmpty { OfflinePackStore.shared.saveLegs(legs, for: r) }
         } catch {
-            errorText = "Couldn't plan the route. Check your signal and try again."
-            print("SpeedWatch RUN ERROR \(error)"); fflush(stdout)
+            // No signal: use the route saved the last time it was planned.
+            if let pack = OfflinePackStore.shared.pack(for: r), !pack.legs.isEmpty {
+                legs = pack.legs
+                usedOfflinePack = true
+                print("SpeedWatch RUN OFFLINE PACK \(r.name)"); fflush(stdout)
+            } else {
+                errorText = "Couldn't plan the route and there's no offline copy. Check your signal and try again."
+                print("SpeedWatch RUN ERROR \(error)"); fflush(stdout)
+                phase = .idle
+                return
+            }
+        }
+        guard !legs.isEmpty else {
+            errorText = "Apple Maps found no route between these stops."
             phase = .idle
             return
         }
@@ -159,11 +171,11 @@ final class RunModel {
         await findGasWithAir()
     }
 
-    private func build(route r: SavedRoute, legs: [MKRoute], roads: RoadStore, cameras: CameraStore) {
+    private func build(route r: SavedRoute, legs: [PlannedLeg], roads: RoadStore, cameras: CameraStore) {
         var pts: [[Double]] = []
         var legStarts: [Int] = []
         for leg in legs {
-            let c = NavigationModel.coordinates(leg.polyline).map { [$0.latitude, $0.longitude] }
+            let c = leg.points
             legStarts.append(pts.count)
             pts += pts.isEmpty ? c : Array(c.dropFirst())
         }
@@ -189,7 +201,8 @@ final class RunModel {
         // Junctions from each leg's steps ("stay on X" between them).
         for leg in legs {
             for step in leg.steps.dropFirst() where !step.instructions.isEmpty {
-                guard let c = NavigationModel.coordinates(step.polyline).last else { continue }   // maneuver is at the end
+                guard step.end.count == 2 else { continue }   // maneuver is at the end
+                let c = CLLocationCoordinate2D(latitude: step.end[0], longitude: step.end[1])
                 let lower = step.instructions.lowercased()
                 if lower.hasPrefix("arrive") || lower.contains("destination") { continue }
                 cues.append(RunCue(along: probe.alongRoute(of: .init(lat: c.latitude, lng: c.longitude)),
@@ -222,7 +235,7 @@ final class RunModel {
         let noSignal = rs.filter { $0.seed.cell.lowercased().hasPrefix("none") }
         briefing = Briefing(
             distanceM: probe.total,
-            minutes: Int((legs.map(\.expectedTravelTime).reduce(0, +) / 60).rounded()),
+            minutes: Int((legs.map(\.seconds).reduce(0, +) / 60).rounded()),
             corners: corners.count,
             technical: rs.map(\.scores.technical).max() ?? 3,
             punishment: rs.map(\.scores.punishment).max() ?? 2,
@@ -277,6 +290,7 @@ final class RunModel {
         DriveLiveActivity.shared.next = cues.first { $0.isCorner || $0.isJunction }?.label
         if !trip.isActive { trip.start() }
         motion.start()
+        OBDLink.shared.beginRecording()
         brakes = BrakeMeter()
         warnedHazards = []
         speedTrace = []
@@ -419,6 +433,7 @@ final class RunModel {
         var scored = base
         scored.peakBrakeG = brakes.peakG
         scored.hardBrakes = brakes.hardStops
+        scored.obd = OBDLink.shared.endRecording()
         motion.stop()
         let cs = SmoothnessScorer.corners(cues.filter { $0.along <= along + 30 }, samples: motion.samples())
         if cs.count >= 3 { scored.cornerScores = cs; scored.smoothness = SmoothnessScorer.overall(cs) }
@@ -429,6 +444,8 @@ final class RunModel {
         let ghost = GhostComparison.previous(for: record, in: RunStore.shared.records)
             .flatMap { GhostComparison.compare(record, with: $0) }
         RunStore.shared.upsert(record)
+        Leaderboards.shared.submit(record)
+        Challenges.shared.runFinished(record)
         if let ghost { say(ghost.spokenSummary) }
         if apexOn, apex.graded > 0 {
             let o = ApexStore.shared.finish(route: route.name, session: apex, hairpinsClean: hairpinsClean)

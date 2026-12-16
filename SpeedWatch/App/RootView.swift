@@ -12,6 +12,7 @@ struct RootView: View {
     @State private var look = Appearance.shared
     @AppStorage(MyScenes.onboardedKey) private var onboarded = false
     @State private var showWelcome = false
+    @State private var crash = CrashDetector.shared
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -46,6 +47,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
+        .fullScreenCover(isPresented: $crash.isAlerting) { CrashAlertView() }
         .onChange(of: onboarded) { _, done in if done { showWelcome = false } }
         .onAppear { showWelcome = RootView.wantsWelcome(onboarded: onboarded) }
         .fullScreenCover(isPresented: $showCameras) {
@@ -78,6 +80,7 @@ struct RootView: View {
         case "bike": router.tab = .bike
         default: break
         }
+        if d.bool(forKey: "SWCrashDemo") { CrashDetector.shared.trigger(test: true) }
         if d.bool(forKey: "SWScenicCheck") {
             Task { await ScenicCheck.run() }
         }
