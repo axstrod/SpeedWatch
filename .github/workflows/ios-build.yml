@@ -214,12 +214,22 @@ jobs:
 
       - name: Unit tests (AlertEngine)
         timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build -only-testing:SpeedWatchTests \
-            | tee unit.log | grep -E "Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)"
+            | tee unit.log | grep -E "Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" || {
+              # Failures as annotations + diag file: readable before the job ends.
+              grep -E "error:|failed|Fatal|crash" unit.log | head -40 > unit-fail.txt
+              while read -r l; do echo "::error title=Unit test::$(echo "$l" | cut -c1-900)"; done < <(head -15 unit-fail.txt)
+              tail -c 40000 unit.log >> unit-fail.txt
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/diag/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-unit.txt" \
+                -f message="diag [isin]" -f branch=claude/diag -f content="$(base64 < unit-fail.txt | tr -d '\n')" >/dev/null 2>&1 || true
+              exit 1
+            }
 
       - name: Simulated drive (alerts, heading gating, over-limit, stationary)
         if: always()
