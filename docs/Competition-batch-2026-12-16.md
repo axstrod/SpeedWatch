@@ -9,7 +9,7 @@ challenges, clubs and convoy; last, Apple Watch.
 | Feature | Where | Works on the sideloaded build? |
 |---|---|---|
 | Offline mountain maps | Twisties › any route › "Download offline map". You › Offline maps lists them. Every route you open with signal is also saved, so it arms in a dead zone. | Yes |
-| Story card + video | Run summary › Story card (1080×1920 image) and Make video (8 s, the route drawing itself, corner dots by smoothness). No top speed or time on either. | Yes |
+| Story card + video | Run summary › Story card (1080×1920 image) and Make video (8 s, the route drawing itself, corner dots by smoothness). Both show time and top speed with a disclaimer: they aren't a target, it's not a race, drive within your limits and the road conditions. | Yes |
 | Smoothness leaderboards | Twisties › route briefing › "Smoothest drivers" (this season / all time). Runs post automatically; toggle in You. | After migration 0007 |
 | Crash detection + SOS | You › Crash detection and SOS. Hard impact (4 g+) at 20 mph+ followed by a stop → alarm, 30 s countdown, then a text to your contact. | Alarm and one-tap Messages: yes. Automatic text: after the `sos` function + Twilio |
 | CarPlay | Car screen: map with cameras and your speed, camera alerts as banners, Twisties list (guides you to the start), nearby cameras. | Needs Apple's CarPlay entitlement (paid account) |

@@ -278,8 +278,10 @@ struct PostRunView: View {
                     if let msg = Leaderboards.shared.lastPostResult {
                         Text(msg).font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text("Times and speeds stay on this phone. Leaderboards rank smoothness only.")
+                    Text(ShareMedia.disclaimer + " Leaderboards rank smoothness only.")
                         .font(.footnote).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
                 }
                 .padding(.vertical)
             }

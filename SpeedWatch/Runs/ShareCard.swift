@@ -5,9 +5,16 @@ import UIKit
 
 /// Shareable run media for Instagram and TikTok: a 9:16 story card and an
 /// 8-second video of the route drawing itself, corner dots coloured by
-/// smoothness. Neither shows top speed or time: what's shared is how smooth
-/// the drive was, which keeps posts clear of street-racing trouble.
+/// smoothness. Both show top speed and run time with a short disclaimer
+/// (John, 2026-12-16): they're a record, not a target.
 enum ShareMedia {
+    static func time(_ t: TimeInterval) -> String {
+        let m = Int(t) / 60, s = Int(t) % 60
+        return m >= 60 ? String(format: "%d:%02d:%02d", m / 60, m % 60, s) : String(format: "%d:%02d", m, s)
+    }
+
+    static let disclaimer = "Top speed and time aren't a target. It's not a race: take your time and drive within your limits and the road conditions."
+
     /// Route shape fitted into a box (north up, aspect kept), as points.
     static func fit(_ path: [[Double]], into box: CGRect) -> [CGPoint] {
         let pts = path.filter { $0.count >= 2 }
@@ -74,11 +81,21 @@ struct StoryCard: View {
                 Text(head.label).font(.system(size: 15, weight: .bold).width(.condensed)).tracking(2)
                     .foregroundStyle(.white.opacity(0.7))
             }
-            HStack(spacing: 22) {
-                stat(String(format: "%.1f", record.miles), "MILES")
-                stat("\(record.corners)", "CORNERS")
-                stat("\(record.cleanRunScore)", "CLEAN RUN")
+            Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 10) {
+                GridRow {
+                    stat(String(format: "%.1f", record.miles), "MILES")
+                    stat(ShareMedia.time(record.duration), "TIME")
+                    stat(String(format: "%.0f", record.maxMph), "TOP MPH")
+                }
+                GridRow {
+                    stat("\(record.corners)", "CORNERS")
+                    stat("\(record.cleanRunScore)", "CLEAN RUN")
+                    stat(String(format: "%.0f", record.avgMph), "AVG MPH")
+                }
             }
+            Text(ShareMedia.disclaimer)
+                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Text("SPEEDWATCH").font(.system(size: 13, weight: .heavy)).tracking(3)
                 Spacer()
@@ -209,12 +226,22 @@ enum RunVideoMaker {
         // Score counts up with the line.
         let value: String
         if let v = Int(head.value) { value = "\(Int((Double(v) * progress).rounded()))" } else { value = head.value }
-        text(value, at: CGPoint(x: 80, y: H - 560), size: 260, weight: .bold, color: accent, width: W - 160, mono: true)
-        text(head.label, at: CGPoint(x: 90, y: H - 290), size: 44, weight: .bold, color: UIColor(white: 1, alpha: 0.7), width: W - 160)
-        let stats = String(format: "%.1f MI   ·   %d CORNERS   ·   CLEAN %d", r.miles, r.corners, r.cleanRunScore)
-        text(stats, at: CGPoint(x: 90, y: H - 220), size: 40, weight: .semibold, color: .white, width: W - 160)
-        text("SPEEDWATCH  ·  Smooth beats fast", at: CGPoint(x: 90, y: H - 130), size: 36, weight: .heavy,
+        text(value, at: CGPoint(x: 80, y: H - 640), size: 240, weight: .bold, color: accent, width: W - 160, mono: true)
+        text(head.label, at: CGPoint(x: 90, y: H - 385), size: 44, weight: .bold, color: UIColor(white: 1, alpha: 0.7), width: W - 160)
+        let stats = String(format: "%.1f MI  ·  %@  ·  TOP %.0f MPH", r.miles, ShareMedia.time(r.duration), r.maxMph)
+        text(stats, at: CGPoint(x: 90, y: H - 320), size: 40, weight: .semibold, color: .white, width: W - 160)
+        let stats2 = String(format: "%d CORNERS  ·  CLEAN RUN %d", r.corners, r.cleanRunScore)
+        text(stats2, at: CGPoint(x: 90, y: H - 265), size: 40, weight: .semibold, color: .white, width: W - 160)
+        paragraph(ShareMedia.disclaimer, in: CGRect(x: 90, y: H - 200, width: W - 180, height: 90), size: 28,
+                  color: UIColor(white: 1, alpha: 0.6))
+        text("SPEEDWATCH", at: CGPoint(x: 90, y: H - 95), size: 36, weight: .heavy,
              color: UIColor(white: 1, alpha: 0.6), width: W - 160)
+    }
+
+    private static func paragraph(_ s: String, in rect: CGRect, size: CGFloat, color: UIColor) {
+        let style = NSMutableParagraphStyle(); style.lineBreakMode = .byWordWrapping
+        (s as NSString).draw(in: rect, withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .regular),
+                                                        .foregroundColor: color, .paragraphStyle: style])
     }
 
     private static func text(_ s: String, at p: CGPoint, size: CGFloat, weight: UIFont.Weight, color: UIColor,
@@ -296,7 +323,7 @@ extension RunRecord {
             return [37.200 - 0.045 * t + 0.004 * sin(t * 19), -121.875 + 0.03 * t + 0.006 * sin(t * 11), Double(i) * 4]
         }
         var r = RunRecord(routeName: "Hicks Road", templateID: "t-hicks", start: Date().addingTimeInterval(-1100),
-                          end: Date(), miles: 6.4, maxMph: 0, corners: 38, camerasPassed: 0, missedTurns: 0,
+                          end: Date(), miles: 6.4, maxMph: 38, corners: 38, camerasPassed: 0, missedTurns: 0,
                           overLimitAlerts: 0, signalLosses: 0, cleanRunScore: 100, path: path)
         r.smoothness = 87
         r.cornerScores = stride(from: 10, to: 230, by: 22).enumerated().map { k, i in
