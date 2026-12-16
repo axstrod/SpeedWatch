@@ -127,15 +127,14 @@ struct BriefingView: View {
             .contentShape(Capsule())
             .onLongPressGesture(minimumDuration: 1.0, perform: {
                 arming = false
-                run.start()
-                showRun = true
+                CrashDetector.shared.beforeDrive { run.start(); showRun = true }
             }, onPressingChanged: { arming = $0 })
             .disabled(run.phase != .briefing)
             .opacity(run.phase == .briefing ? 1 : 0.4)
             .accessibilityLabel("Start run")
             .accessibilityHint("Press and hold to arm the run")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { run.start(); showRun = true }
+            .accessibilityAction { CrashDetector.shared.beforeDrive { run.start(); showRun = true } }
             .accessibilityIdentifier("armRun")
             Text("Free runs used: \(min(RunModel.completedRuns, 3)) of 3").font(.caption2).foregroundStyle(.secondary)
         }

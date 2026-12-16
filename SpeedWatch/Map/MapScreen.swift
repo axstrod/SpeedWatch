@@ -407,7 +407,7 @@ struct MapScreen: View {
 
     private var tripButton: some View {
         Button {
-            trip.isActive ? trip.stop() : trip.start()
+            if trip.isActive { trip.stop() } else { CrashDetector.shared.beforeDrive { trip.start() } }
         } label: {
             Label(trip.isActive ? "Stop" : "Start",
                   systemImage: trip.isActive ? "stop.fill" : defaultKind.icon)

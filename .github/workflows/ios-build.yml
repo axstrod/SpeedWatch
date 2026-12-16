@@ -197,6 +197,7 @@ jobs:
           shot clubs -SWTab garage -SWGarage clubs
           shot crash-settings -SWTab garage -SWGarage crash
           shot crash-alert -SWCrashDemo YES
+          shot sos-prompt -SWTab garage -SWGarage sosprompt
           shot bike -SWTab bike
           shot bike-detail -SWTab bike -SWBikeTrail b-u-con-trail
           shot bike-detail-unsanctioned -SWTab bike -SWBikeTrail b-sweetness

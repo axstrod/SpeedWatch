@@ -167,7 +167,9 @@ struct RoutePreviewCard: View {
                 .accessibilityHint("Plays the route in 3D, as if you were driving it")
                 .accessibilityIdentifier("previewDrive")
                 }
-                Button { nav.start() } label: {
+                Button {
+                    if AppModel.shared.trip.isActive { nav.start() } else { CrashDetector.shared.beforeDrive { nav.start() } }
+                } label: {
                     Label("Start", systemImage: "location.north.line.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)

@@ -112,6 +112,7 @@ struct GarageScreen: View {
                 case "badges": ChallengesScreen()
                 case "clubs": ClubsScreen()
                 case "crash": CrashSettingsScreen()
+                case "sosprompt": CrashDrivePrompt { _, _ in }
                 case "story": ScrollView { StoryCard(record: .demo).padding(.top) }
                 default: EmptyView()
                 }

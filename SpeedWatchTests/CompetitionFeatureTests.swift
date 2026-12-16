@@ -40,6 +40,13 @@ final class CompetitionFeatureTests: XCTestCase {
         XCTAssertNil(c.impactAt)
     }
 
+    func testSOSTemplateFill() {
+        let t = Date(timeIntervalSince1970: 0)
+        let s = CrashDetector.fill("{name} has crashed on {road}", name: "John", road: "Hicks Road", time: t)
+        XCTAssertEqual(s, "John has crashed on Hicks Road")
+        XCTAssertEqual(CrashDetector.fill("{name} on {road}", name: "", road: nil, time: t), "Your friend on an unknown road")
+    }
+
     // MARK: OBD-II
 
     func testOBDParsesRPMWithAndWithoutSpaces() {

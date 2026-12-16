@@ -84,6 +84,30 @@ final class CrashDetector {
     }
     var isReady: Bool { enabled && Self.validPhone(contactPhone) }
 
+    /// The user's own wording. {name}, {road} and {time} are filled in; the
+    /// location link and the "sent automatically" note are always added after it.
+    static let defaultTemplate = "{name} may have crashed on {road} at {time}."
+    var template: String {
+        get { UserDefaults.standard.string(forKey: "sosTemplate").flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultTemplate }
+        set { UserDefaults.standard.set(newValue, forKey: "sosTemplate") }
+    }
+    /// Ask before every drive (default) or use the remembered choice.
+    var askBeforeDrive: Bool {
+        get { UserDefaults.standard.object(forKey: "sosAskBeforeDrive") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "sosAskBeforeDrive") }
+    }
+    /// The last choice; also used for drives that start on their own (auto-detected, CarPlay, convoy).
+    var rememberedChoice: Bool {
+        get { UserDefaults.standard.object(forKey: "sosRememberedChoice") as? Bool ?? false }
+        set { UserDefaults.standard.set(newValue, forKey: "sosRememberedChoice") }
+    }
+    /// This drive's choice from the pre-drive prompt (nil = use the remembered choice).
+    private(set) var armedThisDrive: Bool?
+    var isArmed: Bool { isReady && (armedThisDrive ?? rememberedChoice) }
+    @ObservationIgnored private var road: String?
+
+    static let disclaimer = "Crash detection can miss a crash or mistake a hard jolt for one. It doesn't call 911 and doesn't replace Apple's Crash Detection or emergency services. Texts go out automatically only when SpeedWatch's texting service is set up and you have signal; otherwise you get a one-tap button to send it yourself."
+
     @ObservationIgnored private let motion = CMMotionManager()
     @ObservationIgnored private let queue = OperationQueue()
     @ObservationIgnored private var logic = CrashLogic()
@@ -101,7 +125,8 @@ final class CrashDetector {
     // MARK: Trip hooks
 
     func tripStarted() {
-        guard isReady, motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
+        guard isArmed, motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
+        print("SpeedWatch CRASH armed for this drive"); fflush(stdout)
         logic = CrashLogic()
         motion.deviceMotionUpdateInterval = 1.0 / 50
         motion.startDeviceMotionUpdates(to: queue) { [weak self] m, _ in
@@ -116,6 +141,58 @@ final class CrashDetector {
 
     func tripStopped() {
         motion.stopDeviceMotionUpdates()
+        armedThisDrive = nil
+    }
+
+    /// Fills the user's template. Pure, so it's unit-tested.
+    nonisolated static func fill(_ template: String, name: String, road: String?, time: Date) -> String {
+        template
+            .replacingOccurrences(of: "{name}", with: name.isEmpty ? "Your friend" : name)
+            .replacingOccurrences(of: "{road}", with: road.flatMap { $0.isEmpty ? nil : $0 } ?? "an unknown road")
+            .replacingOccurrences(of: "{time}", with: time.formatted(date: .omitted, time: .shortened))
+    }
+
+    // MARK: Before each drive
+
+    /// Runs `go` after the user picks SOS on or off for this drive (or straight
+    /// away when they've chosen not to be asked). Shown over whatever is on screen.
+    func beforeDrive(_ go: @escaping () -> Void) {
+        let ci = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-SW") || $0 == "-UITest" }
+        guard askBeforeDrive, !ci else { go(); return }
+        let host = UIHostingController(rootView: CrashDrivePrompt { [weak self] on, remember in
+            self?.armedThisDrive = on
+            self?.rememberedChoice = on
+            if remember { self?.askBeforeDrive = false }
+            Self.topController()?.dismiss(animated: true) { go() }
+        })
+        host.modalPresentationStyle = .pageSheet
+        host.sheetPresentationController?.detents = [.large()]
+        host.isModalInPresentation = true
+        guard let top = Self.topController() else { go(); return }
+        top.present(host, animated: true)
+    }
+
+    private static func topController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive } ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        var top = scene?.windows.first { $0.isKeyWindow }?.rootViewController ?? scene?.windows.first?.rootViewController
+        while let p = top?.presentedViewController, !p.isBeingDismissed { top = p }
+        return top
+    }
+
+    /// The road for {road}: the run's current road, else a street-name lookup.
+    private func findRoad() {
+        if AppModel.shared.run.isActive, let r = AppModel.shared.run.guide?.stayOn, !r.isEmpty { road = r; return }
+        if let step = AppModel.shared.nav.progress?.nextManeuver?.instruction {
+            let r = RunGuide.roadName(in: step)
+            if !r.isEmpty { road = r }
+        }
+        guard let l = lastFix else { return }
+        CLGeocoder().reverseGeocodeLocation(l) { [weak self] marks, _ in
+            let name = marks?.first?.thoroughfare
+            Task { @MainActor in if let name, !name.isEmpty { self?.road = name } }
+        }
     }
 
     func fix(_ l: CLLocation) {
@@ -139,6 +216,8 @@ final class CrashDetector {
         print(String(format: "SpeedWatch CRASH DETECTED %.1f g", g)); fflush(stdout)
         let deadline = Date().addingTimeInterval(TimeInterval(Self.countdownSeconds))
         phase = .countdown(deadline)
+        road = nil
+        findRoad()
         notify()
         let line = "Crash detected. Tap I'm OK to cancel, or SpeedWatch will text \(contactName.isEmpty ? "your emergency contact" : contactName) in \(Self.countdownSeconds) seconds."
         speech.speak(AVSpeechUtterance(string: line))
@@ -169,15 +248,14 @@ final class CrashDetector {
     }
 
     var message: String {
-        let who = myName.isEmpty ? "Your friend" : myName
-        var text = "SpeedWatch crash alert: \(who) may have crashed at \(Date().formatted(date: .omitted, time: .shortened))."
+        var text = "SpeedWatch crash alert: " + Self.fill(template, name: myName, road: road, time: Date())
         if let l = lastFix {
             text += String(format: " Location: https://maps.apple.com/?ll=%.6f,%.6f&q=Crash", l.coordinate.latitude, l.coordinate.longitude)
             text += " (within about \(Units.distance(max(5, l.horizontalAccuracy))))."
         } else {
             text += " Location unknown."
         }
-        text += " Sent automatically because they didn't respond for \(Self.countdownSeconds) seconds. Call them, and call 911 if you can't reach them."
+        text += " Sent automatically because they didn't tap I'm OK within \(Self.countdownSeconds) seconds. Call them, and call 911 if you can't reach them."
         return text
     }
 
@@ -340,6 +418,29 @@ struct CrashSettingsScreen: View {
                     .keyboardType(.phonePad).textContentType(.telephoneNumber)
                 TextField("Your name (in the text)", text: Binding(get: { crash.myName }, set: { crash.myName = $0 }))
             }
+            Section {
+                TextField("Message", text: Binding(get: { crash.template }, set: { crash.template = $0 }), axis: .vertical)
+                    .lineLimit(2...5)
+                    .accessibilityIdentifier("sosTemplate")
+                Text("Preview: " + CrashDetector.fill(crash.template, name: crash.myName, road: "Hicks Road", time: Date())
+                     + " Location: (map link) … Sent automatically …")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Reset to the default wording") { crash.template = CrashDetector.defaultTemplate }
+                    .font(.footnote)
+            } header: {
+                Text("What the text says")
+            } footer: {
+                Text("{name} becomes your name, {road} the road you're on, {time} the time. Your location link and a note that it was sent automatically are always added.")
+            }
+            Section {
+                Toggle("Ask before every drive", isOn: Binding(get: { crash.askBeforeDrive }, set: { crash.askBeforeDrive = $0 }))
+                Toggle("SOS on for drives that start by themselves", isOn: Binding(get: { crash.rememberedChoice }, set: { crash.rememberedChoice = $0 }))
+            } footer: {
+                Text("Drives that start on their own (auto-detected, CarPlay, convoy) use the second switch. Your last answer to the pre-drive question also sets it.")
+            }
+            Section("Please read") {
+                Text(CrashDetector.disclaimer).font(.footnote).foregroundStyle(.secondary)
+            }
             if crash.enabled && !CrashDetector.validPhone(crash.contactPhone) {
                 Text("Add a mobile number to switch crash detection on.").foregroundStyle(.orange)
             }
@@ -351,5 +452,73 @@ struct CrashSettingsScreen: View {
             }
         }
         .navigationTitle("Crash detection")
+    }
+}
+
+
+/// Before each drive: SOS on or off for this one, with the disclaimer and the
+/// contact and message right there to check or change.
+struct CrashDrivePrompt: View {
+    var onChoose: (_ on: Bool, _ remember: Bool) -> Void
+    @State private var crash = CrashDetector.shared
+    @State private var remember = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Crash SOS for this drive?", systemImage: "car.side.rear.and.collision.and.car.side.front")
+                            .font(.title3.weight(.bold))
+                        Text("If a crash is detected and you don't tap I'm OK within 30 seconds, your contact gets a text with your location.")
+                            .font(.subheadline)
+                    }
+                    .padding(.vertical, 4)
+                }
+                Section("Who gets the text") {
+                    TextField("Their name", text: Binding(get: { crash.contactName }, set: { crash.contactName = $0 }))
+                    TextField("Their mobile number", text: Binding(get: { crash.contactPhone }, set: { crash.contactPhone = $0 }))
+                        .keyboardType(.phonePad).textContentType(.telephoneNumber)
+                    TextField("Your name", text: Binding(get: { crash.myName }, set: { crash.myName = $0 }))
+                }
+                Section {
+                    TextField("Message", text: Binding(get: { crash.template }, set: { crash.template = $0 }), axis: .vertical)
+                        .lineLimit(2...4)
+                } header: {
+                    Text("What it says")
+                } footer: {
+                    Text("{name}, {road} and {time} are filled in. Your location link is always added.")
+                }
+                Section("Please read") {
+                    Text(CrashDetector.disclaimer).font(.footnote).foregroundStyle(.secondary)
+                }
+                Section {
+                    Toggle("Don't ask again (change in You › Crash detection)", isOn: $remember).font(.footnote)
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 10) {
+                    Button {
+                        crash.enabled = true
+                        onChoose(true, remember)
+                    } label: {
+                        Text("Turn on SOS for this drive").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.borderedProminent).tint(.green).foregroundStyle(.black)
+                    .disabled(!CrashDetector.validPhone(crash.contactPhone))
+                    .accessibilityIdentifier("sosOn")
+                    Button { onChoose(false, remember) } label: {
+                        Text("Drive without it").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("sosOff")
+                }
+                .padding()
+                .background(.bar)
+            }
+            .navigationTitle("Before you go")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .preferredColorScheme(.dark)
     }
 }
