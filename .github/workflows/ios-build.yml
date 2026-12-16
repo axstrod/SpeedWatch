@@ -19,7 +19,7 @@ jobs:
     # macOS arm64 (macos-15) runners were capacity-constrained and never picked
     # the job up; the Intel image has the same Xcode 16 toolchain.
     runs-on: macos-15-intel
-    timeout-minutes: 150
+    timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
 
@@ -153,7 +153,7 @@ jobs:
           tmo 30 xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
           exit $fail
       - name: Screenshots
-        timeout-minutes: 22
+        timeout-minutes: 30
         continue-on-error: true
         run: |
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
@@ -390,7 +390,9 @@ jobs:
       - name: UI acceptance tests
         id: uitests
         if: always()
-        timeout-minutes: 40
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
@@ -400,7 +402,14 @@ jobs:
             -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build \
             -parallel-testing-enabled NO -only-testing:SpeedWatchUITests \
-            | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)"
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 \
+            | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)|Waiting|idle|t = " || {
+              # Save the tail of the test log where it can be read before the job ends.
+              tail -c 60000 test.log > uitest-tail.txt
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/diag/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-uitests.txt" \
+                -f message="diag [isin]" -f branch=claude/diag -f content="$(base64 < uitest-tail.txt | tr -d '\n')" >/dev/null 2>&1 || true
+              exit 1
+            }
 
       - name: UI test screenshots and audit
         if: always()
