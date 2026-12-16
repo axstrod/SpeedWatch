@@ -16,9 +16,9 @@ jobs:
   build:
     # The survey branch only re-traces roads; it doesn't need a full build.
     if: github.ref != 'refs/heads/claude/survey' && !contains(github.event.head_commit.message, '[trails]') && !contains(github.event.head_commit.message, '[bounds]') && !contains(github.event.head_commit.message, '[elev]') && !contains(github.event.head_commit.message, '[isin]') && !contains(github.event.head_commit.message, '[extra]') && !contains(github.event.head_commit.message, '[milp]') && !contains(github.event.head_commit.message, '[milpelev]')
-    # macOS arm64 (macos-15) runners were capacity-constrained and never picked
-    # the job up; the Intel image has the same Xcode 16 toolchain.
-    runs-on: macos-15-intel
+    # Intel (macos-15-intel) runners stopped picking jobs up on 2026-12-16;
+    # arm64 macos-15 has the same Xcode toolchain.
+    runs-on: macos-15
     timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
