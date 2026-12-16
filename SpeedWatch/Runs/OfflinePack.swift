@@ -21,6 +21,7 @@ struct PlannedLeg: Codable, Hashable {
         self.points = points; self.steps = steps; self.seconds = seconds
     }
 
+    @MainActor
     init(_ route: MKRoute) {
         points = NavigationModel.coordinates(route.polyline).map { [$0.latitude, $0.longitude] }
         steps = route.steps.compactMap { s in
