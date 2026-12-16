@@ -53,6 +53,7 @@
 		5A0000000000000000000101 /* SpeedWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeedWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000201 /* SpeedWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeedWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000301 /* SpeedWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SpeedWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A0000000000000000000401 /* SpeedWatchWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpeedWatchWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -104,6 +105,11 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		5A0000000000000000000411 /* SpeedWatchWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SpeedWatchWatch;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -135,6 +141,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A0000000000000000000430 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -144,6 +157,7 @@
 				5A0000000000000000000011 /* SpeedWatch */,
 				5A0000000000000000000312 /* Shared */,
 				5A0000000000000000000311 /* SpeedWatchWidgets */,
+				5A0000000000000000000411 /* SpeedWatchWatch */,
 				5A0000000000000000000211 /* SpeedWatchTests */,
 				5A0000000000000000000111 /* SpeedWatchUITests */,
 				5A0000000000000000000041 /* Products */,
@@ -157,6 +171,7 @@
 				5A0000000000000000000101 /* SpeedWatchUITests.xctest */,
 				5A0000000000000000000201 /* SpeedWatchTests.xctest */,
 				5A0000000000000000000301 /* SpeedWatchWidgets.appex */,
+				5A0000000000000000000401 /* SpeedWatchWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -258,6 +273,28 @@
 			productReference = 5A0000000000000000000301 /* SpeedWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5A0000000000000000000420 /* SpeedWatchWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A0000000000000000000460 /* Build configuration list for PBXNativeTarget "SpeedWatchWatch" */;
+			buildPhases = (
+				5A0000000000000000000431 /* Sources */,
+				5A0000000000000000000430 /* Frameworks */,
+				5A0000000000000000000432 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A0000000000000000000411 /* SpeedWatchWatch */,
+			);
+			name = SpeedWatchWatch;
+			packageProductDependencies = (
+			);
+			productName = SpeedWatchWatch;
+			productReference = 5A0000000000000000000401 /* SpeedWatchWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -282,6 +319,9 @@
 					5A0000000000000000000320 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					5A0000000000000000000420 = {
+						CreatedOnToolsVersion = 16.0;
+					};
 				};
 			};
 			buildConfigurationList = 5A0000000000000000000070 /* Build configuration list for PBXProject "SpeedWatch" */;
@@ -302,6 +342,7 @@
 				5A0000000000000000000220 /* SpeedWatchTests */,
 				5A0000000000000000000120 /* SpeedWatchUITests */,
 				5A0000000000000000000320 /* SpeedWatchWidgets */,
+				5A0000000000000000000420 /* SpeedWatchWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -329,6 +370,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5A0000000000000000000332 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000432 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -366,6 +414,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A0000000000000000000431 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -387,6 +442,60 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		5A0000000000000000000461 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = SpeedWatch;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.axstrod.SpeedWatch;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axstrod.SpeedWatch.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		5A0000000000000000000462 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = SpeedWatch;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.axstrod.SpeedWatch;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axstrod.SpeedWatch.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		5A0000000000000000000071 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -615,6 +724,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5A0000000000000000000460 /* Build configuration list for PBXNativeTarget "SpeedWatchWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A0000000000000000000461 /* Debug */,
+				5A0000000000000000000462 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		5A0000000000000000000060 /* Build configuration list for PBXNativeTarget "SpeedWatch" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -129,6 +129,7 @@ final class TripSession {
         guard kind.roadAlerts else { nearestLimit = nil; return }   // bikes and aircraft: no road alerts
         let near = AlertEngine.nearestZone(fix: fix, near: nearby)
         nearestLimit = near.flatMap { $0.0.limit(in: $0.1) }
+        WatchBridge.shared.speed(speedMph, limit: nearestLimit)
         if let event = AlertEngine.evaluate(fix: fix, near: nearby, state: &state) {
             lastEvent = event
             recorder.cameraPasses += 1
@@ -137,6 +138,7 @@ final class TripSession {
             print("SpeedWatch ALERT \(event.camera.street): \(text)")
             fflush(stdout)
             player.play(event)
+            if case .overLimit = event { WatchBridge.shared.camera(text, over: true) } else { WatchBridge.shared.camera(text, over: false) }
         }
         let ahead = store.nearest(to: l.coordinate, within: 800)
         let alertText = ahead.map { c in

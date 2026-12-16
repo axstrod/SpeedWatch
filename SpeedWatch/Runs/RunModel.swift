@@ -305,6 +305,7 @@ final class RunModel {
         }
         let first = cues.first { $0.isCorner || $0.isJunction }
         say("Run armed. Stay on \(guide?.stayOn ?? route.name)." + (first.map { " First, \($0.label)." } ?? ""))
+        WatchBridge.shared.run(started: true, name: route.name)
         print("SpeedWatch RUN START \(route.name)"); fflush(stdout)
     }
 
@@ -381,7 +382,9 @@ final class RunModel {
         for e in events {
             switch e {
             case .speak(let text): say(text)
-            case .callout(let text, let pan): say(text, pan: pan)
+            case .callout(let text, let pan):
+                say(text, pan: pan)
+                WatchBridge.shared.cue(text, pan: pan)
             case .chime: Chime.play()
             case .missedTurn(let target, let name):
                 print("SpeedWatch RUN MISSED \(name)"); fflush(stdout)
@@ -456,6 +459,7 @@ final class RunModel {
         if (guide?.arrived ?? false) || along > (guide?.total ?? 0) * 0.9 {
             UserDefaults.standard.set(Self.completedRuns + 1, forKey: "completedRuns")
         }
+        WatchBridge.shared.run(started: false, name: route.name)
         finished = record
         phase = .finished
         print("SpeedWatch RUN FINISH score=\(record.cleanRunScore) corners=\(record.corners) missed=\(missed)"); fflush(stdout)

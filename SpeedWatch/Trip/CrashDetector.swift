@@ -149,7 +149,7 @@ final class CrashDetector {
         }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(Self.countdownSeconds), repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { Task { await self?.sendSOS() } }
+            Task { @MainActor in await self?.sendSOS() }
         }
     }
 

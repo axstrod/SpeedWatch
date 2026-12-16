@@ -200,7 +200,7 @@ final class ConvoySession {
         if !trip.isActive { trip.start(); startedTrip = trip.isActive }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { Task { await self?.tick() } }
+            Task { @MainActor in await self?.tick() }
         }
         Task { await tick() }
         print("SpeedWatch CONVOY \(v.code)"); fflush(stdout)

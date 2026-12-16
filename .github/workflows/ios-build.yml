@@ -52,6 +52,17 @@ jobs:
           ls build/Build/Products/Debug-iphonesimulator/SpeedWatch.app | grep -i "AppIcon" || { echo "No app icon in bundle"; exit 1; }
           /usr/libexec/PlistBuddy -c "Print :CFBundleIcons" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist
 
+      - name: Build Apple Watch app (watchOS Simulator)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          xcodebuild build -project SpeedWatch.xcodeproj -target SpeedWatchWatch -sdk watchsimulator \
+            -configuration Debug SYMROOT="$PWD/watchbuild" CODE_SIGNING_ALLOWED=NO \
+            | tee watch.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" watch.log
+          ls watchbuild/Debug-watchsimulator/
+
       - name: Launch in Simulator and check camera count
         timeout-minutes: 15
         run: |
