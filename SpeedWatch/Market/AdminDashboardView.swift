@@ -216,7 +216,7 @@ struct AdminDashboardView: View {
                             Text(l.title).font(.subheadline.weight(.semibold))
                             if l.isDemo { DemoBadge() }
                         }
-                        AccessBadge(access: l.access)
+                        MarketAccessBadge(access: l.access)
                         if !l.accessEvidence.isEmpty {
                             Text("Evidence: \(l.accessEvidence)").font(.caption).foregroundStyle(.secondary)
                         }

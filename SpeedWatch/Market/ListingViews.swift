@@ -143,7 +143,7 @@ struct ListingDetailView: View {
 
     private func accessCard(_ l: Listing) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            AccessBadge(access: l.access)
+            MarketAccessBadge(access: l.access)
             Text(l.access.explainer).font(.footnote)
             if l.sensitive {
                 Label("Sensitive area: the exact route stays private, even after purchase.", systemImage: "leaf.fill")

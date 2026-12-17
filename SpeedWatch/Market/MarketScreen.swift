@@ -252,7 +252,7 @@ struct MarketEmptyState: View {
 
 // MARK: - Cards
 
-struct AccessBadge: View {
+struct MarketAccessBadge: View {
     let access: AccessClass
     var compact = false
     var color: Color {
@@ -322,7 +322,7 @@ struct ListingRow: View {
                     Text(listing.region).lineLimit(1)
                 }
                 .font(.caption).foregroundStyle(.secondary)
-                AccessBadge(access: listing.access, compact: true)
+                MarketAccessBadge(access: listing.access, compact: true)
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 2) {
@@ -360,7 +360,7 @@ struct BookingTile: View {
                     Text("max \(listing.capacity ?? 0)")
                 }
                 .font(.caption).foregroundStyle(.secondary)
-                AccessBadge(access: listing.access, compact: true)
+                MarketAccessBadge(access: listing.access, compact: true)
             }
             .padding(10)
         }

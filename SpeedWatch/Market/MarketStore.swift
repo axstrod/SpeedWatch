@@ -68,7 +68,7 @@ final class MarketStore {
         }
     }
 
-    static var defaultURL: URL? {
+    nonisolated static var defaultURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("market-test.json")
     }
