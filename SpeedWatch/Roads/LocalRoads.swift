@@ -356,7 +356,7 @@ struct LocalRoadsScreen: View {
     }
 }
 
-/// One backroad: measured shape, traffic, what people say, route to the start.
+/// One backroad: measured shape, traffic, what people say (no source lines), route to the start.
 struct LocalRoadDetail: View {
     let area: LocalRoads
     let road: LocalRoad
@@ -390,10 +390,7 @@ struct LocalRoadDetail: View {
             if !road.says.isEmpty {
                 Section("What people say") {
                     ForEach(road.says, id: \.self) { s in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(s.text).font(.subheadline)
-                            Text("Paraphrased from \(s.src)").font(.caption).foregroundStyle(.secondary)
-                        }
+                        Text(s.text).font(.subheadline)
                     }
                 }
             }
