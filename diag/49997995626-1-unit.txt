@@ -1,0 +1,503 @@
+2026-12-17 07:51:44.246650+0000 SpeedWatch[82771:215182] [MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x600000087c80>) for <MKCoreLocationProvider: 0x600003510c60> did fail with error: Error Domain=kCLErrorDomain Code=0 "(null)"
+/Users/runner/work/SpeedWatch/SpeedWatch/SpeedWatchTests/CultureTests.swift:61: error: -[SpeedWatchTests.CultureTests testSweepingNextWindow] : XCTAssertEqual failed: ("1st & 3rd Tue, 8 AM–10 AM") is not equal to ("1st & 3rd Tuesday, 8 AM–10 AM")
+Test Case '-[SpeedWatchTests.CultureTests testSweepingNextWindow]' failed (1.575 seconds).
+/Users/runner/work/SpeedWatch/SpeedWatch/SpeedWatchTests/CultureTests.swift:27: error: -[SpeedWatchTests.CultureTests testThirdSaturdayOnlyInSeason] : XCTAssertEqual failed: ("3rd Sat monthly, M03–M10") is not equal to ("3rd Saturday monthly, Mar–Oct")
+Test Case '-[SpeedWatchTests.CultureTests testThirdSaturdayOnlyInSeason]' failed (0.020 seconds).
+Test Suite 'CultureTests' failed at 2026-12-17 07:52:15.268.
+Test Suite 'SpeedWatchTests.xctest' failed at 2026-12-17 07:52:18.011.
+Test Suite 'All tests' failed at 2026-12-17 07:52:18.013.
+dWatchTests.BikeCoachTests testHairpinIsASwitchbackRight]' started.
+Test Case '-[SpeedWatchTests.BikeCoachTests testHairpinIsASwitchbackRight]' passed (0.051 seconds).
+Test Case '-[SpeedWatchTests.BikeCoachTests testLiveCallsAheadAndLearnsJumps]' started.
+SpeedWatch BIKE coach on b-emma-mccrary-trail
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 10 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 40 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 60 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 100 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 160 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 275 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 555 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 580 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 605 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 635 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 680 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 795 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 880 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 950 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 970 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1050 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1135 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1235 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 1525 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1710 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 1805 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1900 m
+SpeedWatch BIKE coach on b-emma-mccrary-trail
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 10 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 40 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 60 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 100 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 160 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 275 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 555 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 580 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 605 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 635 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 680 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 795 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 880 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 950 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 970 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Jump at 993 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1050 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1135 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1235 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 1525 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1710 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 1805 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1900 m
+SpeedWatch BIKE coach on b-emma-mccrary-trail
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight right at 1900 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 1805 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight right at 1710 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1525 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 1235 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 1135 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight right at 1050 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Jump at 993 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 970 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 950 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 880 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 795 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 680 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 635 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 605 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 580 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 555 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 275 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 160 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 100 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 60 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 40 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight right at 10 m
+SpeedWatch BIKE coach on b-emma-mccrary-trail
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 10 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 40 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 60 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 100 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 160 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 275 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 555 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 580 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 605 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 635 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 680 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 795 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback left at 880 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 950 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 970 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Jump at 993 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1050 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1135 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Right at 1235 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Left at 1525 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1710 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Switchback right at 1805 m
+SpeedWatch BIKE coach b-emma-mccrary-trail Tight left at 1900 m
+Test Case '-[SpeedWatchTests.BikeCoachTests testLiveCallsAheadAndLearnsJumps]' passed (0.501 seconds).
+Test Case '-[SpeedWatchTests.BikeCoachTests testSteepFromProfile]' started.
+Test Case '-[SpeedWatchTests.BikeCoachTests testSteepFromProfile]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.BikeCoachTests testStraightLineHasNoCues]' started.
+Test Case '-[SpeedWatchTests.BikeCoachTests testStraightLineHasNoCues]' passed (0.003 seconds).
+Test Suite 'BikeCoachTests' passed at 2026-12-17 07:51:55.411.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.561 (0.565) seconds
+Test Suite 'BikeRideTests' started at 2026-12-17 07:51:55.412.
+Test Case '-[SpeedWatchTests.BikeRideTests testBikePassWeeklyDrop]' started.
+Test Case '-[SpeedWatchTests.BikeRideTests testBikePassWeeklyDrop]' passed (0.138 seconds).
+Test Case '-[SpeedWatchTests.BikeRideTests testDistanceAndGain]' started.
+Test Case '-[SpeedWatchTests.BikeRideTests testDistanceAndGain]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.BikeRideTests testGPX]' started.
+Test Case '-[SpeedWatchTests.BikeRideTests testGPX]' passed (0.016 seconds).
+Test Case '-[SpeedWatchTests.BikeRideTests testMatchesTheTrailRidden]' started.
+Test Case '-[SpeedWatchTests.BikeRideTests testMatchesTheTrailRidden]' passed (0.271 seconds).
+Test Case '-[SpeedWatchTests.BikeRideTests testShareableTrimsEndsAndArea]' started.
+Test Case '-[SpeedWatchTests.BikeRideTests testShareableTrimsEndsAndArea]' passed (0.007 seconds).
+Test Suite 'BikeRideTests' passed at 2026-12-17 07:51:55.863.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.443 (0.451) seconds
+Test Suite 'BikeTests' started at 2026-12-17 07:51:55.865.
+Test Case '-[SpeedWatchTests.BikeTests testAccessLabels]' started.
+Test Case '-[SpeedWatchTests.BikeTests testAccessLabels]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.BikeTests testBundledNetworkLoads]' started.
+Test Case '-[SpeedWatchTests.BikeTests testBundledNetworkLoads]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.BikeTests testRankings]' started.
+Test Case '-[SpeedWatchTests.BikeTests testRankings]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.BikeTests testRatingsText]' started.
+Test Case '-[SpeedWatchTests.BikeTests testRatingsText]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.BikeTests testTapDistance]' started.
+Test Case '-[SpeedWatchTests.BikeTests testTapDistance]' passed (0.005 seconds).
+Test Suite 'BikeTests' passed at 2026-12-17 07:51:55.912.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.040 (0.047) seconds
+Test Suite 'BrakeMeterTests' started at 2026-12-17 07:51:55.913.
+Test Case '-[SpeedWatchTests.BrakeMeterTests testCountsEachHardStopOnceAndKeepsPeak]' started.
+Test Case '-[SpeedWatchTests.BrakeMeterTests testCountsEachHardStopOnceAndKeepsPeak]' passed (0.060 seconds).
+Test Case '-[SpeedWatchTests.BrakeMeterTests testIgnoresGentleSlowingAndGlitches]' started.
+Test Case '-[SpeedWatchTests.BrakeMeterTests testIgnoresGentleSlowingAndGlitches]' passed (0.004 seconds).
+Test Suite 'BrakeMeterTests' passed at 2026-12-17 07:51:55.979.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.064 (0.066) seconds
+Test Suite 'CommunityTests' started at 2026-12-17 07:51:55.980.
+Test Case '-[SpeedWatchTests.CommunityTests testDecodePostFromAPI]' started.
+Test Case '-[SpeedWatchTests.CommunityTests testDecodePostFromAPI]' passed (0.027 seconds).
+Test Case '-[SpeedWatchTests.CommunityTests testHandles]' started.
+Test Case '-[SpeedWatchTests.CommunityTests testHandles]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.CommunityTests testJWTSubject]' started.
+Test Case '-[SpeedWatchTests.CommunityTests testJWTSubject]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.CommunityTests testPlateHeuristic]' started.
+Test Case '-[SpeedWatchTests.CommunityTests testPlateHeuristic]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.CommunityTests testSessionFromTokenResponse]' started.
+Test Case '-[SpeedWatchTests.CommunityTests testSessionFromTokenResponse]' passed (0.004 seconds).
+Test Suite 'CommunityTests' passed at 2026-12-17 07:51:56.024.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.040 (0.044) seconds
+Test Suite 'CompetitionFeatureTests' started at 2026-12-17 07:51:56.025.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testBadgesNeverCountSpeed]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testBadgesNeverCountSpeed]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testCarPlaySymbols]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testCarPlaySymbols]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testCrashNeedsImpactWhileMovingThenStop]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testCrashNeedsImpactWhileMovingThenStop]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testDroppedPhoneInMovingCarIsNotACrash]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testDroppedPhoneInMovingCarIsNotACrash]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testImpactWhileParkedIsIgnored]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testImpactWhileParkedIsIgnored]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testLeaderboardEligibility]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testLeaderboardEligibility]' passed (0.091 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testMercatorScreenPlacement]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testMercatorScreenPlacement]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testOBDNoData]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testOBDNoData]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testOBDOtherPIDs]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testOBDOtherPIDs]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testOBDParsesRPMWithAndWithoutSpaces]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testOBDParsesRPMWithAndWithoutSpaces]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testPackKeyChangesWithStops]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testPackKeyChangesWithStops]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testRunVideoRenders]' started.
+2026-12-17 07:51:56.321641+0000 SpeedWatch[82771:213970] [] (Fig) signalled err=0 at <>:85
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testRunVideoRenders]' passed (16.784 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSeasonalSmoothNeedsNoSpeedAlert]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSeasonalSmoothNeedsNoSpeedAlert]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSeasons]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSeasons]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testShareFitStaysInBox]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testShareFitStaysInBox]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSmallBumpIsIgnored]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSmallBumpIsIgnored]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSOSTemplateFill]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testSOSTemplateFill]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testTileCentersCoverTheRoute]' started.
+Test Case '-[SpeedWatchTests.CompetitionFeatureTests testTileCentersCoverTheRoute]' passed (0.005 seconds).
+Test Suite 'CompetitionFeatureTests' passed at 2026-12-17 07:52:13.129.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 16.940 (17.104) seconds
+Test Suite 'ConditionsTests' started at 2026-12-17 07:52:13.130.
+Test Case '-[SpeedWatchTests.ConditionsTests testClearMiddayIsGo]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testClearMiddayIsGo]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testClosureAndColdAndDark]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testClosureAndColdAndDark]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testLowWesternSunGivesWestboundGlare]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testLowWesternSunGivesWestboundGlare]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testNoonSunIsSouthAndLowInWinter]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testNoonSunIsSouthAndLowInWinter]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testParsesCaltransClosuresAndMatchesRoad]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testParsesCaltransClosuresAndMatchesRoad]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testParsesNWSHourly]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testParsesNWSHourly]' passed (0.022 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testRainMeansWait]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testRainMeansWait]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.ConditionsTests testSunsetInSanJoseInDecember]' started.
+Test Case '-[SpeedWatchTests.ConditionsTests testSunsetInSanJoseInDecember]' passed (0.003 seconds).
+Test Suite 'ConditionsTests' passed at 2026-12-17 07:52:13.300.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.056 (0.170) seconds
+Test Suite 'CoordinateParserTests' started at 2026-12-17 07:52:13.301.
+Test Case '-[SpeedWatchTests.CoordinateParserTests testDecimal]' started.
+Test Case '-[SpeedWatchTests.CoordinateParserTests testDecimal]' passed (0.017 seconds).
+Test Case '-[SpeedWatchTests.CoordinateParserTests testDMS]' started.
+Test Case '-[SpeedWatchTests.CoordinateParserTests testDMS]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CoordinateParserTests testRejectsPlacesAndNonsense]' started.
+Test Case '-[SpeedWatchTests.CoordinateParserTests testRejectsPlacesAndNonsense]' passed (0.004 seconds).
+Test Suite 'CoordinateParserTests' passed at 2026-12-17 07:52:13.328.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.025 (0.027) seconds
+Test Suite 'CoverageTests' started at 2026-12-17 07:52:13.342.
+Test Case '-[SpeedWatchTests.CoverageTests testBadges]' started.
+Test Case '-[SpeedWatchTests.CoverageTests testBadges]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.CoverageTests testFullPartialAndNone]' started.
+Test Case '-[SpeedWatchTests.CoverageTests testFullPartialAndNone]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.CoverageTests testSparsePathWithinTolerance]' started.
+Test Case '-[SpeedWatchTests.CoverageTests testSparsePathWithinTolerance]' passed (0.003 seconds).
+Test Suite 'CoverageTests' passed at 2026-12-17 07:52:13.359.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.015 (0.018) seconds
+Test Suite 'CultureTests' started at 2026-12-17 07:52:13.360.
+Test Case '-[SpeedWatchTests.CultureTests testBuildSheetRoundTrip]' started.
+Test Case '-[SpeedWatchTests.CultureTests testBuildSheetRoundTrip]' passed (0.066 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testBundledCalendarLoads]' started.
+SpeedWatch SHOWS loaded 40 listed events
+Test Case '-[SpeedWatchTests.CultureTests testBundledCalendarLoads]' passed (0.031 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testLastThursday]' started.
+Test Case '-[SpeedWatchTests.CultureTests testLastThursday]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testMultiDayShow]' started.
+Test Case '-[SpeedWatchTests.CultureTests testMultiDayShow]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testSharedBuildDecodesSlimFeedAndOldShape]' started.
+Test Case '-[SpeedWatchTests.CultureTests testSharedBuildDecodesSlimFeedAndOldShape]' passed (0.076 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testSpotGuessDecodesServerAnswer]' started.
+Test Case '-[SpeedWatchTests.CultureTests testSpotGuessDecodesServerAnswer]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testSpotScoreCountsFirstOfEachModel]' started.
+Test Case '-[SpeedWatchTests.CultureTests testSpotScoreCountsFirstOfEachModel]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testSweepingNextWindow]' started.
+/Users/runner/work/SpeedWatch/SpeedWatch/SpeedWatchTests/CultureTests.swift:61: error: -[SpeedWatchTests.CultureTests testSweepingNextWindow] : XCTAssertEqual failed: ("1st & 3rd Tue, 8 AM–10 AM") is not equal to ("1st & 3rd Tuesday, 8 AM–10 AM")
+Test Case '-[SpeedWatchTests.CultureTests testSweepingNextWindow]' failed (1.575 seconds).
+Test Case '-[SpeedWatchTests.CultureTests testThirdSaturdayOnlyInSeason]' started.
+/Users/runner/work/SpeedWatch/SpeedWatch/SpeedWatchTests/CultureTests.swift:27: error: -[SpeedWatchTests.CultureTests testThirdSaturdayOnlyInSeason] : XCTAssertEqual failed: ("3rd Sat monthly, M03–M10") is not equal to ("3rd Saturday monthly, Mar–Oct")
+Test Case '-[SpeedWatchTests.CultureTests testThirdSaturdayOnlyInSeason]' failed (0.020 seconds).
+Test Suite 'CultureTests' failed at 2026-12-17 07:52:15.268.
+	 Executed 9 tests, with 2 failures (0 unexpected) in 1.792 (1.908) seconds
+Test Suite 'DirtCatalogTests' started at 2026-12-17 07:52:15.269.
+Test Case '-[SpeedWatchTests.DirtCatalogTests testCatalogLoadsAndFilters]' started.
+Test Case '-[SpeedWatchTests.DirtCatalogTests testCatalogLoadsAndFilters]' passed (0.035 seconds).
+Test Suite 'DirtCatalogTests' passed at 2026-12-17 07:52:15.305.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.035 (0.037) seconds
+Test Suite 'DriveCatalogTests' started at 2026-12-17 07:52:15.307.
+Test Case '-[SpeedWatchTests.DriveCatalogTests testBundledCatalogLoadsWithLines]' started.
+Test Case '-[SpeedWatchTests.DriveCatalogTests testBundledCatalogLoadsWithLines]' passed (0.341 seconds).
+Test Case '-[SpeedWatchTests.DriveCatalogTests testEveryTypeHasRecommendationsNearSanJose]' started.
+Test Case '-[SpeedWatchTests.DriveCatalogTests testEveryTypeHasRecommendationsNearSanJose]' passed (0.294 seconds).
+Test Case '-[SpeedWatchTests.DriveCatalogTests testHicksPulloffIsJohnsPoint]' started.
+Test Case '-[SpeedWatchTests.DriveCatalogTests testHicksPulloffIsJohnsPoint]' passed (0.216 seconds).
+Test Suite 'DriveCatalogTests' passed at 2026-12-17 07:52:16.164.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.852 (0.857) seconds
+Test Suite 'DriveHistoryTests' started at 2026-12-17 07:52:16.166.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testAircraftSpeedsAreNotTreatedAsJumps]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testAircraftSpeedsAreNotTreatedAsJumps]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testCSVHasLogFieldsTotalsAndEscaping]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testCSVHasLogFieldsTotalsAndEscaping]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testGPSJumpIsIgnored]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testGPSJumpIsIgnored]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testMileageRate]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testMileageRate]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testMilesAndPath]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testMilesAndPath]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testOnlyCarsGetTheStandardRate]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testOnlyCarsGetTheStandardRate]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testShortTripIsDiscarded]' started.
+Test Case '-[SpeedWatchTests.DriveHistoryTests testShortTripIsDiscarded]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.DriveHistoryTests testStoreTotalsAndEdits]' started.
+SpeedWatch HISTORY saved trip 12.0 mi
+Test Case '-[SpeedWatchTests.DriveHistoryTests testStoreTotalsAndEdits]' passed (0.006 seconds).
+Test Suite 'DriveHistoryTests' passed at 2026-12-17 07:52:16.233.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.045 (0.067) seconds
+Test Suite 'DriveStatsTests' started at 2026-12-17 07:52:16.234.
+Test Case '-[SpeedWatchTests.DriveStatsTests testBars]' started.
+Test Case '-[SpeedWatchTests.DriveStatsTests testBars]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.DriveStatsTests testRecords]' started.
+Test Case '-[SpeedWatchTests.DriveStatsTests testRecords]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.DriveStatsTests testTotals]' started.
+Test Case '-[SpeedWatchTests.DriveStatsTests testTotals]' passed (0.075 seconds).
+Test Case '-[SpeedWatchTests.DriveStatsTests testWeekRecapAndChange]' started.
+Test Case '-[SpeedWatchTests.DriveStatsTests testWeekRecapAndChange]' passed (0.003 seconds).
+Test Suite 'DriveStatsTests' passed at 2026-12-17 07:52:16.326.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.088 (0.092) seconds
+Test Suite 'ExtraAlertTests' started at 2026-12-17 07:52:16.327.
+Test Case '-[SpeedWatchTests.ExtraAlertTests testLeavingTheIntersectionIsQuiet]' started.
+Test Case '-[SpeedWatchTests.ExtraAlertTests testLeavingTheIntersectionIsQuiet]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.ExtraAlertTests testNoSchoolAlertOnWeekend]' started.
+Test Case '-[SpeedWatchTests.ExtraAlertTests testNoSchoolAlertOnWeekend]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.ExtraAlertTests testRearmsAfterLeaving]' started.
+Test Case '-[SpeedWatchTests.ExtraAlertTests testRearmsAfterLeaving]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.ExtraAlertTests testRedLightOncePerApproachAndSchoolDuringHours]' started.
+Test Case '-[SpeedWatchTests.ExtraAlertTests testRedLightOncePerApproachAndSchoolDuringHours]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.ExtraAlertTests testSchoolHours]' started.
+Test Case '-[SpeedWatchTests.ExtraAlertTests testSchoolHours]' passed (0.003 seconds).
+Test Suite 'ExtraAlertTests' passed at 2026-12-17 07:52:16.367.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.035 (0.040) seconds
+Test Suite 'FlyoverPathTests' started at 2026-12-17 07:52:16.464.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testBacksideIsCloseAndBirdIsHigh]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testBacksideIsCloseAndBirdIsHigh]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testDriverViewLooksDownTheRoad]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testDriverViewLooksDownTheRoad]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testHeadingFollowsTheRoadAndTurnsSmoothly]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testHeadingFollowsTheRoadAndTurnsSmoothly]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testLengthAndInterpolation]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testLengthAndInterpolation]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testPlayerSeek]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testPlayerSeek]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testUpcomingManeuver]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testUpcomingManeuver]' passed (0.004 seconds).
+Test Suite 'FlyoverPathTests' passed at 2026-12-17 07:52:16.500.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.030 (0.036) seconds
+Test Suite 'GoldenHourTests' started at 2026-12-17 07:52:16.501.
+Test Case '-[SpeedWatchTests.GoldenHourTests testCompass]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testCompass]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.GoldenHourTests testHighPoint]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testHighPoint]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.GoldenHourTests testNextRollsToTomorrowMorning]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testNextRollsToTomorrowMorning]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.GoldenHourTests testSanJoseDecemberWindows]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testSanJoseDecemberWindows]' passed (0.005 seconds).
+Test Suite 'GoldenHourTests' passed at 2026-12-17 07:52:16.529.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.022 (0.028) seconds
+Test Suite 'LiveGhostTests' started at 2026-12-17 07:52:16.530.
+Test Case '-[SpeedWatchTests.LiveGhostTests testFindPicksMostRecentMatchingTrip]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testFindPicksMostRecentMatchingTrip]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testGapText]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testGapText]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testOldTripsHaveNoGhost]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testOldTripsHaveNoGhost]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testPositionInterpolates]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testPositionInterpolates]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testRecorderStoresTimes]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testRecorderStoresTimes]' passed (0.024 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testTimeNear]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testTimeNear]' passed (0.003 seconds).
+Test Suite 'LiveGhostTests' passed at 2026-12-17 07:52:16.735.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.044 (0.205) seconds
+Test Suite 'LocalRoadsTests' started at 2026-12-17 07:52:16.736.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testDenoiseDropsWobbleButKeepsRealClimb]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testDenoiseDropsWobbleButKeepsRealClimb]' passed (0.082 seconds).
+Test Case '-[SpeedWatchTests.LocalRoadsTests testMilpitasBundleLoadsAndEveryRoadIsMeasured]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testMilpitasBundleLoadsAndEveryRoadIsMeasured]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRankingsAreOrdered]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRankingsAreOrdered]' passed (0.066 seconds).
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRoadBecomesDriveEntry]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRoadBecomesDriveEntry]' passed (0.003 seconds).
+Test Suite 'LocalRoadsTests' passed at 2026-12-17 07:52:16.897.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.157 (0.160) seconds
+Test Suite 'MeetsTests' started at 2026-12-17 07:52:16.897.
+Test Case '-[SpeedWatchTests.MeetsTests testAgo]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testAgo]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testDriveOrderForScene]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testDriveOrderForScene]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testFriendlyErrors]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testFriendlyErrors]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testGate]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testGate]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testSceneOrdering]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testSceneOrdering]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testStatusDecodeAndSummary]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testStatusDecodeAndSummary]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testUnits]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testUnits]' passed (0.003 seconds).
+Test Suite 'MeetsTests' passed at 2026-12-17 07:52:16.981.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.037 (0.084) seconds
+Test Suite 'RecordStoreTests' started at 2026-12-17 07:52:16.982.
+Test Case '-[SpeedWatchTests.RecordStoreTests testBookmarkStoreInMemory]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testBookmarkStoreInMemory]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.RecordStoreTests testLegacyTripDecodesWithSeamDefaults]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testLegacyTripDecodesWithSeamDefaults]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.RecordStoreTests testSeamFieldsRoundTrip]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testSeamFieldsRoundTrip]' passed (0.043 seconds).
+Test Case '-[SpeedWatchTests.RecordStoreTests testUpsertStampsAndMarksSyncedRecordsPending]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testUpsertStampsAndMarksSyncedRecordsPending]' passed (0.002 seconds).
+Test Suite 'RecordStoreTests' passed at 2026-12-17 07:52:17.153.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.061 (0.171) seconds
+Test Suite 'RoadAnalysisTests' started at 2026-12-17 07:52:17.153.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testBestTimeAvoidsWeekendMorningsOnNine]' started.
+SpeedWatch: RoadStore loaded 22 roads, 18 with geometry
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testBestTimeAvoidsWeekendMorningsOnNine]' passed (0.130 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testCleanRunPenalisesEnforcementAndBikes]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testCleanRunPenalisesEnforcementAndBikes]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testHairpinRight]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testHairpinRight]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testMetricsCountsPerMile]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testMetricsCountsPerMile]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testNinetyDegreeLeftAt40mIsLeft3]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testNinetyDegreeLeftAt40mIsLeft3]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testPunishmentOrdersRoughOverSmooth]' started.
+SpeedWatch: RoadStore loaded 22 roads, 18 with geometry
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testPunishmentOrdersRoughOverSmooth]' passed (0.094 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSeedLoadsAllRoads]' started.
+SpeedWatch: RoadStore loaded 22 roads, 18 with geometry
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSeedLoadsAllRoads]' passed (0.087 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSimplifyKeepsEndsAndShape]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSimplifyKeepsEndsAndShape]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testStraightRoadHasNoCorners]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testStraightRoadHasNoCorners]' passed (0.010 seconds).
+Test Suite 'RoadAnalysisTests' passed at 2026-12-17 07:52:17.527.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.348 (0.373) seconds
+Test Suite 'RouteProgressTests' started at 2026-12-17 07:52:17.529.
+Test Case '-[SpeedWatchTests.RouteProgressTests testAnnouncementsInOrderOncePerTier]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testAnnouncementsInOrderOncePerTier]' passed (0.018 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testBriefGPSJumpDoesNotReroute]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testBriefGPSJumpDoesNotReroute]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testDistanceFormatting]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testDistanceFormatting]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testManeuverIcons]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testManeuverIcons]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testNoRepeatWhenStationary]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testNoRepeatWhenStationary]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testOffRouteTriggersRerouteAfterThreeFixesWithCooldown]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testOffRouteTriggersRerouteAfterThreeFixesWithCooldown]' passed (0.050 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testOpeningAnnouncementIsNotRepeated]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testOpeningAnnouncementIsNotRepeated]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testTotalLengthAndProjection]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testTotalLengthAndProjection]' passed (0.002 seconds).
+Test Suite 'RouteProgressTests' passed at 2026-12-17 07:52:17.642.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.103 (0.112) seconds
+Test Suite 'RunGuideTests' started at 2026-12-17 07:52:17.642.
+Test Case '-[SpeedWatchTests.RunGuideTests testCalloutPan]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCalloutPan]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCleanRunScore]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCleanRunScore]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCornerCalloutsChainAndLead]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCornerCalloutsChainAndLead]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCountdownUnder300Feet]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCountdownUnder300Feet]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testFinish]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testFinish]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testGpsLossFreezesAndResumesSilently]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testGpsLossFreezesAndResumesSilently]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testJunctionFarAndNearThenStayOn]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testJunctionFarAndNearThenStayOn]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testMissedTurnRoutesBackToJunction]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testMissedTurnRoutesBackToJunction]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testNoSignalLossWhileStopped]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testNoSignalLossWhileStopped]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testRoadNameParsing]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testRoadNameParsing]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testTemplatesAreComplete]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testTemplatesAreComplete]' passed (0.004 seconds).
+Test Suite 'RunGuideTests' passed at 2026-12-17 07:52:17.762.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.036 (0.119) seconds
+Test Suite 'SmoothnessTests' started at 2026-12-17 07:52:17.763.
+Test Case '-[SpeedWatchTests.SmoothnessTests testCornersGetScoresAndOverallWeighsTheWorst]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testCornersGetScoresAndOverallWeighsTheWorst]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.SmoothnessTests testFilterRemovesBuzz]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testFilterRemovesBuzz]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.SmoothnessTests testSteadyCornerScoresHigherThanJerkyOne]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testSteadyCornerScoresHigherThanJerkyOne]' passed (0.086 seconds).
+Test Suite 'SmoothnessTests' passed at 2026-12-17 07:52:17.860.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.095 (0.097) seconds
+Test Suite 'TripTests' started at 2026-12-17 07:52:17.861.
+Test Case '-[SpeedWatchTests.TripTests testCatalogLoadsAndIsInCalifornia]' started.
+Test Case '-[SpeedWatchTests.TripTests testCatalogLoadsAndIsInCalifornia]' passed (0.032 seconds).
+Test Case '-[SpeedWatchTests.TripTests testDetoursPickNearRoadsAndDirection]' started.
+Test Case '-[SpeedWatchTests.TripTests testDetoursPickNearRoadsAndDirection]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.TripTests testDuration]' started.
+Test Case '-[SpeedWatchTests.TripTests testDuration]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testGasPointsCarryMiles]' started.
+Test Case '-[SpeedWatchTests.TripTests testGasPointsCarryMiles]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.TripTests testInsertAndRemoveScenicPair]' started.
+Test Case '-[SpeedWatchTests.TripTests testInsertAndRemoveScenicPair]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testLikelyClosed]' started.
+Test Case '-[SpeedWatchTests.TripTests testLikelyClosed]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testSamplesAlongLine]' started.
+Test Case '-[SpeedWatchTests.TripTests testSamplesAlongLine]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TripTests testTripStorePersists]' started.
+Test Case '-[SpeedWatchTests.TripTests testTripStorePersists]' passed (0.039 seconds).
+Test Suite 'TripTests' passed at 2026-12-17 07:52:18.010.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.094 (0.149) seconds
+Test Suite 'SpeedWatchTests.xctest' failed at 2026-12-17 07:52:18.011.
+	 Executed 195 tests, with 2 failures (0 unexpected) in 22.362 (24.452) seconds
+Test Suite 'All tests' failed at 2026-12-17 07:52:18.013.
+	 Executed 195 tests, with 2 failures (0 unexpected) in 22.362 (24.456) seconds
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/SpeedWatch/SpeedWatch/build/Logs/Test/Test-SpeedWatch-2026.12.17_07-49-15-+0000.xcresult
+
+Testing started
