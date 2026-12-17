@@ -16,9 +16,11 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $router.tab) {
-            MeetsScreen()
-                .tabItem { Label("Meets", systemImage: "person.3") }
-                .tag(Tab.meets)
+            // Marketplace test build: Market takes Meets' place in the tab bar;
+            // Meets opens from Garage (and from any link that asks for it).
+            MarketScreen()
+                .tabItem { Label("Market", systemImage: "storefront") }
+                .tag(Tab.market)
             RoadsScreen()
                 .tabItem { Label(SectionName.navLabel, systemImage: SectionName.icon) }
                 .tag(Tab.roads)
@@ -35,7 +37,9 @@ struct RootView: View {
         .onChange(of: router.tab) { _, t in
             // You lives behind Garage's person button now.
             if t == .you { router.tab = .garage; router.showYou = true }
+            if t == .meets { router.tab = .garage; router.showMeets = true }
         }
+        .sheet(isPresented: $router.showMeets) { MeetsScreen() }
         .tint(look.accent)
         .fontDesign(look.font.design)
         .fontWeight(look.weight.fontWeight)
@@ -73,7 +77,8 @@ struct RootView: View {
     private func applyDebugLaunchArguments() {
         let d = UserDefaults.standard
         switch d.string(forKey: "SWTab") {
-        case "meets": router.tab = .meets
+        case "meets": router.tab = .garage; router.showMeets = true
+        case "market": router.tab = .market
         case "roads": router.tab = .roads
         case "garage": router.tab = .garage
         case "you": router.tab = .garage; router.showYou = true
@@ -106,10 +111,12 @@ struct RootView: View {
 @Observable
 final class AppRouter {
     static let shared = AppRouter()
-    enum Tab: Hashable { case meets, roads, drive, bike, garage, you }
+    enum Tab: Hashable { case meets, market, roads, drive, bike, garage, you }
     var tab: Tab = .drive
     /// You (profile and settings) is a sheet over Garage.
     var showYou = false
+    /// Meets is a sheet in the marketplace test build.
+    var showMeets = false
 
     /// Plans a route to a point (a drive's start or a pull-off) on the Drive map.
     func drive(to c: CLLocationCoordinate2D, name: String) {

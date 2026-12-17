@@ -13,6 +13,18 @@ struct GarageScreen: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button { router.showMeets = true } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.3.fill").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Meets and car shows").font(.headline).foregroundStyle(.primary)
+                                Text("Moved here in the marketplace test build, to make room for Market.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageMeets")
+                }
                 GarageSection(history: history)
                 if !history.vehicles.isEmpty {
                     Section {
