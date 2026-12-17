@@ -157,9 +157,13 @@ final class RoadAsk {
         if q.night, !dark { text += " Gated park roads are left out since you'll be driving after dark." }
         if checked.values.contains(where: { $0.call == .wait }) { text += " Anything with bad weather right now is moved down." }
         let note: String
-        if case SupabaseError.http(404, _) = error { note = "Matched on your phone. Full AI answers switch on once the server update is in." }
-        else if case SupabaseError.http(501, _) = error { note = "Matched on your phone. Full AI answers switch on once the server update is in." }
-        else { note = "Matched on your phone (no connection to the AI right now)." }
+        if case .http(let code, _)? = error as? SupabaseError, code == 404 || code == 501 {
+            note = "Matched on your phone. Full AI answers switch on once the server update is in."
+        } else if case .http(429, _)? = error as? SupabaseError {
+            note = "Matched on your phone: today's AI question limit is used up."
+        } else {
+            note = "Matched on your phone (no connection to the AI right now)."
+        }
         return Message(role: .answer, text: text, picks: picks, note: note)
     }
 

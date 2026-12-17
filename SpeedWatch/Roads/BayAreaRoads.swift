@@ -258,6 +258,7 @@ struct RoadQuery: Equatable {
     }
 
     /// Best matches, honouring region and distance limits.
+    @MainActor
     func rank(_ catalog: BayAreaRoads, origin: CLLocationCoordinate2D?, limit: Int = 20) -> [AreaRoad] {
         catalog.roads
             .filter { regions.isEmpty || regions.contains($0.region) }

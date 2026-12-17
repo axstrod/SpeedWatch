@@ -385,6 +385,33 @@
 "drive": "hecker"
 },
 {
+"id": "quimby",
+"name": "Quimby Road",
+"segment": "Evergreen to Mt Hamilton Rd",
+"region": "South Bay",
+"moods": [
+"views",
+"twisty"
+],
+"twisty": 4,
+"flow": 1,
+"views": 5,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Steep, narrow climb from Evergreen with huge views over the valley.",
+"cautions": [
+"Very steep, narrow",
+"Blind corners"
+],
+"best": "Clear mornings",
+"line": "ba-quimby",
+"length_mi": 6.6,
+"drive": null
+},
+{
 "id": "skyline",
 "name": "Skyline Boulevard (CA-35)",
 "segment": "Page Mill Rd to Saratoga Gap",
@@ -1254,6 +1281,32 @@
 "drive": "mines"
 },
 {
+"id": "oldsc",
+"name": "Old Santa Cruz Highway",
+"segment": "Lexington Reservoir to Summit Rd",
+"region": "Santa Cruz Mtns",
+"moods": [
+"redwoods",
+"calm"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "The old route over the hill. Quieter than Hwy 17 and shaded.",
+"cautions": [
+"Local traffic"
+],
+"best": "Any time",
+"line": "ba-oldsc",
+"length_mi": 6.8,
+"drive": null
+},
+{
 "id": "welch",
 "name": "Welch Creek Road",
 "segment": "Calaveras Rd up the canyon",
@@ -1385,6 +1438,33 @@
 "best": "Golden hour",
 "line": "ba-nicasio",
 "length_mi": 8.3,
+"drive": null
+},
+{
+"id": "ptreyes-petaluma",
+"name": "Point Reyes–Petaluma Road",
+"segment": "Point Reyes Station to Petaluma",
+"region": "Marin",
+"moods": [
+"calm",
+"wine",
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Point Reyes Station to Petaluma past dairies and Nicasio Reservoir.",
+"cautions": [
+"Farm vehicles"
+],
+"best": "Any time",
+"line": "ba-ptreyes-petaluma",
+"length_mi": 18.6,
 "drive": null
 },
 {
@@ -1665,6 +1745,34 @@
 "drive": null
 },
 {
+"id": "headlands",
+"name": "Marin Headlands roads",
+"segment": "Conzelman Rd above the Golden Gate",
+"region": "Marin",
+"moods": [
+"views",
+"lights",
+"coast"
+],
+"twisty": 3,
+"flow": 2,
+"views": 5,
+"traffic": 3,
+"peds": 4,
+"bikes": 2,
+"remote": 1,
+"night": "ok",
+"note": "Conzelman Rd above the Golden Gate Bridge. Battery Spencer and Hawk Hill at night.",
+"cautions": [
+"One-way section",
+"Crowded pullouts at sunset"
+],
+"best": "Blue hour",
+"line": "ba-headlands",
+"length_mi": 3.3,
+"drive": null
+},
+{
 "id": "sonoma-coast",
 "name": "Coast Highway (CA-1)",
 "segment": "Bodega Bay to Jenner",
@@ -1832,6 +1940,33 @@
 "best": "Weekdays",
 "line": "ba-skaggs",
 "length_mi": 47.3,
+"drive": null
+},
+{
+"id": "westside",
+"name": "Westside Road",
+"segment": "Healdsburg along the Russian River",
+"region": "Sonoma",
+"moods": [
+"wine",
+"calm"
+],
+"twisty": 2,
+"flow": 3,
+"views": 4,
+"traffic": 2,
+"peds": 2,
+"bikes": 4,
+"remote": 1,
+"night": "ok",
+"note": "Along the Russian River through Pinot vineyards.",
+"cautions": [
+"Cyclists",
+"Winery traffic"
+],
+"best": "Weekday mornings",
+"line": "ba-westside",
+"length_mi": 10.2,
 "drive": null
 },
 {
@@ -2025,6 +2160,62 @@
 "drive": null
 },
 {
+"id": "silverado",
+"name": "Silverado Trail",
+"segment": "Napa to Calistoga",
+"region": "Napa",
+"moods": [
+"wine",
+"calm",
+"flowing"
+],
+"twisty": 1,
+"flow": 4,
+"views": 4,
+"traffic": 3,
+"peds": 1,
+"bikes": 3,
+"remote": 1,
+"night": "ok",
+"note": "The quieter side of Napa Valley, with long views across the vineyards.",
+"cautions": [
+"Winery traffic",
+"Enforcement"
+],
+"best": "Weekday mornings",
+"line": "ba-silverado",
+"length_mi": 29.3,
+"drive": null
+},
+{
+"id": "sage-canyon",
+"name": "Sage Canyon & Lake Berryessa (CA-128)",
+"segment": "Silverado Trail to Monticello Dam",
+"region": "Napa",
+"moods": [
+"flowing",
+"views",
+"twisty"
+],
+"twisty": 3,
+"flow": 4,
+"views": 4,
+"traffic": 3,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Hwy 128 past Lake Hennessey and along Lake Berryessa.",
+"cautions": [
+"Heavy enforcement",
+"Weekend lake traffic"
+],
+"best": "Weekday mornings",
+"line": "ba-sage-canyon",
+"length_mi": 29.4,
+"drive": null
+},
+{
 "id": "putah-canyon",
 "name": "Putah Canyon (CA-128)",
 "segment": "Monticello Dam to Winters",
@@ -2075,6 +2266,35 @@
 "best": "Weekdays",
 "line": "ba-monticello",
 "length_mi": 19.9,
+"drive": null
+},
+{
+"id": "mt-veeder",
+"name": "Mt Veeder Road",
+"segment": "Redwood Rd to Oakville Grade",
+"region": "Napa",
+"moods": [
+"twisty",
+"wine",
+"redwoods",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Narrow mountain road through mountain vineyards and redwoods.",
+"cautions": [
+"Narrow",
+"Blind corners"
+],
+"best": "Weekdays",
+"line": "ba-mt-veeder",
+"length_mi": 15.3,
 "drive": null
 },
 {
@@ -2428,6 +2648,33 @@
 "drive": null
 },
 {
+"id": "bear-creek-cc",
+"name": "Bear Creek Road",
+"segment": "Orinda past Briones Reservoir",
+"region": "East Bay",
+"moods": [
+"flowing",
+"calm",
+"quiet"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Past Briones Reservoir through rolling hills.",
+"cautions": [
+"Cyclists on weekends"
+],
+"best": "Weekdays",
+"line": "ba-bear-creek-cc",
+"length_mi": 10.6,
+"drive": null
+},
+{
 "id": "san-pablo-dam",
 "name": "San Pablo Dam Road",
 "segment": "Orinda to El Sobrante",
@@ -2476,6 +2723,35 @@
 "best": "Weekend middays",
 "line": "ba-crow-canyon",
 "length_mi": 9.2,
+"drive": null
+},
+{
+"id": "patterson-pass",
+"name": "Patterson Pass Road",
+"segment": "Livermore to Tracy",
+"region": "East Bay",
+"moods": [
+"quiet",
+"twisty",
+"views",
+"lights"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Narrow climb through the wind farms with valley views on both sides.",
+"cautions": [
+"Narrow, tight summit section",
+"Crosswinds"
+],
+"best": "Sunset",
+"line": "ba-patterson-pass",
+"length_mi": 10.3,
 "drive": null
 },
 {
@@ -2642,6 +2918,34 @@
 "drive": null
 },
 {
+"id": "stage-rd",
+"name": "Stage Road",
+"segment": "San Gregorio to Pescadero",
+"region": "Peninsula",
+"moods": [
+"calm",
+"quiet",
+"twisty"
+],
+"twisty": 3,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Old coast stage road over two little ridges between San Gregorio and Pescadero.",
+"cautions": [
+"Narrow",
+"Cyclists"
+],
+"best": "Any time",
+"line": "ba-stage-rd",
+"length_mi": 7.1,
+"drive": null
+},
+{
 "id": "pescadero-creek",
 "name": "Pescadero Creek Road",
 "segment": "Pescadero to Alpine Rd",
@@ -2666,6 +2970,33 @@
 "best": "Hot days",
 "line": "ba-pescadero-creek",
 "length_mi": 15.0,
+"drive": null
+},
+{
+"id": "twin-peaks",
+"name": "Twin Peaks Boulevard",
+"segment": "Up to the overlook",
+"region": "San Francisco",
+"moods": [
+"lights",
+"views"
+],
+"twisty": 3,
+"flow": 1,
+"views": 5,
+"traffic": 3,
+"peds": 5,
+"bikes": 2,
+"remote": 1,
+"night": "ok",
+"note": "Short loop to the overlook with the whole city at your feet.",
+"cautions": [
+"Crowded with tourists",
+"Car break-ins: take valuables"
+],
+"best": "Clear nights",
+"line": "ba-twin-peaks",
+"length_mi": 2.9,
 "drive": null
 },
 {
