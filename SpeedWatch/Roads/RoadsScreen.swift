@@ -189,7 +189,7 @@ struct RoadsScreen: View {
             withAnimation(.snappy) { listCollapsed.toggle() }
         } label: {
             HStack {
-                Text(listCollapsed ? "\(BayAreaRoads.shared.roads.count) Bay Area roads · runs · drive picker" : "Roads and runs")
+                Text(listCollapsed ? "Bay Area roads · runs · drive picker" : "Roads and runs")
                     .font(Theme.label(.subheadline)).foregroundStyle(Theme.dim)
                 Spacer()
                 Image(systemName: listCollapsed ? "chevron.up" : "chevron.down")
@@ -223,7 +223,7 @@ struct RoadsScreen: View {
                         Image(systemName: "map").font(.title2).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Bay Area roads by mood").font(.headline)
-                            Text("\(BayAreaRoads.shared.roads.count) roads from Sonoma to Santa Cruz. Calm and scenic, mountain views, twisty, coast, quiet and more.")
+                            Text("Over 100 roads from Sonoma to Santa Cruz. Calm and scenic, mountain views, twisty, coast, quiet and more.")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
