@@ -271,17 +271,20 @@ struct RoadQuery: Equatable {
             .prefix(limit).map { $0 }
     }
 
-    /// One line on why a road matched, from its ratings.
+    /// Why a road matched: its two strongest fits for this request, then the road's own note,
+    /// so each pick reads differently.
     static func why(_ r: AreaRoad, _ q: RoadQuery) -> String {
-        var bits: [String] = []
-        if q.twisty > 0, r.twisty >= 4 { bits.append("very twisty") } else if q.twisty > 0, r.twisty >= 3 { bits.append("plenty of corners") }
-        if q.flow > 0, r.flow >= 4 { bits.append("long, open bends") }
-        if q.views > 0, r.views >= 4 { bits.append("big views") }
-        if q.traffic < 0, r.traffic <= 1 { bits.append("almost no traffic") } else if q.traffic < 0, r.traffic <= 2 { bits.append("light traffic") }
-        if q.peds < 0, r.peds <= 1 { bits.append("hardly any pedestrians") }
-        if q.bikes < 0, r.bikes <= 2 { bits.append("few cyclists") }
-        if q.night { bits.append(r.night == .ok ? "open at night" : "busier at night") }
-        if bits.isEmpty { bits.append(r.note) }
-        return bits.joined(separator: ", ").prefix(1).uppercased() + bits.joined(separator: ", ").dropFirst()
+        var fits: [(Double, String)] = []
+        if q.twisty > 0 { fits.append((Double(r.twisty) - 2.5, r.twisty >= 5 ? "corners back to back" : "plenty of corners")) }
+        if q.flow > 0 { fits.append((Double(r.flow) - 2.5, r.flow >= 4 ? "long, open bends" : "a steady rhythm")) }
+        if q.views != 0 { fits.append((Double(r.views) - 2.5, r.views >= 5 ? "huge views" : "good views")) }
+        if q.traffic < 0 { fits.append((3.5 - Double(r.traffic), r.traffic <= 1 ? "almost no traffic" : "light traffic")) }
+        if q.peds < 0 { fits.append((3.5 - Double(r.peds), r.peds <= 1 ? "hardly anyone on foot" : "few pedestrians")) }
+        if q.bikes < 0 { fits.append((3.5 - Double(r.bikes), r.bikes <= 1 ? "rarely any cyclists" : "fewer cyclists than most")) }
+        if q.remote > 0 { fits.append((Double(r.remote) - 2.5, "properly remote")) }
+        let top = fits.filter { $0.0 > 0 }.sorted { $0.0 > $1.0 }.prefix(2).map(\.1)
+        var lead = top.joined(separator: " and ")
+        if !lead.isEmpty { lead = lead.prefix(1).uppercased() + lead.dropFirst() + ". " }
+        return lead + r.note
     }
 }
