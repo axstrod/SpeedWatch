@@ -304,6 +304,13 @@ jobs:
           if [ -z "$ROUTE" ]; then echo "NAV MISMATCH no route"; cat nav.out; exit 1; fi
           echo "NAV route points: $(echo $ROUTE | wc -w)"
           xcrun simctl location "$UDID" start --speed=15 --interval=1 $ROUTE
+          # Guidance view mid-drive: arrow puck, heading-up camera, pale traveled line.
+          for shot in 22 24; do
+            sleep $shot
+            xcrun simctl io "$UDID" screenshot "screenshot-guide-$shot.png" || continue
+            sips -s format jpeg -s formatOptions 60 -Z 900 "screenshot-guide-$shot.png" --out "small-guide-$shot.jpg" >/dev/null
+            echo "::group::SCREENSHOT guidance-$shot (base64 jpeg)"; base64 -i "small-guide-$shot.jpg"; echo "::endgroup::"
+          done
           for i in $(seq 1 60); do grep -q "NAV ARRIVED" nav.out && break; sleep 3; done
           xcrun simctl location "$UDID" clear || true
           echo "--- full app output"; cat nav.out

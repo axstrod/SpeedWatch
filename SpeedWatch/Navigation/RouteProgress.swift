@@ -155,6 +155,60 @@ struct RouteProgress {
         return best.along
     }
 
+    // MARK: Map drawing
+
+    /// Index of the segment that contains `d` metres along the route.
+    private func segmentIndex(atAlong d: Double) -> Int {
+        guard points.count >= 2 else { return 0 }
+        var lo = 0, hi = points.count - 2
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            if cumulative[mid] <= d { lo = mid } else { hi = mid - 1 }
+        }
+        return lo
+    }
+
+    /// The point `d` metres along the route, as [lat, lng].
+    func coordinate(atAlong d: Double) -> [Double] {
+        guard let first = points.first else { return [0, 0] }
+        guard points.count >= 2 else { return first }
+        let d = max(0, min(total, d))
+        let i = segmentIndex(atAlong: d)
+        let len = cumulative[i + 1] - cumulative[i]
+        let t = len > 0 ? (d - cumulative[i]) / len : 0
+        let a = points[i], b = points[i + 1]
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+    }
+
+    /// Direction of travel at `d` metres along, in degrees clockwise from north.
+    /// Looks a little ahead so the map turns smoothly instead of snapping at
+    /// every bend in the line.
+    func bearing(atAlong d: Double, lookahead: Double = 35) -> Double {
+        var from = d, to = d + lookahead
+        if to > total { to = total; from = max(0, total - lookahead) }
+        return Self.bearing(coordinate(atAlong: from), coordinate(atAlong: to))
+    }
+
+    /// The route cut at `d` metres: the part already covered and the part ahead.
+    /// Both include the cut point, so the two lines meet without a gap.
+    func split(atAlong d: Double) -> (traveled: [[Double]], ahead: [[Double]]) {
+        guard points.count >= 2 else { return ([], points) }
+        let d = max(0, min(total, d))
+        let i = segmentIndex(atAlong: d)
+        let cut = coordinate(atAlong: d)
+        return (Array(points[0...i]) + [cut], [cut] + Array(points[(i + 1)...]))
+    }
+
+    /// Compass bearing from a to b, degrees 0..<360.
+    static func bearing(_ a: [Double], _ b: [Double]) -> Double {
+        let rad = Double.pi / 180
+        let x = (b[1] - a[1]) * cos((a[0] + b[0]) / 2 * rad)
+        let y = b[0] - a[0]
+        guard x != 0 || y != 0 else { return 0 }
+        let deg = atan2(x, y) / rad
+        return deg < 0 ? deg + 360 : deg
+    }
+
     // MARK: Geometry
 
     static func metres(_ a: [Double], _ b: [Double]) -> Double {

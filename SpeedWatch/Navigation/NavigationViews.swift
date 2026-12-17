@@ -7,6 +7,70 @@ enum NavColor {
     static let banner = Color(red: 0.05, green: 0.45, blue: 0.27)     // deep green
     static let route = Color(red: 0.26, green: 0.52, blue: 0.96)      // route blue
     static let go = Color(red: 0.05, green: 0.50, blue: 0.30)
+    /// Guidance line: the road ahead is strong blue with a darker edge; the part
+    /// you've already covered fades to a pale blue.
+    static let routeCasing = Color(red: 0.09, green: 0.30, blue: 0.70)
+    static let traveled = Color(red: 0.67, green: 0.79, blue: 0.97)
+    static let traveledCasing = Color(red: 0.50, green: 0.64, blue: 0.88)
+    static let puck = Color(red: 0.10, green: 0.42, blue: 0.93)
+}
+
+// MARK: - Guidance arrow
+
+/// Navigation arrow: a swept chevron with a notched tail.
+struct NavArrowShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * 0.74))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Your position while guiding. Replaces the blue dot. Points up when the map
+/// follows your heading; `rotation` turns it if you've panned or rotated the map.
+struct NavPuck: View {
+    var rotation: Double = 0
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(NavColor.puck.opacity(0.16))
+                .frame(width: 58, height: 58)
+            NavArrowShape()
+                .fill(NavColor.puck)
+                .overlay(NavArrowShape().stroke(.white, style: StrokeStyle(lineWidth: 3.5, lineJoin: .round)))
+                .frame(width: 28, height: 32)
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1.5)
+        }
+        .rotationEffect(.degrees(rotation))
+        .accessibilityElement()
+        .accessibilityLabel("Your position")
+        .accessibilityIdentifier("navPuck")
+    }
+}
+
+/// Shown once you've moved the map away from your position while guiding.
+struct RecenterButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Re-center", systemImage: "location.north.line.fill")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().stroke(.primary.opacity(0.08)))
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(NavColor.puck)
+        .accessibilityIdentifier("recenter")
+    }
 }
 
 // MARK: - Search

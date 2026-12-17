@@ -116,4 +116,33 @@ final class RouteProgressTests: XCTestCase {
         XCTAssertEqual(maneuverIcon("Arrive at the destination"), "mappin.circle.fill")
         XCTAssertEqual(maneuverIcon("Continue onto I-280"), "arrow.up")
     }
+
+    // MARK: Map drawing (traveled vs ahead, heading-up)
+
+    func testSplitMeetsAtCutPoint() {
+        let r = makeRoute()
+        let (done, ahead) = r.split(atAlong: 750)
+        XCTAssertEqual(done.first!, r.points.first!)
+        XCTAssertEqual(ahead.last!, r.points.last!)
+        XCTAssertEqual(done.last!, ahead.first!)
+        XCTAssertEqual(done.last![1], east(750), accuracy: 1e-7)
+        XCTAssertEqual(done.count + ahead.count, r.points.count + 2)
+    }
+
+    func testSplitAtEnds() {
+        let r = makeRoute()
+        XCTAssertEqual(r.split(atAlong: -5).traveled.count, 2)
+        XCTAssertEqual(r.split(atAlong: 99_999).ahead.count, 2)
+    }
+
+    func testBearingFollowsTheLine() {
+        // East-west route: bearing 90. A route north then east turns 0 -> 90.
+        XCTAssertEqual(makeRoute().bearing(atAlong: 500), 90, accuracy: 0.5)
+        let pts = [[lat0, lng0], [north(500), lng0], [north(500), east(500)]]
+        let r = RouteProgress(points: pts, maneuvers: [])
+        XCTAssertEqual(r.bearing(atAlong: 100), 0, accuracy: 0.5)
+        XCTAssertEqual(r.bearing(atAlong: 700), 90, accuracy: 0.5)
+        XCTAssertEqual(r.bearing(atAlong: 999), 90, accuracy: 0.5)   // at the very end: last stretch
+        XCTAssertEqual(RouteProgress.bearing([lat0, east(10)], [lat0, lng0]), 270, accuracy: 0.5)
+    }
 }
