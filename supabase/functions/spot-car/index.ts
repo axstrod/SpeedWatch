@@ -65,23 +65,34 @@ Deno.serve(async (req) => {
   if (!key) return json(501, { message: "car lookup not set up" });
 
   const client = new Anthropic({ apiKey: key });
+  const request = {
+    model: "claude-opus-5-5",
+    max_tokens: 4000,
+    output_config: { effort: "low", format: { type: "json_schema", schema } },
+    system: prompt,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
+        { type: "text", text: "What car is this?" },
+      ],
+    }],
+  };
   try {
-    const msg = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
-      system: prompt,
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
-          { type: "text", text: "What car is this?" },
-        ],
-      }],
     // deno-lint-ignore no-explicit-any
-    } as any);
+    let msg: any;
+    try {
+      // Server-side fallback: if the model declines, another model answers in the same call.
+      msg = await client.beta.messages.create(
+        // deno-lint-ignore no-explicit-any
+        { ...request, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as any,
+      );
+    } catch (e) {
+      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      console.error("spot-car: fallback request refused, retrying plain", e.message);
+      // deno-lint-ignore no-explicit-any
+      msg = await client.messages.create(request as any);
+    }
     if (msg.stop_reason === "refusal") {
       await admin.from("spot_ai_log").insert({ user_id: userId, ok: false });
       return json(422, { message: "Couldn't name this one." });
@@ -94,9 +105,12 @@ Deno.serve(async (req) => {
     await admin.from("spot_ai_log").insert({ user_id: userId, ok: true });
     return json(200, out);
   } catch (e) {
+    console.error("spot-car error", e);
     await admin.from("spot_ai_log").insert({ user_id: userId, ok: false });
-    if (e instanceof Anthropic.RateLimitError) return json(503, { message: "Busy right now. Try again in a minute." });
-    if (e instanceof Anthropic.APIError) return json(502, { message: "Car lookup service error." });
-    return json(502, { message: "Couldn't read the answer." });
+    if (e instanceof Anthropic.AuthenticationError) return json(502, { message: "Car lookup key was refused. Check ANTHROPIC_API_KEY.", status: 401 });
+    if (e instanceof Anthropic.RateLimitError) return json(503, { message: "Busy right now. Try again in a minute.", status: 429 });
+    // deno-lint-ignore no-explicit-any
+    if (e instanceof Anthropic.APIError) return json(502, { message: "Car lookup service error.", status: e.status, detail: String((e as any).message ?? "").slice(0, 300) });
+    return json(502, { message: "Couldn't read the answer.", detail: String(e).slice(0, 200) });
   }
 });
