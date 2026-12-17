@@ -82,6 +82,11 @@ struct RoadsScreen: View {
             .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
             .navigationDestination(for: GoldenHourDestination.self) { _ in GoldenHourScreen() }
             .navigationDestination(for: TripsDestination.self) { _ in TripsScreen() }
+            .navigationDestination(for: BayAreaDestination.self) { _ in BayAreaRoadsScreen(origin: origin) }
+            .navigationDestination(for: AreaRoadDestination.self) { d in
+                if let r = BayAreaRoads.shared.road(d.id) { AreaRoadDetail(road: r, origin: origin) }
+            }
+            .navigationDestination(for: RoadAskDestination.self) { _ in RoadAskScreen(origin: origin) }
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
             }
@@ -111,6 +116,9 @@ struct RoadsScreen: View {
                 if d.bool(forKey: "SWCoverage"), path.isEmpty { path.append(CoverageDestination()) }
                 if d.bool(forKey: "SWGolden"), path.isEmpty { path.append(GoldenHourDestination()) }
                 if d.bool(forKey: "SWTripDemo"), path.isEmpty { path.append(TripsDestination()) }
+                if d.string(forKey: "SWBayArea") != nil, path.isEmpty { path.append(BayAreaDestination()) }
+                if d.string(forKey: "SWRoadAsk") != nil, path.isEmpty { path.append(RoadAskDestination()) }
+                if let id = d.string(forKey: "SWAreaRoad"), path.isEmpty { path.append(AreaRoadDestination(id: id)) }
                 if d.string(forKey: "SWDriveType") != nil { showPicker = true }
                 if let t = d.string(forKey: "SWPreviewRoute"), let r = RouteTemplates.all.first(where: { $0.templateID == t }) { previewing = r }
                 if let t = d.string(forKey: "SWRunTemplate"), path.isEmpty,
@@ -181,7 +189,7 @@ struct RoadsScreen: View {
             withAnimation(.snappy) { listCollapsed.toggle() }
         } label: {
             HStack {
-                Text(listCollapsed ? "\(store.roads.count) roads · runs · drive picker" : "Roads and runs")
+                Text(listCollapsed ? "\(BayAreaRoads.shared.roads.count) Bay Area roads · runs · drive picker" : "Roads and runs")
                     .font(Theme.label(.subheadline)).foregroundStyle(Theme.dim)
                 Spacer()
                 Image(systemName: listCollapsed ? "chevron.up" : "chevron.down")
@@ -210,6 +218,30 @@ struct RoadsScreen: View {
                 Label(e, systemImage: "wifi.slash").font(.footnote).foregroundStyle(.secondary)
             }
             Section {
+                NavigationLink(value: BayAreaDestination()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "map").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bay Area roads by mood").font(.headline)
+                            Text("\(BayAreaRoads.shared.roads.count) roads from Sonoma to Santa Cruz. Calm and scenic, mountain views, twisty, coast, quiet and more.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("bayAreaLink")
+                NavigationLink(value: RoadAskDestination()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "text.bubble.fill").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Describe the drive you want").font(.headline)
+                            Text("Say what you're after and when. Get roads that fit, checked against the forecast.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium")
+                    }
+                }
+                .accessibilityIdentifier("roadsAsk")
                 Button { showPicker = true } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars").font(.title2).foregroundStyle(Theme.accent)

@@ -12,17 +12,22 @@ from bayarea_input import ROADS
 
 UA = {"User-Agent": "SpeedWatch-roads/1.0 (github.com/axstrod/speedwatch CI)"}
 
-def get(url, tries=4):
+def get(url, tries=2):
     for k in range(tries):
         try:
-            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40))
+            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20))
         except Exception as ex:
-            print("  retry", k, ex, flush=True); time.sleep(3 + 4 * k)
+            print("  retry", k, str(ex)[:120], flush=True); time.sleep(2 + 3 * k)
     return None
+
+SERVERS = ["https://routing.openstreetmap.de/routed-car", "https://router.project-osrm.org"]
 
 def route(pts):
     coords = ";".join(f"{p[1]:.5f},{p[0]:.5f}" for p in pts)
-    j = get(f"https://router.project-osrm.org/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=true")
+    j = None
+    for base in SERVERS:
+        j = get(f"{base}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=true")
+        if j and j.get("code") == "Ok": break
     if not j or j.get("code") != "Ok": return None
     r = j["routes"][0]
     names = {}
@@ -41,10 +46,12 @@ def elev(line, n=80):
     j = get(f"https://api.open-meteo.com/v1/elevation?latitude={lat}&longitude={lng}")
     return (j or {}).get("elevation", []), pts
 
+import os
 want = set(sys.argv[1:])
-out = {}
+OUT = "tools/data/bayarea.trace.json"
+out = json.load(open(OUT)) if os.path.exists(OUT) else {}
 for r in ROADS:
-    if "frm" not in r or (want and r["id"] not in want): continue
+    if "frm" not in r or (want and r["id"] not in want) or (not want and r["id"] in out): continue
     pts = [r["frm"][:2]] + r.get("via", []) + [r["to"][:2]]
     res = route(pts)
     time.sleep(1.1)
@@ -55,7 +62,10 @@ for r in ROADS:
     print(f"BAYROAD {r['id']} {dist/1609.344:.1f}mi pts={len(line)} :: " + " | ".join(f"{n} {d/1609.344:.1f}" for n, d in top), flush=True)
     e = elev(line)
     time.sleep(1.1)
-    out[r["id"]] = {"points": line, "elev": e[0] if e else [], "elevPts": e[1] if e else [], "names": top}
+    out[r["id"]] = {"points": line, "elev": e[0] if e else [], "names": top}
+    json.dump(out, open(OUT, "w"), separators=(",", ":"))
+print("BAYDONE", len(out), flush=True)
+sys.exit()
 blob = base64.b64encode(gzip.compress(json.dumps(out, separators=(",", ":")).encode())).decode()
 for n in range(0, len(blob), 30000):
     print(f"BAYDUMP {n // 30000} {blob[n:n + 30000]}", flush=True)

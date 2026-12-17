@@ -1,0 +1,286 @@
+import CoreLocation
+import Foundation
+import Observation
+
+/// What someone is in the mood for, across the whole Bay Area.
+enum RoadMood: String, CaseIterable, Identifiable, Codable {
+    case calm, views, twisty, coast, redwoods, flowing, wine, quiet, lights
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .calm: "Calm & scenic"
+        case .views: "Mountain roads with views"
+        case .twisty: "Twisty & technical"
+        case .coast: "Coast & ocean"
+        case .redwoods: "Redwoods & shade"
+        case .flowing: "Open & flowing"
+        case .wine: "Wine country & farm roads"
+        case .quiet: "Least traffic"
+        case .lights: "Night views & city lights"
+        }
+    }
+
+    var blurb: String {
+        switch self {
+        case .calm: "Easy curves and scenery. Good with passengers."
+        case .views: "Climbs, ridgelines and summits with a payoff at the top."
+        case .twisty: "Corners back to back. High focus, low speed."
+        case .coast: "Ocean cliffs, beaches and bays."
+        case .redwoods: "Cool, shaded roads under big trees."
+        case .flowing: "Long open bends and few stops. Smooth, not fast."
+        case .wine: "Vineyards, orchards and rolling ranch land."
+        case .quiet: "The emptiest roads: little traffic, few people."
+        case .lights: "Overlooks and roads that shine after dark."
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .calm: "sun.horizon.fill"
+        case .views: "mountain.2.fill"
+        case .twisty: "point.topleft.down.to.point.bottomright.curvepath.fill"
+        case .coast: "water.waves"
+        case .redwoods: "tree.fill"
+        case .flowing: "road.lanes.curved.right"
+        case .wine: "leaf.fill"
+        case .quiet: "moon.zzz.fill"
+        case .lights: "building.2.fill"
+        }
+    }
+}
+
+/// One road in the Bay Area road finder (bayarea.roads.json). Trait values are
+/// 1–5 ratings, not measurements; the line and its shape numbers are measured.
+struct AreaRoad: Codable, Identifiable, Hashable {
+    enum Night: String, Codable { case ok, gated, busy }
+    let id: String
+    var name: String
+    var segment: String
+    var region: String
+    var moods: [RoadMood]
+    var twisty: Int
+    var flow: Int
+    var views: Int
+    var traffic: Int
+    var peds: Int
+    var bikes: Int
+    var remote: Int
+    var night: Night
+    var note: String
+    var cautions: [String]
+    var best: String
+    var line: String
+    var lengthMi: Double
+    var drive: String?
+
+    var nightText: String {
+        switch night {
+        case .ok: traffic <= 2 && peds <= 2 ? "Quiet after dark. Watch for deer." : "Open after dark."
+        case .gated: "Park road: gates close at night."
+        case .busy: "Open after dark, but there's through traffic."
+        }
+    }
+
+    /// Higher = better for a night drive with few cars and people.
+    var nightScore: Double {
+        guard night != .gated else { return -10 }
+        return Double((6 - traffic) * 2 + (6 - peds) * 2) - (night == .busy ? 3 : 0)
+    }
+}
+
+/// The whole-Bay-Area catalog: roads by mood, with lines from the traced drive
+/// catalog or from OSRM (bayarea.geometry.json). Loaded on first use.
+@MainActor
+@Observable
+final class BayAreaRoads {
+    static let shared = BayAreaRoads()
+    static let perMood = 20
+
+    struct File: Codable { var asOf: String; var source: String; var roads: [AreaRoad] }
+
+    private(set) var roads: [AreaRoad] = []
+    private(set) var geometry: [String: RoadGeometry] = [:]
+    private(set) var shapes: [String: DriveShape] = [:]
+    private(set) var asOf = ""
+
+    init(bundle: Bundle = .main) {
+        let dec = RoadStore.decoder
+        if let url = bundle.url(forResource: "bayarea.roads", withExtension: "json"), let data = try? Data(contentsOf: url) {
+            do {
+                let f = try dec.decode(File.self, from: data)
+                roads = f.roads
+                asOf = f.asOf
+            } catch { print("SpeedWatch: bayarea.roads.json failed: \(error)"); fflush(stdout) }
+        }
+        for name in ["roads.geometry", "drives.geometry", "bayarea.geometry"] {
+            guard let url = bundle.url(forResource: name, withExtension: "json"), let data = try? Data(contentsOf: url) else { continue }
+            if let g = try? dec.decode(RoadStore.GeometryFile.self, from: data) {
+                for (k, v) in g.roads where roads.contains(where: { $0.line == k }) { geometry[k] = v }
+            }
+        }
+        for r in roads { if let g = geometry[r.line], g.points.count > 2 { shapes[r.id] = DriveShape(geometry: g) } }
+        print("SpeedWatch: BayAreaRoads loaded \(roads.count) roads, \(shapes.count) with lines"); fflush(stdout)
+    }
+
+    init(roads: [AreaRoad], geometry: [String: RoadGeometry] = [:]) {
+        self.roads = roads
+        self.geometry = geometry
+        for r in roads { if let g = geometry[r.line], g.points.count > 2 { shapes[r.id] = DriveShape(geometry: g) } }
+    }
+
+    var regions: [String] {
+        let order = ["Marin", "Sonoma", "Napa", "Solano", "East Bay", "San Francisco", "Peninsula", "South Bay", "Santa Cruz Mtns"]
+        let have = Set(roads.map(\.region))
+        return order.filter(have.contains) + have.subtracting(order).sorted()
+    }
+
+    func road(_ id: String) -> AreaRoad? { roads.first { $0.id == id } }
+    func line(_ r: AreaRoad) -> [CLLocationCoordinate2D] { geometry[r.line]?.coordinates ?? [] }
+    func start(_ r: AreaRoad) -> CLLocationCoordinate2D? { line(r).first }
+
+    func distanceMi(_ r: AreaRoad, from o: CLLocationCoordinate2D) -> Double? {
+        let here = CLLocation(latitude: o.latitude, longitude: o.longitude)
+        let pts = line(r)
+        guard !pts.isEmpty else { return nil }
+        let step = max(1, pts.count / 40)
+        return stride(from: 0, to: pts.count, by: step)
+            .map { CLLocation(latitude: pts[$0].latitude, longitude: pts[$0].longitude).distance(from: here) }
+            .min().map { $0 / 1609.344 }
+    }
+
+    /// How well a road fits a mood (higher is better). Ratings first, then the measured shape.
+    func fit(_ r: AreaRoad, _ m: RoadMood) -> Double {
+        let s = shapes[r.id]
+        let t = Double(r.twisty), f = Double(r.flow), v = Double(r.views), tr = Double(r.traffic)
+        let p = Double(r.peds), b = Double(r.bikes), rm = Double(r.remote)
+        switch m {
+        case .calm: return v * 2 + f - t * 0.8 - tr * 0.6 - b * 0.3
+        case .views: return v * 3 + (s?.climbFt ?? 0) / 800 + t * 0.3
+        case .twisty: return t * 3 + min(s?.cornersPerMile ?? 0, 30) / 6 - tr * 0.5
+        case .coast: return v * 2 + f * 0.5 - tr * 0.5
+        case .redwoods: return v + f * 0.5 - tr * 0.5 + t * 0.3
+        case .flowing: return f * 3 - tr - t * 0.5 + min(s?.sweepersPerMile ?? 0, 10) / 3
+        case .wine: return v * 1.5 + f - tr * 0.7
+        case .quiet: return (6 - tr) * 2 + (6 - p) + (6 - b) + rm * 0.5
+        case .lights: return v * 2 - p * 0.3 + (r.night == .gated ? -10 : 0)
+        }
+    }
+
+    /// Up to 20 roads for a mood (all of them with `all`), best fit first, in one region or everywhere.
+    func roads(for m: RoadMood, region: String? = nil, all: Bool = false) -> [AreaRoad] {
+        let list = roads.filter { $0.moods.contains(m) && (region == nil || $0.region == region) }
+            .sorted { fit($0, m) > fit($1, m) }
+        return all ? list : Array(list.prefix(Self.perMood))
+    }
+
+    func count(_ m: RoadMood, region: String? = nil) -> Int {
+        roads.filter { $0.moods.contains(m) && (region == nil || $0.region == region) }.count
+    }
+}
+
+// MARK: - Plain-language matching (works offline; the AI builds on it)
+
+/// Turns "fast, windy roads with minimal traffic and few pedestrians at night"
+/// into weights over the road ratings. Used for the offline answer and to pick
+/// the candidates the AI sees.
+struct RoadQuery: Equatable {
+    var twisty = 0.0, flow = 0.0, views = 0.0, traffic = 0.0, peds = 0.0, bikes = 0.0, remote = 0.0
+    var moods: Set<RoadMood> = []
+    var regions: Set<String> = []
+    var night = false
+    var maxMi: Double?
+    var understood: [String] = []
+
+    private static let regionWords: [(String, String)] = [
+        ("marin", "Marin"), ("point reyes", "Marin"), ("tam", "Marin"), ("sonoma", "Sonoma"), ("healdsburg", "Sonoma"),
+        ("napa", "Napa"), ("calistoga", "Napa"), ("solano", "Solano"), ("vacaville", "Solano"),
+        ("east bay", "East Bay"), ("oakland", "East Bay"), ("berkeley", "East Bay"), ("livermore", "East Bay"),
+        ("diablo", "East Bay"), ("contra costa", "East Bay"), ("alameda", "East Bay"), ("tri-valley", "East Bay"),
+        ("san francisco", "San Francisco"), (" sf", "San Francisco"), ("the city", "San Francisco"),
+        ("peninsula", "Peninsula"), ("half moon", "Peninsula"), ("woodside", "Peninsula"), ("san mateo", "Peninsula"),
+        ("south bay", "South Bay"), ("san jose", "South Bay"), ("milpitas", "South Bay"), ("morgan hill", "South Bay"),
+        ("gilroy", "South Bay"), ("santa cruz", "Santa Cruz Mtns"), ("los gatos", "Santa Cruz Mtns"), ("saratoga", "Santa Cruz Mtns"),
+    ]
+
+    static func parse(_ text: String) -> RoadQuery {
+        let s = " " + text.lowercased() + " "
+        var q = RoadQuery()
+        func has(_ words: [String]) -> Bool { words.contains { s.contains($0) } }
+        if has(["windy", "twist", "curv", "technical", "corner", "tight", "switchback", "hairpin", "winding", "bendy"]) {
+            q.twisty += 3; q.understood.append("twisty")
+        }
+        if has(["fast", "quick", "flow", "sweep", "open road", "few stops", "no stops", "spirited", "highway"]) {
+            q.flow += 3; q.understood.append("flowing, few stops")
+        }
+        if has(["scenic", "view", "vista", "pretty", "beautiful", "gorgeous", "overlook", "sunset", "photo"]) {
+            q.views += 3; q.understood.append("views")
+        }
+        if has(["mountain", "summit", "climb", "ridge", "elevation", "peak", "hill"]) {
+            q.views += 1.5; q.twisty += 1; q.moods.insert(.views); q.understood.append("mountains")
+        }
+        if has(["traffic", "empty", "quiet", "deserted", "no cars", "few cars", "alone", "nobody", "uncrowded", "crowd"]) {
+            q.traffic -= 3; q.understood.append("little traffic")
+        }
+        if has(["pedestrian", "walker", "people", "hiker", "tourist"]) { q.peds -= 3; q.understood.append("few pedestrians") }
+        if has(["cyclist", "bicycl", "bikes", "bikers", "riders"]) { q.bikes -= 3; q.understood.append("few cyclists") }
+        if has(["remote", "middle of nowhere", "far out", "secluded", "back road", "backroad"]) { q.remote += 2; q.traffic -= 1; q.understood.append("remote") }
+        if has(["night", "dark", "late", "evening", "midnight", "after work"]) { q.night = true; q.understood.append("at night") }
+        if has(["city light", "lights", "skyline view", "city view"]) { q.moods.insert(.lights); q.views += 1; q.understood.append("city lights") }
+        if has(["coast", "ocean", "beach", "sea ", "pacific", "cliff", "bay view"]) { q.moods.insert(.coast); q.understood.append("coast") }
+        if has(["redwood", "forest", "trees", "shade", "woods"]) { q.moods.insert(.redwoods); q.understood.append("redwoods") }
+        if has(["wine", "vineyard", "winery", "farm", "orchard", "ranch"]) { q.moods.insert(.wine); q.understood.append("wine country") }
+        if has(["easy", "calm", "relax", "chill", "beginner", "passenger", "cruise", "mellow", "gentle", "date"]) {
+            q.moods.insert(.calm); q.twisty -= 1.5; q.views += 1; q.understood.append("relaxed")
+        }
+        for (w, r) in regionWords where s.contains(w) { q.regions.insert(r) }
+        if let m = s.range(of: #"within (\d+)\s*(mi|mile)"#, options: .regularExpression) {
+            q.maxMi = Double(s[m].filter(\.isNumber))
+        } else if has(["near me", "nearby", "close by", "close to me", "not far"]) {
+            q.maxMi = 30
+        }
+        if q.night {   // a night drive only makes sense where it's open and quiet
+            q.traffic -= 1; q.peds -= 1
+        }
+        return q
+    }
+
+    var isEmpty: Bool { understood.isEmpty && regions.isEmpty && maxMi == nil }
+
+    func score(_ r: AreaRoad) -> Double {
+        var x = twisty * Double(r.twisty) + flow * Double(r.flow) + views * Double(r.views)
+            + traffic * Double(r.traffic) + peds * Double(r.peds) + bikes * Double(r.bikes) + remote * Double(r.remote)
+        x += Double(moods.intersection(r.moods).count) * 6
+        if night {
+            x += r.night == .gated ? -100 : r.night == .busy ? -4 : 0
+        }
+        return x
+    }
+
+    /// Best matches, honouring region and distance limits.
+    func rank(_ catalog: BayAreaRoads, origin: CLLocationCoordinate2D?, limit: Int = 20) -> [AreaRoad] {
+        catalog.roads
+            .filter { regions.isEmpty || regions.contains($0.region) }
+            .filter { r in
+                guard let maxMi, let origin else { return true }
+                return (catalog.distanceMi(r, from: origin) ?? .infinity) <= maxMi
+            }
+            .filter { !(night && $0.night == .gated) }
+            .sorted { score($0) > score($1) }
+            .prefix(limit).map { $0 }
+    }
+
+    /// One line on why a road matched, from its ratings.
+    static func why(_ r: AreaRoad, _ q: RoadQuery) -> String {
+        var bits: [String] = []
+        if q.twisty > 0, r.twisty >= 4 { bits.append("very twisty") } else if q.twisty > 0, r.twisty >= 3 { bits.append("plenty of corners") }
+        if q.flow > 0, r.flow >= 4 { bits.append("long, open bends") }
+        if q.views > 0, r.views >= 4 { bits.append("big views") }
+        if q.traffic < 0, r.traffic <= 1 { bits.append("almost no traffic") } else if q.traffic < 0, r.traffic <= 2 { bits.append("light traffic") }
+        if q.peds < 0, r.peds <= 1 { bits.append("hardly any pedestrians") }
+        if q.bikes < 0, r.bikes <= 2 { bits.append("few cyclists") }
+        if q.night { bits.append(r.night == .ok ? "open at night" : "busier at night") }
+        if bits.isEmpty { bits.append(r.note) }
+        return bits.joined(separator: ", ").prefix(1).uppercased() + bits.joined(separator: ", ").dropFirst()
+    }
+}
