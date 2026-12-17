@@ -1,0 +1,2725 @@
+{
+"as_of": "2026-12-17",
+"source": "Hand-rated by SpeedWatch from maps, road data and local knowledge; lines from the traced catalog or OSRM.",
+"roads": [
+{
+"id": "hicks",
+"name": "Hicks Road",
+"segment": "Camden Ave to Alamitos Rd",
+"region": "South Bay",
+"moods": [
+"twisty",
+"views",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Climbs past Guadalupe Reservoir to a viewpoint, then drops to Alamitos Rd. Corners link back to back.",
+"cautions": [
+"Blind corners",
+"Cyclists on weekend mornings"
+],
+"best": "Weekday mornings",
+"line": "sv-hicks",
+"length_mi": 7.9,
+"drive": "hicks"
+},
+{
+"id": "shannon",
+"name": "Shannon Road",
+"segment": "Hicks Rd split to Los Gatos",
+"region": "South Bay",
+"moods": [
+"calm",
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 2,
+"bikes": 2,
+"remote": 1,
+"night": "ok",
+"note": "Open, medium bends over the hills from Hicks Rd to Los Gatos.",
+"cautions": [
+"Residential driveways"
+],
+"best": "Any dry day",
+"line": "sv-shannon",
+"length_mi": 2.5,
+"drive": "shannon"
+},
+{
+"id": "umunhum",
+"name": "Mt Umunhum Road",
+"segment": "Hicks Rd to the summit",
+"region": "South Bay",
+"moods": [
+"views",
+"twisty"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 2,
+"bikes": 3,
+"remote": 3,
+"night": "gated",
+"note": "Narrow climb to the summit of Mt Umunhum with views over the whole South Bay.",
+"cautions": [
+"Summit area closes at sunset",
+"Narrow, steep"
+],
+"best": "Clear afternoons",
+"line": "sv-umunhum",
+"length_mi": 5.4,
+"drive": "umunhum"
+},
+{
+"id": "hamilton",
+"name": "Mount Hamilton Road (CA-130)",
+"segment": "Alum Rock to Lick Observatory",
+"region": "South Bay",
+"moods": [
+"views",
+"twisty",
+"calm",
+"lights"
+],
+"twisty": 5,
+"flow": 1,
+"views": 5,
+"traffic": 2,
+"peds": 1,
+"bikes": 4,
+"remote": 3,
+"night": "ok",
+"note": "Hundreds of corners up to Lick Observatory. Slow, tight and spectacular on clear days.",
+"cautions": [
+"Very tight hairpins",
+"Heavy cyclists weekends",
+"Ice on winter mornings"
+],
+"best": "Weekday mornings, clear days",
+"line": "rd-130",
+"length_mi": 18.2,
+"drive": "hamilton"
+},
+{
+"id": "calaveras",
+"name": "Calaveras Road",
+"segment": "Milpitas to Calaveras Reservoir",
+"region": "South Bay",
+"moods": [
+"twisty",
+"views",
+"redwoods"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 3,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Reservoir views, tight and narrow in places. Used as a 680 shortcut at commute times.",
+"cautions": [
+"Narrow, often one car wide",
+"Commute cut-through traffic",
+"New double yellows"
+],
+"best": "Weekdays 11 AM to 1 PM",
+"line": "rd-calaveras",
+"length_mi": 7.8,
+"drive": "calaveras"
+},
+{
+"id": "sierra",
+"name": "Sierra Road",
+"segment": "Piedmont Rd over the ridge",
+"region": "South Bay",
+"moods": [
+"views",
+"twisty",
+"lights"
+],
+"twisty": 3,
+"flow": 2,
+"views": 5,
+"traffic": 1,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Steep climb out of San Jose with one of the best valley views anywhere.",
+"cautions": [
+"Very steep",
+"Famous cycling climb"
+],
+"best": "Sunset or clear mornings",
+"line": "sv-sierra",
+"length_mi": 6.4,
+"drive": "sierra"
+},
+{
+"id": "felter",
+"name": "Felter Road",
+"segment": "Sierra Rd to Calaveras Rd (part)",
+"region": "South Bay",
+"moods": [
+"quiet",
+"views",
+"flowing"
+],
+"twisty": 2,
+"flow": 3,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Quiet ridge road between Sierra and Calaveras with open grassland views.",
+"cautions": [
+"Cattle and loose gravel"
+],
+"best": "Spring when the hills are green",
+"line": "sv-felter",
+"length_mi": 1.6,
+"drive": "felter"
+},
+{
+"id": "coe",
+"name": "East Dunne Avenue",
+"segment": "Morgan Hill to Henry Coe State Park",
+"region": "South Bay",
+"moods": [
+"twisty",
+"views",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "East Dunne climbs from Morgan Hill past Anderson Lake to Henry Coe. Ends at the park.",
+"cautions": [
+"Dead end at the park",
+"Narrow upper half"
+],
+"best": "Weekday mornings",
+"line": "sv-coe",
+"length_mi": 10.9,
+"drive": "coe"
+},
+{
+"id": "metcalf",
+"name": "Metcalf Road",
+"segment": "Coyote Valley to the ridge",
+"region": "South Bay",
+"moods": [
+"twisty"
+],
+"twisty": 4,
+"flow": 1,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "busy",
+"note": "Short, steep, tight climb from Coyote Valley. Motocross park traffic on weekends.",
+"cautions": [
+"Very steep",
+"Weekend park traffic"
+],
+"best": "Weekdays",
+"line": "sv-metcalf",
+"length_mi": 3.2,
+"drive": "metcalf"
+},
+{
+"id": "coyote",
+"name": "Coyote Lake Road",
+"segment": "Leavesley Rd to Coyote Lake",
+"region": "South Bay",
+"moods": [
+"calm",
+"twisty"
+],
+"twisty": 3,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 2,
+"bikes": 2,
+"remote": 2,
+"night": "gated",
+"note": "Short, pretty run up to Coyote Lake.",
+"cautions": [
+"Park gate hours"
+],
+"best": "Mornings",
+"line": "sv-coyote-lake",
+"length_mi": 3.5,
+"drive": "coyote"
+},
+{
+"id": "sanfelipe",
+"name": "San Felipe Road",
+"segment": "Evergreen to Metcalf Rd",
+"region": "South Bay",
+"moods": [
+"calm",
+"flowing",
+"quiet"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Rolling ranch road behind Evergreen. Wide-open bends and very little traffic.",
+"cautions": [
+"Cattle"
+],
+"best": "Golden hour",
+"line": "sv-san-felipe",
+"length_mi": 7.5,
+"drive": "sanfelipe"
+},
+{
+"id": "mckean",
+"name": "McKean / Uvas Road",
+"segment": "Almaden to Uvas Reservoir",
+"region": "South Bay",
+"moods": [
+"calm",
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Almaden to Uvas Reservoir through farmland and reservoirs. Easy and pretty.",
+"cautions": [
+"Cyclists"
+],
+"best": "Any time",
+"line": "sv-mckean-uvas",
+"length_mi": 15.2,
+"drive": "mckean"
+},
+{
+"id": "croy",
+"name": "Croy Road",
+"segment": "Uvas Rd into the canyon",
+"region": "South Bay",
+"moods": [
+"calm",
+"redwoods"
+],
+"twisty": 2,
+"flow": 3,
+"views": 3,
+"traffic": 1,
+"peds": 2,
+"bikes": 1,
+"remote": 3,
+"night": "ok",
+"note": "Into the shaded canyon from Uvas Rd. Short and peaceful.",
+"cautions": [
+"Dead end"
+],
+"best": "Hot days",
+"line": "sv-croy",
+"length_mi": 4.3,
+"drive": "croy"
+},
+{
+"id": "hecker",
+"name": "Hecker Pass Highway (CA-152)",
+"segment": "Gilroy over the pass",
+"region": "South Bay",
+"moods": [
+"flowing",
+"calm",
+"views",
+"redwoods"
+],
+"twisty": 2,
+"flow": 4,
+"views": 4,
+"traffic": 3,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "busy",
+"note": "Gilroy over Mt Madonna to Watsonville. Sweepers through vineyards and redwoods.",
+"cautions": [
+"Through traffic and trucks"
+],
+"best": "Weekday mornings",
+"line": "sv-hecker",
+"length_mi": 6.2,
+"drive": "hecker"
+},
+{
+"id": "skyline",
+"name": "Skyline Boulevard (CA-35)",
+"segment": "Page Mill Rd to Saratoga Gap",
+"region": "Peninsula",
+"moods": [
+"views",
+"flowing",
+"calm"
+],
+"twisty": 3,
+"flow": 4,
+"views": 5,
+"traffic": 3,
+"peds": 2,
+"bikes": 5,
+"remote": 2,
+"night": "ok",
+"note": "The ridge spine from Page Mill to Saratoga Gap. Bay views on one side, ocean on the other.",
+"cautions": [
+"Very heavy cyclists",
+"Fog",
+"Deer"
+],
+"best": "Weekday mornings",
+"line": "rd-35",
+"length_mi": 20.9,
+"drive": "skyline"
+},
+{
+"id": "skyline-south",
+"name": "Skyline / Summit Road (CA-35)",
+"segment": "Saratoga Gap to Hwy 17",
+"region": "Santa Cruz Mtns",
+"moods": [
+"calm",
+"redwoods",
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Saratoga Gap to Hwy 17 under the trees. Gentle and shaded.",
+"cautions": [
+"Fog"
+],
+"best": "Warm afternoons",
+"line": "sv-35-south",
+"length_mi": 6.3,
+"drive": "skyline-south"
+},
+{
+"id": "h9",
+"name": "Highway 9",
+"segment": "Saratoga to Saratoga Gap",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"views",
+"redwoods"
+],
+"twisty": 4,
+"flow": 3,
+"views": 4,
+"traffic": 3,
+"peds": 2,
+"bikes": 5,
+"remote": 2,
+"night": "busy",
+"note": "Saratoga to Saratoga Gap. Tight lower half, faster sweepers above.",
+"cautions": [
+"Very heavy cyclists",
+"Sheriff patrols",
+"Gravel in corners"
+],
+"best": "Weekday mornings",
+"line": "rd-h9",
+"length_mi": 7.0,
+"drive": "h9"
+},
+{
+"id": "236",
+"name": "Big Basin Way (CA-236)",
+"segment": "Hwy 9 to Big Basin",
+"region": "Santa Cruz Mtns",
+"moods": [
+"redwoods",
+"twisty",
+"calm"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 2,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Big Basin Way through old-growth redwoods. Narrow and slow, still recovering from the 2020 fire.",
+"cautions": [
+"One lane in places",
+"Park visitors"
+],
+"best": "Weekdays",
+"line": "rd-236",
+"length_mi": 11.2,
+"drive": "236"
+},
+{
+"id": "montebello",
+"name": "Montebello Road",
+"segment": "Stevens Canyon to the ridge",
+"region": "Peninsula",
+"moods": [
+"views",
+"twisty",
+"lights"
+],
+"twisty": 4,
+"flow": 1,
+"views": 5,
+"traffic": 1,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Steep switchbacks up to Ridge vineyards, with views over the whole bay.",
+"cautions": [
+"Very steep",
+"Narrow, dead end"
+],
+"best": "Sunset",
+"line": "sv-montebello",
+"length_mi": 1.9,
+"drive": "montebello"
+},
+{
+"id": "stevens",
+"name": "Stevens Canyon Road",
+"segment": "Stevens Creek Reservoir up the canyon",
+"region": "Peninsula",
+"moods": [
+"calm",
+"redwoods"
+],
+"twisty": 3,
+"flow": 2,
+"views": 3,
+"traffic": 2,
+"peds": 2,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Past the reservoir into a shaded creek canyon.",
+"cautions": [
+"Cyclists",
+"Narrow upper section"
+],
+"best": "Hot days",
+"line": "sv-stevens",
+"length_mi": 2.2,
+"drive": "stevens"
+},
+{
+"id": "mteden",
+"name": "Mt Eden Road",
+"segment": "Stevens Canyon to Pierce Rd",
+"region": "Peninsula",
+"moods": [
+"twisty",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Short, tight connector between Stevens Canyon and Pierce Rd.",
+"cautions": [
+"Narrow, blind corners"
+],
+"best": "Weekdays",
+"line": "sv-mteden",
+"length_mi": 3.3,
+"drive": "mteden"
+},
+{
+"id": "pierce",
+"name": "Pierce Road",
+"segment": "Saratoga hills (part)",
+"region": "Peninsula",
+"moods": [
+"calm"
+],
+"twisty": 3,
+"flow": 2,
+"views": 3,
+"traffic": 2,
+"peds": 2,
+"bikes": 2,
+"remote": 1,
+"night": "ok",
+"note": "Saratoga hills past vineyards and estates.",
+"cautions": [
+"Residential"
+],
+"best": "Any time",
+"line": "sv-pierce",
+"length_mi": 1.8,
+"drive": "pierce"
+},
+{
+"id": "redwoodgulch",
+"name": "Redwood Gulch Road",
+"segment": "Stevens Canyon to Hwy 9 (part)",
+"region": "Santa Cruz Mtns",
+"moods": [
+"redwoods",
+"twisty"
+],
+"twisty": 5,
+"flow": 1,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Very steep, very tight shortcut between Stevens Canyon and Hwy 9 under redwoods.",
+"cautions": [
+"Extremely tight",
+"Narrow"
+],
+"best": "Dry days only",
+"line": "sv-redwoodgulch",
+"length_mi": 1.4,
+"drive": "redwoodgulch"
+},
+{
+"id": "sanborn",
+"name": "Sanborn Road",
+"segment": "Hwy 9 to Sanborn Park (part)",
+"region": "Santa Cruz Mtns",
+"moods": [
+"redwoods",
+"quiet"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 2,
+"night": "ok",
+"note": "Hwy 9 down to Sanborn Park through the trees.",
+"cautions": [
+"Park traffic"
+],
+"best": "Any time",
+"line": "sv-sanborn",
+"length_mi": 1.5,
+"drive": "sanborn"
+},
+{
+"id": "black",
+"name": "Black Road",
+"segment": "Los Gatos to Skyline",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"redwoods",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Los Gatos up to Skyline. Narrow, shaded, very quiet.",
+"cautions": [
+"One lane in places",
+"Gravel"
+],
+"best": "Weekdays",
+"line": "sv-black",
+"length_mi": 4.5,
+"drive": "black"
+},
+{
+"id": "alma",
+"name": "Alma Bridge Road",
+"segment": "Lexington Reservoir to Soda Springs Rd",
+"region": "Santa Cruz Mtns",
+"moods": [
+"calm",
+"views"
+],
+"twisty": 3,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 3,
+"bikes": 3,
+"remote": 1,
+"night": "ok",
+"note": "Along Lexington Reservoir. Short and scenic.",
+"cautions": [
+"Parked cars and walkers at trailheads"
+],
+"best": "Mornings",
+"line": "sv-alma",
+"length_mi": 3.2,
+"drive": "alma"
+},
+{
+"id": "soda",
+"name": "Soda Springs Road",
+"segment": "Alma Bridge Rd to the ridge",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"views",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Climbs from Lexington Reservoir to the ridge. Tight, quiet and steep.",
+"cautions": [
+"Narrow",
+"Gravel"
+],
+"best": "Weekdays",
+"line": "sv-soda",
+"length_mi": 4.7,
+"drive": "soda"
+},
+{
+"id": "summit",
+"name": "Summit Road",
+"segment": "Hwy 17 to Highland Way",
+"region": "Santa Cruz Mtns",
+"moods": [
+"flowing",
+"redwoods"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 3,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "busy",
+"note": "Hwy 17 to Highland Way along the ridge.",
+"cautions": [
+"Local traffic"
+],
+"best": "Any time",
+"line": "sv-summit",
+"length_mi": 4.2,
+"drive": "summit"
+},
+{
+"id": "highland",
+"name": "Highland Way",
+"segment": "Summit Rd to Eureka Canyon",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"redwoods",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Remote, shaded ridge road. Sections slip and get patched after storms.",
+"cautions": [
+"Rough patches",
+"Slides after rain"
+],
+"best": "Dry weekdays",
+"line": "rd-highland",
+"length_mi": 5.5,
+"drive": "highland"
+},
+{
+"id": "lomaprieta",
+"name": "Loma Prieta Avenue",
+"segment": "Summit Rd (part)",
+"region": "Santa Cruz Mtns",
+"moods": [
+"views",
+"quiet"
+],
+"twisty": 3,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 3,
+"night": "ok",
+"note": "Toward Loma Prieta with views over Monterey Bay.",
+"cautions": [
+"Narrow"
+],
+"best": "Clear days",
+"line": "sv-lomaprieta",
+"length_mi": 2.5,
+"drive": "lomaprieta"
+},
+{
+"id": "eureka",
+"name": "Eureka Canyon Road",
+"segment": "Highland Way to Corralitos",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"redwoods",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Corralitos up to Highland Way through redwood canyon.",
+"cautions": [
+"Rough surface",
+"One lane in places"
+],
+"best": "Dry weekdays",
+"line": "rd-eureka",
+"length_mi": 8.9,
+"drive": "eureka"
+},
+{
+"id": "soquel",
+"name": "Soquel–San Jose Road",
+"segment": "Summit to Soquel",
+"region": "Santa Cruz Mtns",
+"moods": [
+"flowing",
+"calm",
+"redwoods"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Summit down to Soquel. Good surface and flowing bends.",
+"cautions": [
+"Local traffic"
+],
+"best": "Any time",
+"line": "rd-soquel",
+"length_mi": 8.9,
+"drive": "soquel"
+},
+{
+"id": "bearcreek",
+"name": "Bear Creek Road",
+"segment": "Hwy 17 to Boulder Creek",
+"region": "Santa Cruz Mtns",
+"moods": [
+"redwoods",
+"flowing",
+"twisty"
+],
+"twisty": 4,
+"flow": 3,
+"views": 3,
+"traffic": 3,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "busy",
+"note": "Hwy 17 to Boulder Creek. Popular and flowing.",
+"cautions": [
+"Local traffic",
+"Wet in shade"
+],
+"best": "Weekday mornings",
+"line": "rd-bearcreek",
+"length_mi": 12.5,
+"drive": "bearcreek"
+},
+{
+"id": "woodside",
+"name": "Woodside Road (CA-84)",
+"segment": "Woodside to Skyline",
+"region": "Peninsula",
+"moods": [
+"redwoods",
+"flowing"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 3,
+"peds": 2,
+"bikes": 5,
+"remote": 2,
+"night": "ok",
+"note": "Woodside up to Skyline through the trees.",
+"cautions": [
+"Heavy cyclists"
+],
+"best": "Weekdays",
+"line": "sv-84-woodside",
+"length_mi": 5.8,
+"drive": "woodside"
+},
+{
+"id": "lahonda",
+"name": "La Honda Road (CA-84)",
+"segment": "Skyline to La Honda",
+"region": "Peninsula",
+"moods": [
+"flowing",
+"redwoods"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 3,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Skyline down to La Honda. Fast sweepers with real through traffic.",
+"cautions": [
+"Through traffic to the coast"
+],
+"best": "Weekday mornings",
+"line": "rd-84",
+"length_mi": 6.1,
+"drive": "lahonda"
+},
+{
+"id": "kings",
+"name": "Kings Mountain Road",
+"segment": "Woodside to Skyline",
+"region": "Peninsula",
+"moods": [
+"twisty",
+"redwoods"
+],
+"twisty": 4,
+"flow": 1,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Tight climb through redwoods from Woodside to Skyline.",
+"cautions": [
+"Cyclists",
+"Narrow"
+],
+"best": "Weekdays",
+"line": "sv-kings",
+"length_mi": 5.0,
+"drive": "kings"
+},
+{
+"id": "oldlahonda",
+"name": "Old La Honda Road",
+"segment": "Portola Rd to Skyline",
+"region": "Peninsula",
+"moods": [
+"twisty",
+"redwoods"
+],
+"twisty": 5,
+"flow": 1,
+"views": 2,
+"traffic": 1,
+"peds": 1,
+"bikes": 5,
+"remote": 2,
+"night": "ok",
+"note": "Single-lane, very tight climb. A cycling landmark.",
+"cautions": [
+"One lane",
+"Very heavy cyclists"
+],
+"best": "Weekday afternoons",
+"line": "rd-oldlahonda",
+"length_mi": 3.6,
+"drive": "oldlahonda"
+},
+{
+"id": "canada",
+"name": "Cañada Road",
+"segment": "Woodside to Crystal Springs",
+"region": "Peninsula",
+"moods": [
+"calm",
+"flowing"
+],
+"twisty": 1,
+"flow": 4,
+"views": 4,
+"traffic": 2,
+"peds": 2,
+"bikes": 5,
+"remote": 1,
+"night": "ok",
+"note": "Woodside to Crystal Springs past the reservoir. Wide, easy, lovely.",
+"cautions": [
+"Closed to cars some Sundays",
+"Cyclists"
+],
+"best": "Weekdays",
+"line": "sv-canada",
+"length_mi": 5.7,
+"drive": "canada"
+},
+{
+"id": "pagemill",
+"name": "Page Mill Road",
+"segment": "Arastradero to Skyline",
+"region": "Peninsula",
+"moods": [
+"twisty",
+"views"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Arastradero to Skyline. Tight and steep with bay views near the top.",
+"cautions": [
+"Cyclists",
+"Narrow upper half"
+],
+"best": "Weekdays",
+"line": "rd-pagemill",
+"length_mi": 3.9,
+"drive": "pagemill"
+},
+{
+"id": "alpine",
+"name": "Alpine Road",
+"segment": "Skyline down toward La Honda",
+"region": "Peninsula",
+"moods": [
+"twisty",
+"redwoods",
+"quiet"
+],
+"twisty": 4,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Skyline down toward La Honda through forest.",
+"cautions": [
+"Narrow"
+],
+"best": "Weekdays",
+"line": "rd-alpine",
+"length_mi": 2.7,
+"drive": "alpine"
+},
+{
+"id": "tunitas",
+"name": "Tunitas Creek Road",
+"segment": "Skyline to the coast",
+"region": "Peninsula",
+"moods": [
+"twisty",
+"redwoods",
+"coast",
+"views"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 3,
+"remote": 3,
+"night": "ok",
+"note": "Skyline to the coast through dense redwoods, then open ocean views.",
+"cautions": [
+"Narrow, rough upper half"
+],
+"best": "Weekdays",
+"line": "rd-tunitas",
+"length_mi": 7.4,
+"drive": "tunitas"
+},
+{
+"id": "chinagrade",
+"name": "China Grade",
+"segment": "Big Basin (part)",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"redwoods"
+],
+"twisty": 5,
+"flow": 1,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 4,
+"night": "ok",
+"note": "Steep, narrow climb near Big Basin.",
+"cautions": [
+"One lane",
+"Fire damage repairs"
+],
+"best": "Dry days",
+"line": "sv-chinagrade",
+"length_mi": 0.7,
+"drive": "chinagrade"
+},
+{
+"id": "jamison",
+"name": "Jamison Creek Road",
+"segment": "Boulder Creek to Empire Grade",
+"region": "Santa Cruz Mtns",
+"moods": [
+"twisty",
+"redwoods"
+],
+"twisty": 5,
+"flow": 1,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Very steep, tight climb from Boulder Creek to Empire Grade.",
+"cautions": [
+"Very steep",
+"One lane"
+],
+"best": "Dry days",
+"line": "rd-jamison",
+"length_mi": 2.2,
+"drive": "jamison"
+},
+{
+"id": "empire",
+"name": "Empire Grade",
+"segment": "Santa Cruz to Bonny Doon",
+"region": "Santa Cruz Mtns",
+"moods": [
+"flowing",
+"calm",
+"quiet"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Santa Cruz up to Bonny Doon. Smooth sweepers.",
+"cautions": [
+"Fog"
+],
+"best": "Afternoons",
+"line": "rd-empire",
+"length_mi": 8.7,
+"drive": "empire"
+},
+{
+"id": "bonny",
+"name": "Bonny Doon Road",
+"segment": "Hwy 1 to Bonny Doon",
+"region": "Santa Cruz Mtns",
+"moods": [
+"flowing",
+"coast",
+"views"
+],
+"twisty": 3,
+"flow": 4,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "From Hwy 1 up into Bonny Doon with ocean views behind you.",
+"cautions": [
+"Fog"
+],
+"best": "Golden hour",
+"line": "rd-bonny",
+"length_mi": 3.7,
+"drive": "bonny"
+},
+{
+"id": "mines",
+"name": "Mines Road",
+"segment": "Livermore to Del Puerto Canyon",
+"region": "East Bay",
+"moods": [
+"flowing",
+"quiet",
+"views"
+],
+"twisty": 3,
+"flow": 4,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 5,
+"night": "ok",
+"note": "Livermore into San Antonio Valley. Remote, open, very little traffic.",
+"cautions": [
+"No cell coverage",
+"No gas for 40 miles",
+"Cattle"
+],
+"best": "Weekdays, spring",
+"line": "rd-mines",
+"length_mi": 27.5,
+"drive": "mines"
+},
+{
+"id": "welch",
+"name": "Welch Creek Road",
+"segment": "Calaveras Rd up the canyon",
+"region": "East Bay",
+"moods": [
+"twisty",
+"quiet",
+"views"
+],
+"twisty": 4,
+"flow": 1,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Up the canyon from Calaveras Rd. Very remote and narrow.",
+"cautions": [
+"Pavement ends",
+"One lane"
+],
+"best": "Weekdays",
+"line": "sv-welch",
+"length_mi": 4.4,
+"drive": "welch"
+},
+{
+"id": "palomares",
+"name": "Palomares Road",
+"segment": "Niles Canyon to Castro Valley",
+"region": "East Bay",
+"moods": [
+"calm",
+"flowing"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Niles Canyon to Castro Valley through a quiet green canyon.",
+"cautions": [
+"Cyclists"
+],
+"best": "Weekdays",
+"line": "sv-palomares",
+"length_mi": 5.9,
+"drive": "palomares"
+},
+{
+"id": "niles",
+"name": "Niles Canyon Road (CA-84)",
+"segment": "Fremont to Sunol",
+"region": "East Bay",
+"moods": [
+"calm"
+],
+"twisty": 2,
+"flow": 3,
+"views": 3,
+"traffic": 4,
+"peds": 2,
+"bikes": 2,
+"remote": 1,
+"night": "busy",
+"note": "Through the canyon along Alameda Creek. Pretty, but a commute route.",
+"cautions": [
+"Commute traffic"
+],
+"best": "Midday",
+"line": "sv-niles",
+"length_mi": 6.0,
+"drive": "niles"
+},
+{
+"id": "lucasvalley",
+"name": "Lucas Valley Road",
+"segment": "Marinwood to Nicasio",
+"region": "Marin",
+"moods": [
+"calm",
+"redwoods",
+"twisty"
+],
+"twisty": 3,
+"flow": 3,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Through oak valley and the Big Rock redwood section to Nicasio.",
+"cautions": [
+"Cyclists",
+"Deer at dusk"
+],
+"best": "Weekday mornings",
+"line": "ba-lucasvalley",
+"length_mi": 12.3,
+"drive": null
+},
+{
+"id": "nicasio",
+"name": "Nicasio Valley Road",
+"segment": "Sir Francis Drake to Nicasio Reservoir",
+"region": "Marin",
+"moods": [
+"calm",
+"wine",
+"quiet"
+],
+"twisty": 2,
+"flow": 3,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Rolling ranch land past Nicasio's little town square and the reservoir.",
+"cautions": [
+"Cattle"
+],
+"best": "Golden hour",
+"line": "ba-nicasio",
+"length_mi": 8.3,
+"drive": null
+},
+{
+"id": "sfd-west",
+"name": "Sir Francis Drake Blvd",
+"segment": "Fairfax to Olema",
+"region": "Marin",
+"moods": [
+"calm",
+"redwoods"
+],
+"twisty": 2,
+"flow": 3,
+"views": 3,
+"traffic": 3,
+"peds": 2,
+"bikes": 4,
+"remote": 1,
+"night": "busy",
+"note": "Sir Francis Drake through Samuel P. Taylor's redwoods out to Olema.",
+"cautions": [
+"Heavy cyclists",
+"Park visitors"
+],
+"best": "Weekday mornings",
+"line": "ba-sfd-west",
+"length_mi": 15.7,
+"drive": null
+},
+{
+"id": "panoramic",
+"name": "Panoramic Highway",
+"segment": "Hwy 1 over Mt Tam to Stinson Beach",
+"region": "Marin",
+"moods": [
+"views",
+"twisty",
+"coast"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 3,
+"peds": 3,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Over the shoulder of Mt Tam and down to Stinson with ocean views.",
+"cautions": [
+"Hikers parked at Pantoll",
+"Fog"
+],
+"best": "Weekday mornings",
+"line": "ba-panoramic",
+"length_mi": 10.9,
+"drive": null
+},
+{
+"id": "ridgecrest",
+"name": "Ridgecrest Boulevard",
+"segment": "Rock Spring along the ridge",
+"region": "Marin",
+"moods": [
+"views",
+"coast",
+"twisty"
+],
+"twisty": 3,
+"flow": 3,
+"views": 5,
+"traffic": 1,
+"peds": 2,
+"bikes": 3,
+"remote": 2,
+"night": "gated",
+"note": "Ridge road above the Pacific. Some of the most famous views in California.",
+"cautions": [
+"Park road: closed at night",
+"Fog",
+"Hikers"
+],
+"best": "Clear late afternoons",
+"line": "ba-ridgecrest",
+"length_mi": 3.6,
+"drive": null
+},
+{
+"id": "tam-eastpeak",
+"name": "East Ridgecrest to East Peak",
+"segment": "Rock Spring to Mt Tam's East Peak",
+"region": "Marin",
+"moods": [
+"views"
+],
+"twisty": 3,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 3,
+"bikes": 3,
+"remote": 1,
+"night": "gated",
+"note": "Up to the East Peak lot with the whole Bay Area below.",
+"cautions": [
+"Park road: closed at night",
+"Busy weekends"
+],
+"best": "Weekday sunset",
+"line": "ba-tam-eastpeak",
+"length_mi": 2.9,
+"drive": null
+},
+{
+"id": "shoreline-muir",
+"name": "Shoreline Highway (CA-1)",
+"segment": "Tam Junction past Muir Beach to Stinson",
+"region": "Marin",
+"moods": [
+"coast",
+"twisty",
+"views"
+],
+"twisty": 5,
+"flow": 1,
+"views": 5,
+"traffic": 4,
+"peds": 2,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Hwy 1 cliffs past Muir Beach. Tight, exposed and stunning.",
+"cautions": [
+"Tourist traffic",
+"Sheer drop-offs",
+"Fog"
+],
+"best": "Weekday mornings",
+"line": "ba-shoreline-muir",
+"length_mi": 12.0,
+"drive": null
+},
+{
+"id": "hwy1-olema",
+"name": "Shoreline Highway (CA-1)",
+"segment": "Stinson Beach to Olema",
+"region": "Marin",
+"moods": [
+"coast",
+"calm"
+],
+"twisty": 2,
+"flow": 3,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Along Bolinas Lagoon and the Olema Valley. Easy and quiet.",
+"cautions": [
+"Elk and cattle"
+],
+"best": "Any time",
+"line": "ba-hwy1-olema",
+"length_mi": 14.1,
+"drive": null
+},
+{
+"id": "tomales-bay",
+"name": "Shoreline Highway (CA-1)",
+"segment": "Point Reyes Station along Tomales Bay to Valley Ford",
+"region": "Marin",
+"moods": [
+"coast",
+"calm",
+"quiet"
+],
+"twisty": 2,
+"flow": 3,
+"views": 5,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Hwy 1 along Tomales Bay through Marshall and Tomales. Oysters and water views.",
+"cautions": [
+"Oyster-stop traffic on weekends"
+],
+"best": "Weekdays",
+"line": "ba-tomales-bay",
+"length_mi": 23.6,
+"drive": null
+},
+{
+"id": "marshall-petaluma",
+"name": "Marshall–Petaluma Road",
+"segment": "Marshall over the hills",
+"region": "Marin",
+"moods": [
+"twisty",
+"quiet",
+"views"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Over the hills from Tomales Bay. Narrow, remote and hardly any cars.",
+"cautions": [
+"Narrow",
+"Cattle on the road"
+],
+"best": "Weekdays",
+"line": "ba-marshall-petaluma",
+"length_mi": 18.2,
+"drive": null
+},
+{
+"id": "ptreyes-lighthouse",
+"name": "Sir Francis Drake to the Lighthouse",
+"segment": "Inverness to Point Reyes Lighthouse",
+"region": "Marin",
+"moods": [
+"coast",
+"calm",
+"quiet"
+],
+"twisty": 2,
+"flow": 3,
+"views": 5,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 4,
+"night": "ok",
+"note": "Across open ranch land to the lighthouse at the tip of the peninsula.",
+"cautions": [
+"Dead end",
+"Cattle",
+"Shuttle-only on some winter weekends"
+],
+"best": "Clear weekdays",
+"line": "ba-ptreyes-lighthouse",
+"length_mi": 17.1,
+"drive": null
+},
+{
+"id": "paradise",
+"name": "Paradise Drive",
+"segment": "Corte Madera around to Tiburon",
+"region": "Marin",
+"moods": [
+"calm",
+"coast",
+"lights"
+],
+"twisty": 3,
+"flow": 2,
+"views": 4,
+"traffic": 3,
+"peds": 3,
+"bikes": 5,
+"remote": 1,
+"night": "ok",
+"note": "Paradise Drive around the Tiburon peninsula with bay views.",
+"cautions": [
+"Very heavy cyclists",
+"Residential"
+],
+"best": "Weekday mornings",
+"line": "ba-paradise",
+"length_mi": 7.8,
+"drive": null
+},
+{
+"id": "sonoma-coast",
+"name": "Coast Highway (CA-1)",
+"segment": "Bodega Bay to Jenner",
+"region": "Sonoma",
+"moods": [
+"coast",
+"calm",
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 5,
+"traffic": 3,
+"peds": 2,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Hwy 1 past the Sonoma Coast beaches to the Russian River mouth.",
+"cautions": [
+"Beach parking at turnouts"
+],
+"best": "Weekdays",
+"line": "ba-sonoma-coast",
+"length_mi": 10.6,
+"drive": null
+},
+{
+"id": "jenner-fortross",
+"name": "Coast Highway (CA-1)",
+"segment": "Jenner past Fort Ross to Stewarts Point",
+"region": "Sonoma",
+"moods": [
+"coast",
+"twisty",
+"views"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "The Jenner grade then cliff-top curves past Fort Ross. Huge ocean views.",
+"cautions": [
+"Sheer drop-offs",
+"Slides",
+"No guardrails"
+],
+"best": "Clear weekdays",
+"line": "ba-jenner-fortross",
+"length_mi": 27.9,
+"drive": null
+},
+{
+"id": "coleman-valley",
+"name": "Coleman Valley Road",
+"segment": "Occidental to the coast",
+"region": "Sonoma",
+"moods": [
+"views",
+"coast",
+"quiet",
+"twisty"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Over the coastal hills from Occidental with the Pacific opening up below.",
+"cautions": [
+"Narrow",
+"Cattle",
+"Fog"
+],
+"best": "Clear afternoons",
+"line": "ba-coleman-valley",
+"length_mi": 12.5,
+"drive": null
+},
+{
+"id": "bohemian",
+"name": "Bohemian Highway",
+"segment": "Freestone to Monte Rio",
+"region": "Sonoma",
+"moods": [
+"redwoods",
+"calm"
+],
+"twisty": 3,
+"flow": 2,
+"views": 3,
+"traffic": 2,
+"peds": 2,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Freestone through Occidental to the Russian River under redwoods.",
+"cautions": [
+"Narrow, shaded, damp"
+],
+"best": "Warm afternoons",
+"line": "ba-bohemian",
+"length_mi": 9.9,
+"drive": null
+},
+{
+"id": "fortross-rd",
+"name": "Fort Ross Road",
+"segment": "Cazadero to the coast",
+"region": "Sonoma",
+"moods": [
+"twisty",
+"redwoods",
+"quiet"
+],
+"twisty": 5,
+"flow": 1,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 5,
+"night": "ok",
+"note": "Remote climb from Cazadero over to the coast at Fort Ross.",
+"cautions": [
+"Very narrow",
+"Steep",
+"No cell"
+],
+"best": "Dry weekdays",
+"line": "ba-fortross-rd",
+"length_mi": 12.9,
+"drive": null
+},
+{
+"id": "skaggs",
+"name": "Skaggs Springs Road",
+"segment": "Lake Sonoma to Stewarts Point",
+"region": "Sonoma",
+"moods": [
+"quiet",
+"flowing",
+"twisty",
+"views"
+],
+"twisty": 4,
+"flow": 4,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 5,
+"night": "ok",
+"note": "Lake Sonoma to the coast through empty hills. Very little traffic.",
+"cautions": [
+"No gas, no cell",
+"Narrow sections"
+],
+"best": "Weekdays",
+"line": "ba-skaggs",
+"length_mi": 47.3,
+"drive": null
+},
+{
+"id": "dry-creek",
+"name": "Dry Creek Road",
+"segment": "Healdsburg to Lake Sonoma",
+"region": "Sonoma",
+"moods": [
+"wine",
+"calm",
+"flowing"
+],
+"twisty": 1,
+"flow": 4,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Up Dry Creek Valley past vineyards to the lake.",
+"cautions": [
+"Winery traffic"
+],
+"best": "Weekdays",
+"line": "ba-dry-creek",
+"length_mi": 13.1,
+"drive": null
+},
+{
+"id": "hwy128-alexander",
+"name": "Hwy 128",
+"segment": "Calistoga through Knights and Alexander Valleys",
+"region": "Sonoma",
+"moods": [
+"wine",
+"flowing",
+"quiet"
+],
+"twisty": 3,
+"flow": 4,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Hwy 128 through Knights Valley and Alexander Valley.",
+"cautions": [
+"Farm equipment"
+],
+"best": "Any time",
+"line": "ba-hwy128-alexander",
+"length_mi": 23.7,
+"drive": null
+},
+{
+"id": "trinity-oakville",
+"name": "Trinity Road & Oakville Grade",
+"segment": "Glen Ellen to Oakville",
+"region": "Sonoma",
+"moods": [
+"twisty",
+"views",
+"wine"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Over the Mayacamas to the Oakville Grade view down Napa Valley.",
+"cautions": [
+"Steep Oakville Grade, no trucks",
+"Narrow"
+],
+"best": "Clear afternoons",
+"line": "ba-trinity-oakville",
+"length_mi": 14.2,
+"drive": null
+},
+{
+"id": "hwy12-moon",
+"name": "Hwy 12, Valley of the Moon",
+"segment": "Sonoma to Santa Rosa",
+"region": "Sonoma",
+"moods": [
+"wine",
+"calm"
+],
+"twisty": 1,
+"flow": 3,
+"views": 4,
+"traffic": 4,
+"peds": 2,
+"bikes": 2,
+"remote": 1,
+"night": "busy",
+"note": "Valley of the Moon from Sonoma through Kenwood.",
+"cautions": [
+"Busy, winery traffic"
+],
+"best": "Weekday mornings",
+"line": "ba-hwy12-moon",
+"length_mi": 20.1,
+"drive": null
+},
+{
+"id": "chileno",
+"name": "Chileno Valley Road",
+"segment": "Petaluma to Tomales",
+"region": "Sonoma",
+"moods": [
+"calm",
+"wine",
+"quiet"
+],
+"twisty": 3,
+"flow": 3,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Chileno Valley's rolling dairy country between Petaluma and Tomales.",
+"cautions": [
+"Narrow",
+"Cattle"
+],
+"best": "Golden hour",
+"line": "ba-chileno",
+"length_mi": 21.2,
+"drive": null
+},
+{
+"id": "bodega-hwy",
+"name": "Bodega Highway",
+"segment": "Sebastopol to Bodega Bay",
+"region": "Sonoma",
+"moods": [
+"calm",
+"wine",
+"coast"
+],
+"twisty": 2,
+"flow": 3,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Sebastopol through Freestone and Bodega to the bay.",
+"cautions": [
+"Cyclists"
+],
+"best": "Any time",
+"line": "ba-bodega-hwy",
+"length_mi": 15.5,
+"drive": null
+},
+{
+"id": "st-helena-rd",
+"name": "Spring Mountain & St. Helena Road",
+"segment": "St. Helena over the Mayacamas",
+"region": "Napa",
+"moods": [
+"twisty",
+"wine",
+"views"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Spring Mountain Rd and St. Helena Rd over the Mayacamas between Napa and Sonoma.",
+"cautions": [
+"Narrow, tight"
+],
+"best": "Weekdays",
+"line": "ba-st-helena-rd",
+"length_mi": 14.8,
+"drive": null
+},
+{
+"id": "putah-canyon",
+"name": "Putah Canyon (CA-128)",
+"segment": "Monticello Dam to Winters",
+"region": "Solano",
+"moods": [
+"flowing",
+"twisty",
+"quiet"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Down Putah Creek canyon from the dam to Winters.",
+"cautions": [
+"Anglers parked on shoulders"
+],
+"best": "Weekdays",
+"line": "ba-putah-canyon",
+"length_mi": 9.7,
+"drive": null
+},
+{
+"id": "monticello",
+"name": "Monticello Road (CA-121)",
+"segment": "Napa to Lake Berryessa",
+"region": "Napa",
+"moods": [
+"flowing",
+"quiet"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 1,
+"remote": 3,
+"night": "ok",
+"note": "Hwy 121 from Napa up to Lake Berryessa.",
+"cautions": [
+"Trucks and lake traffic"
+],
+"best": "Weekdays",
+"line": "ba-monticello",
+"length_mi": 19.9,
+"drive": null
+},
+{
+"id": "howell-mtn",
+"name": "Howell Mountain Road",
+"segment": "Silverado Trail through Angwin to Pope Valley",
+"region": "Napa",
+"moods": [
+"twisty",
+"views",
+"wine"
+],
+"twisty": 4,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Climbs out of the valley through Angwin and down to Pope Valley.",
+"cautions": [
+"College town at Angwin"
+],
+"best": "Any time",
+"line": "ba-howell-mtn",
+"length_mi": 12.1,
+"drive": null
+},
+{
+"id": "butts-canyon",
+"name": "Pope Valley & Butts Canyon",
+"segment": "Pope Valley to Middletown",
+"region": "Napa",
+"moods": [
+"quiet",
+"flowing"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 5,
+"night": "ok",
+"note": "Pope Valley to Middletown through empty ranch country.",
+"cautions": [
+"No services",
+"Cattle"
+],
+"best": "Weekdays",
+"line": "ba-butts-canyon",
+"length_mi": 30.8,
+"drive": null
+},
+{
+"id": "mt-st-helena",
+"name": "Mt St. Helena (CA-29)",
+"segment": "Calistoga to Middletown",
+"region": "Napa",
+"moods": [
+"twisty",
+"views"
+],
+"twisty": 4,
+"flow": 3,
+"views": 4,
+"traffic": 3,
+"peds": 1,
+"bikes": 1,
+"remote": 3,
+"night": "busy",
+"note": "Hwy 29 over Mt St. Helena with views back over Napa Valley.",
+"cautions": [
+"Trucks",
+"Enforcement"
+],
+"best": "Weekday mornings",
+"line": "ba-mt-st-helena",
+"length_mi": 17.3,
+"drive": null
+},
+{
+"id": "petrified-forest",
+"name": "Petrified Forest & Porter Creek Roads",
+"segment": "Calistoga to Mark West Springs Rd",
+"region": "Napa",
+"moods": [
+"flowing",
+"wine"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "ok",
+"note": "Calistoga west over the hill toward Santa Rosa.",
+"cautions": [
+"Local traffic"
+],
+"best": "Any time",
+"line": "ba-petrified-forest",
+"length_mi": 17.9,
+"drive": null
+},
+{
+"id": "carneros",
+"name": "Carneros Highway (CA-121)",
+"segment": "Sonoma to Napa",
+"region": "Napa",
+"moods": [
+"wine",
+"calm"
+],
+"twisty": 1,
+"flow": 4,
+"views": 3,
+"traffic": 4,
+"peds": 1,
+"bikes": 2,
+"remote": 1,
+"night": "busy",
+"note": "Hwy 121 across the Carneros vineyards between Sonoma and Napa.",
+"cautions": [
+"Busy, winery traffic"
+],
+"best": "Weekday mornings",
+"line": "ba-carneros",
+"length_mi": 12.8,
+"drive": null
+},
+{
+"id": "diablo-north",
+"name": "Mt Diablo: North Gate Road",
+"segment": "Walnut Creek to the summit",
+"region": "East Bay",
+"moods": [
+"views",
+"twisty"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 2,
+"bikes": 5,
+"remote": 2,
+"night": "gated",
+"note": "North Gate Rd up to the summit. On clear days you can see the Sierra.",
+"cautions": [
+"Park gates close at sunset",
+"Heavy cyclists"
+],
+"best": "Clear winter days",
+"line": "ba-diablo-north",
+"length_mi": 13.7,
+"drive": null
+},
+{
+"id": "diablo-south",
+"name": "Mt Diablo: South Gate Road",
+"segment": "Diablo to the Junction",
+"region": "East Bay",
+"moods": [
+"views",
+"twisty"
+],
+"twisty": 4,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 2,
+"bikes": 5,
+"remote": 2,
+"night": "gated",
+"note": "South Gate Rd up through oaks and rock formations.",
+"cautions": [
+"Park gates close at sunset",
+"Heavy cyclists"
+],
+"best": "Weekday mornings",
+"line": "ba-diablo-south",
+"length_mi": 10.3,
+"drive": null
+},
+{
+"id": "morgan-territory",
+"name": "Morgan Territory Road",
+"segment": "Clayton to Livermore",
+"region": "East Bay",
+"moods": [
+"twisty",
+"quiet",
+"views"
+],
+"twisty": 5,
+"flow": 1,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 4,
+"night": "ok",
+"note": "Narrow, often single-lane road over the back of Mt Diablo.",
+"cautions": [
+"Single lane, blind corners",
+"No cell"
+],
+"best": "Weekdays",
+"line": "ba-morgan-territory",
+"length_mi": 17.7,
+"drive": null
+},
+{
+"id": "marsh-creek",
+"name": "Marsh Creek Road",
+"segment": "Clayton toward Brentwood",
+"region": "East Bay",
+"moods": [
+"flowing"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 3,
+"peds": 1,
+"bikes": 2,
+"remote": 2,
+"night": "busy",
+"note": "Clayton toward Brentwood past the reservoir.",
+"cautions": [
+"Head-on crash history",
+"Commute traffic"
+],
+"best": "Midday weekdays",
+"line": "ba-marsh-creek",
+"length_mi": 18.9,
+"drive": null
+},
+{
+"id": "pinehurst",
+"name": "Pinehurst Road",
+"segment": "Moraga through Canyon to Redwood Rd",
+"region": "East Bay",
+"moods": [
+"redwoods",
+"twisty",
+"calm"
+],
+"twisty": 4,
+"flow": 2,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 4,
+"remote": 2,
+"night": "ok",
+"note": "Through Canyon and the redwoods behind the Oakland hills.",
+"cautions": [
+"Cyclists",
+"Narrow"
+],
+"best": "Weekdays",
+"line": "ba-pinehurst",
+"length_mi": 9.6,
+"drive": null
+},
+{
+"id": "redwood-rd",
+"name": "Redwood Road",
+"segment": "Castro Valley to Skyline",
+"region": "East Bay",
+"moods": [
+"redwoods",
+"flowing",
+"calm"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Castro Valley up past Chabot Park into the redwoods.",
+"cautions": [
+"Cyclists"
+],
+"best": "Any time",
+"line": "ba-redwood-rd",
+"length_mi": 13.4,
+"drive": null
+},
+{
+"id": "grizzly-peak",
+"name": "Grizzly Peak Boulevard",
+"segment": "Fish Ranch Rd to Euclid Ave",
+"region": "East Bay",
+"moods": [
+"lights",
+"views"
+],
+"twisty": 3,
+"flow": 2,
+"views": 5,
+"traffic": 3,
+"peds": 3,
+"bikes": 4,
+"remote": 1,
+"night": "ok",
+"note": "Overlooks with the bay, the bridges and the city lights.",
+"cautions": [
+"Busy pullouts at night",
+"Patrolled"
+],
+"best": "Clear nights",
+"line": "ba-grizzly-peak",
+"length_mi": 4.1,
+"drive": null
+},
+{
+"id": "skyline-oak",
+"name": "Skyline Boulevard (Oakland)",
+"segment": "Redwood Rd to Grizzly Peak",
+"region": "East Bay",
+"moods": [
+"lights",
+"calm",
+"redwoods"
+],
+"twisty": 3,
+"flow": 2,
+"views": 4,
+"traffic": 2,
+"peds": 2,
+"bikes": 3,
+"remote": 1,
+"night": "ok",
+"note": "Along the Oakland hills ridge with glimpses of the bay.",
+"cautions": [
+"Residential stretches"
+],
+"best": "Evenings",
+"line": "ba-skyline-oak",
+"length_mi": 7.6,
+"drive": null
+},
+{
+"id": "san-pablo-dam",
+"name": "San Pablo Dam Road",
+"segment": "Orinda to El Sobrante",
+"region": "East Bay",
+"moods": [
+"calm",
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 3,
+"peds": 1,
+"bikes": 3,
+"remote": 1,
+"night": "busy",
+"note": "Along San Pablo Reservoir between Orinda and El Sobrante.",
+"cautions": [
+"Commute traffic"
+],
+"best": "Midday",
+"line": "ba-san-pablo-dam",
+"length_mi": 8.7,
+"drive": null
+},
+{
+"id": "crow-canyon",
+"name": "Crow Canyon Road",
+"segment": "San Ramon to Castro Valley",
+"region": "East Bay",
+"moods": [
+"flowing"
+],
+"twisty": 2,
+"flow": 4,
+"views": 3,
+"traffic": 4,
+"peds": 1,
+"bikes": 2,
+"remote": 1,
+"night": "busy",
+"note": "Wide canyon road between San Ramon and Castro Valley.",
+"cautions": [
+"Heavy commute traffic"
+],
+"best": "Weekend middays",
+"line": "ba-crow-canyon",
+"length_mi": 9.2,
+"drive": null
+},
+{
+"id": "altamont-old",
+"name": "Altamont Pass Road",
+"segment": "Livermore to Altamont",
+"region": "East Bay",
+"moods": [
+"calm",
+"quiet"
+],
+"twisty": 2,
+"flow": 3,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 3,
+"night": "ok",
+"note": "The old pass road below I-580 through windmills.",
+"cautions": [
+"Rough patches",
+"Crosswinds"
+],
+"best": "Any time",
+"line": "ba-altamont-old",
+"length_mi": 13.5,
+"drive": null
+},
+{
+"id": "tesla-corral",
+"name": "Tesla Road & Corral Hollow",
+"segment": "Livermore to Tracy",
+"region": "East Bay",
+"moods": [
+"wine",
+"flowing",
+"quiet"
+],
+"twisty": 3,
+"flow": 4,
+"views": 3,
+"traffic": 2,
+"peds": 1,
+"bikes": 1,
+"remote": 3,
+"night": "ok",
+"note": "Livermore vineyards then Corral Hollow canyon toward Tracy.",
+"cautions": [
+"Off-road park traffic near Carnegie"
+],
+"best": "Weekdays",
+"line": "ba-tesla-corral",
+"length_mi": 27.2,
+"drive": null
+},
+{
+"id": "del-puerto",
+"name": "Del Puerto Canyon Road",
+"segment": "Mines Rd junction to Patterson",
+"region": "East Bay",
+"moods": [
+"quiet",
+"twisty",
+"views"
+],
+"twisty": 4,
+"flow": 3,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 1,
+"remote": 5,
+"night": "ok",
+"note": "Down a long, empty canyon from the San Antonio Valley to the Central Valley.",
+"cautions": [
+"No cell, no services",
+"Rockfall"
+],
+"best": "Spring weekdays",
+"line": "ba-del-puerto",
+"length_mi": 24.4,
+"drive": null
+},
+{
+"id": "san-antonio-valley",
+"name": "San Antonio Valley Road",
+"segment": "Lick Observatory to the Junction",
+"region": "South Bay",
+"moods": [
+"quiet",
+"flowing",
+"views"
+],
+"twisty": 3,
+"flow": 4,
+"views": 4,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 5,
+"night": "ok",
+"note": "The back side of Mt Hamilton into the San Antonio Valley. Remote and open.",
+"cautions": [
+"No cell, no services",
+"Cattle"
+],
+"best": "Spring weekdays",
+"line": "ba-san-antonio-valley",
+"length_mi": 18.7,
+"drive": null
+},
+{
+"id": "hwy1-hmb-sc",
+"name": "Cabrillo Highway (CA-1)",
+"segment": "Half Moon Bay to Davenport",
+"region": "Peninsula",
+"moods": [
+"coast",
+"calm",
+"flowing"
+],
+"twisty": 1,
+"flow": 4,
+"views": 5,
+"traffic": 3,
+"peds": 2,
+"bikes": 3,
+"remote": 2,
+"night": "ok",
+"note": "Hwy 1 down the San Mateo coast past beaches, farms and lighthouses.",
+"cautions": [
+"Fog",
+"Beach traffic"
+],
+"best": "Weekday afternoons",
+"line": "ba-hwy1-hmb-sc",
+"length_mi": 37.8,
+"drive": null
+},
+{
+"id": "devils-slide",
+"name": "Cabrillo Highway (CA-1)",
+"segment": "Pacifica through Devil's Slide to Half Moon Bay",
+"region": "Peninsula",
+"moods": [
+"coast"
+],
+"twisty": 2,
+"flow": 3,
+"views": 5,
+"traffic": 4,
+"peds": 2,
+"bikes": 3,
+"remote": 1,
+"night": "busy",
+"note": "Through the Devil's Slide tunnels and along Montara.",
+"cautions": [
+"Busy"
+],
+"best": "Weekday mornings",
+"line": "ba-devils-slide",
+"length_mi": 11.7,
+"drive": null
+},
+{
+"id": "pescadero-creek",
+"name": "Pescadero Creek Road",
+"segment": "Pescadero to Alpine Rd",
+"region": "Peninsula",
+"moods": [
+"redwoods",
+"calm",
+"quiet"
+],
+"twisty": 3,
+"flow": 3,
+"views": 3,
+"traffic": 1,
+"peds": 1,
+"bikes": 2,
+"remote": 3,
+"night": "ok",
+"note": "Pescadero up past Memorial Park's redwoods toward La Honda.",
+"cautions": [
+"Park visitors"
+],
+"best": "Hot days",
+"line": "ba-pescadero-creek",
+"length_mi": 15.0,
+"drive": null
+},
+{
+"id": "presidio",
+"name": "Lincoln Blvd, Presidio",
+"segment": "Golden Gate Bridge to Sea Cliff",
+"region": "San Francisco",
+"moods": [
+"calm",
+"coast",
+"lights"
+],
+"twisty": 2,
+"flow": 2,
+"views": 5,
+"traffic": 3,
+"peds": 4,
+"bikes": 3,
+"remote": 1,
+"night": "ok",
+"note": "Lincoln Blvd along the Presidio bluffs with Golden Gate views.",
+"cautions": [
+"Pedestrians",
+"Slow speed limits"
+],
+"best": "Sunset",
+"line": "ba-presidio",
+"length_mi": 2.5,
+"drive": null
+},
+{
+"id": "treasure-island",
+"name": "Yerba Buena & Treasure Island",
+"segment": "Bay Bridge to the island",
+"region": "San Francisco",
+"moods": [
+"lights"
+],
+"twisty": 2,
+"flow": 2,
+"views": 5,
+"traffic": 2,
+"peds": 2,
+"bikes": 1,
+"remote": 1,
+"night": "ok",
+"note": "Ramp off the Bay Bridge to skyline views of the whole city at night.",
+"cautions": [
+"Construction zones"
+],
+"best": "Clear nights",
+"line": "ba-treasure-island",
+"length_mi": 1.7,
+"drive": null
+}
+]
+}
