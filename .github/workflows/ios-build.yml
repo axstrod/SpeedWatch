@@ -217,6 +217,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
           set -o pipefail
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch \
@@ -235,6 +236,7 @@ jobs:
         if: always()
         timeout-minutes: 20
         run: |
+          tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           ID=com.axstrod.SpeedWatch
           xcrun simctl privacy "$UDID" grant location-always $ID || true
@@ -270,6 +272,7 @@ jobs:
         if: always()
         timeout-minutes: 15
         run: |
+          tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           ID=com.axstrod.SpeedWatch
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
@@ -405,14 +408,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
           set -o pipefail
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
-          # A heavy earlier step (3D previews) can leave the simulator wedged, and then the
-          # UI tests sit silent until the step times out. Start from a fresh boot.
-          xcrun simctl shutdown "$UDID" || true
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b >/dev/null
-          echo "simulator rebooted for UI tests"
           xcrun simctl ui "$UDID" appearance light
           mkdir -p uishots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test \
