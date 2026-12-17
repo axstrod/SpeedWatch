@@ -11,6 +11,7 @@ struct MeetsScreen: View {
     @AppStorage("meetsOnlyMine") private var onlyMine = false
     @State private var path = NavigationPath()
     @State private var newEvent = false
+    @State private var showShows = false
 
     private var mine: [CarScene] { MyScenes.parse(scenesRaw) }
 
@@ -27,6 +28,10 @@ struct MeetsScreen: View {
                 if let p = model.liveProblem {
                     Label(p, systemImage: "antenna.radiowaves.left.and.right.slash")
                         .font(.footnote).foregroundStyle(.secondary)
+                }
+                Section {
+                    NavigationLink { ShowCalendarScreen() } label: { ShowCalendarCard() }
+                        .accessibilityIdentifier("showCalendar")
                 }
                 Section {
                     let ev = MeetsModel.orderedEvents(model.events, for: mine)
@@ -79,6 +84,7 @@ struct MeetsScreen: View {
             .navigationTitle("Meets")
             .navigationDestination(for: Meet.self) { m in MeetDetailView(meet: m, model: model) }
             .navigationDestination(for: UUID.self) { id in EventDetailView(eventID: id, model: model) }
+            .navigationDestination(isPresented: $showShows) { ShowCalendarScreen() }
             .sheet(isPresented: $newEvent) { NewEventSheet(model: model) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -90,6 +96,7 @@ struct MeetsScreen: View {
             .overlay { if model.loading && model.lastLoaded == nil { ProgressView() } }
             #if DEBUG
             .onAppear {
+                if UserDefaults.standard.bool(forKey: "SWShows") { showShows = true }
                 if let id = UserDefaults.standard.string(forKey: "SWMeet"), path.isEmpty,
                    let m = model.meets.first(where: { $0.id == id }) { path.append(m) }
             }

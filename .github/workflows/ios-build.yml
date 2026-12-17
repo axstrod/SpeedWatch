@@ -198,6 +198,12 @@ jobs:
           shot crash-settings -SWTab garage -SWGarage crash
           shot crash-alert -SWCrashDemo YES
           shot sos-prompt -SWTab garage -SWGarage sosprompt
+          shot shows -SWTab meets -SWShows YES
+          shot builds -SWTab garage -SWGarage builds
+          shot build-sheet -SWTab garage -SWGarage buildsheet
+          shot spotting -SWTab garage -SWGarage spotting
+          shot studio -SWTab garage -SWGarage studio
+          shot parking -SWTab garage -SWGarage parking
           shot bike -SWTab bike
           shot bike-detail -SWTab bike -SWBikeTrail b-u-con-trail
           shot bike-detail-unsanctioned -SWTab bike -SWBikeTrail b-sweetness

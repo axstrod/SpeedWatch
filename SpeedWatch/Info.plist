@@ -26,6 +26,10 @@
 	</dict>
 	<key>NSMotionUsageDescription</key>
 	<string>Detects when you start driving so trips are recorded automatically.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of a car you spotted so SpeedWatch can name it.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves your edited car photos from the Photo studio to your library.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Connects to your OBD-II Bluetooth adapter to show RPM, throttle and boost on your runs.</string>
 	<key>UIApplicationSceneManifest</key>

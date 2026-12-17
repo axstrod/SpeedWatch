@@ -1,0 +1,828 @@
+{
+ "updated": "2026-12-17",
+ "sources": [
+  "https://bayareamotorevents.com",
+  "https://www.speedsf.com/events",
+  "https://torquetrail.com/events/monterey-car-week/"
+ ],
+ "shows": [
+  {
+   "id": "cc-sj",
+   "kind": "coffee",
+   "name": "Cars & Coffee San Jose",
+   "venue": "California's Finest Detail Supply",
+   "address": "1847 Little Orchard St, San Jose, CA",
+   "lat": 37.3072,
+   "lng": -121.8706,
+   "rule": {
+    "type": "monthly",
+    "nth": 3,
+    "weekday": 7,
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "start": "08:00",
+   "end": "11:00",
+   "organizer": null,
+   "url": "https://bayareamotorevents.com/events/cars-and-coffee-san-jose-3rd-saturday-monthly",
+   "cost": "Free",
+   "note": "Runs March through October."
+  },
+  {
+   "id": "cc-willow-glen",
+   "kind": "coffee",
+   "name": "Willow Glen Cars & Coffee",
+   "venue": "Lincoln Ave, downtown Willow Glen",
+   "address": "Lincoln Ave, San Jose, CA",
+   "lat": 37.3047,
+   "lng": -121.8995,
+   "rule": {
+    "type": "monthly",
+    "nth": 1,
+    "weekday": 1
+   },
+   "start": "08:00",
+   "end": "11:00",
+   "organizer": "Pantera Club of Northern California",
+   "url": "https://bayareamotorevents.com/events/willow-glen-cars-and-coffee-pcnc-1st-sunday-monthly",
+   "cost": "Free",
+   "note": null
+  },
+  {
+   "id": "cc-morgan-hill",
+   "kind": "coffee",
+   "name": "Morgan Hill Exotic Cars & Coffee",
+   "venue": "Downtown Morgan Hill",
+   "address": "Morgan Hill, CA",
+   "lat": 37.1305,
+   "lng": -121.6544,
+   "rule": {
+    "type": "monthly",
+    "nth": 3,
+    "weekday": 1
+   },
+   "start": "08:00",
+   "end": "11:00",
+   "organizer": null,
+   "url": "https://bayareamotorevents.com/events/morgan-hill-exotic-cars-and-coffee-3rd-sunday-monthly",
+   "cost": "Free",
+   "note": "Exotics focus. Check the organizer's page for the lot."
+  },
+  {
+   "id": "cc-capitola",
+   "kind": "coffee",
+   "name": "Cars and Coffee Capitola",
+   "venue": "41st Ave",
+   "address": "1855 41st Ave, Capitola, CA 95010",
+   "lat": 36.9797,
+   "lng": -121.9649,
+   "rule": {
+    "type": "weekly",
+    "weekday": 7
+   },
+   "start": "07:30",
+   "end": "10:30",
+   "organizer": null,
+   "url": null,
+   "cost": "Free",
+   "note": null
+  },
+  {
+   "id": "cc-prestage-marin",
+   "kind": "coffee",
+   "name": "Pre-Stage at Marin Civic Center",
+   "venue": "Civic Center Lagoon (Red Whale Coffee)",
+   "address": "Marin County Civic Center, San Rafael, CA",
+   "lat": 38.0,
+   "lng": -122.5312,
+   "rule": {
+    "type": "monthly",
+    "nth": 3,
+    "weekday": 7
+   },
+   "start": "08:00",
+   "end": "11:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Free",
+   "note": null
+  },
+  {
+   "id": "cc-autovino",
+   "kind": "coffee",
+   "name": "Cars & Cabernet at AutoVino",
+   "venue": "AutoVino",
+   "address": "San Carlos, CA",
+   "lat": 37.5076,
+   "lng": -122.253,
+   "rule": {
+    "type": "monthly",
+    "nth": 3,
+    "weekday": 1
+   },
+   "start": "11:30",
+   "end": "17:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Free",
+   "note": null
+  },
+  {
+   "id": "cc-cobra",
+   "kind": "coffee",
+   "name": "Cars, Kids & Coffee",
+   "venue": "The Cobra Experience",
+   "address": "777 Arnold Dr, Martinez, CA",
+   "lat": 38.0058,
+   "lng": -122.1188,
+   "rule": {
+    "type": "monthly",
+    "nth": 3,
+    "weekday": 1,
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "start": "08:30",
+   "end": "10:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Free",
+   "note": "Runs March through November."
+  },
+  {
+   "id": "cc-moraga",
+   "kind": "coffee",
+   "name": "Le Pit Club Moraga Pit Stop",
+   "venue": "Moraga Rd",
+   "address": "380 Moraga Rd, Moraga, CA",
+   "lat": 37.8402,
+   "lng": -122.129,
+   "rule": {
+    "type": "weekly",
+    "weekday": 1
+   },
+   "start": "10:00",
+   "end": "12:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Free",
+   "note": null
+  },
+  {
+   "id": "cruise-chelu",
+   "kind": "cruise",
+   "name": "Chelu Summer Nights",
+   "venue": "Nation's Giant Hamburgers",
+   "address": "925 El Camino Real, South San Francisco, CA",
+   "lat": 37.6561,
+   "lng": -122.429,
+   "rule": {
+    "type": "weekly",
+    "weekday": 6
+   },
+   "start": "18:00",
+   "end": "22:00",
+   "organizer": "Chelu Bay Area Car Club",
+   "url": null,
+   "cost": "Free",
+   "note": null
+  },
+  {
+   "id": "cc-neue-klasse",
+   "kind": "coffee",
+   "name": "Neue Klasse & Kaffee",
+   "venue": "Loma Brewing (Parking Lot 3)",
+   "address": "130 N Santa Cruz Ave, Los Gatos, CA",
+   "lat": 37.2267,
+   "lng": -121.9823,
+   "rule": {
+    "type": "dates",
+    "first": "2026-12-19",
+    "last": "2026-12-19"
+   },
+   "start": "08:00",
+   "end": "11:00",
+   "organizer": "BMW 2002 FAQ",
+   "url": "https://www.bmw2002faq.com/forums/topic/347314-los-gatos-neue-klasse-and-kaffee-december-19-2026/",
+   "cost": "Free",
+   "note": "Vintage BMW focus, all welcome."
+  },
+  {
+   "id": "show-sv-auto-2027",
+   "kind": "show",
+   "name": "Silicon Valley Auto Show",
+   "venue": "Santa Clara Convention Center",
+   "address": "5001 Great America Pkwy, Santa Clara, CA 95054",
+   "lat": 37.4045,
+   "lng": -121.9761,
+   "rule": {
+    "type": "dates",
+    "first": "2027-02-19",
+    "last": "2027-02-21"
+   },
+   "start": "10:00",
+   "end": "18:00",
+   "organizer": null,
+   "url": "https://bayareamotorevents.com/events/silicon-valley-auto-show-2027-february-19-21-2027",
+   "cost": "Tickets",
+   "note": "Fri and Sat until 8 PM."
+  },
+  {
+   "id": "show-winter-jam-2027",
+   "kind": "show",
+   "name": "Winter Jam",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-01-16",
+    "last": "2027-01-17"
+   },
+   "start": "09:00",
+   "end": "16:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Paid",
+   "note": null
+  },
+  {
+   "id": "show-csrg-2027",
+   "kind": "show",
+   "name": "CSRG David Love Historic Races",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-03-19",
+    "last": "2027-03-21"
+   },
+   "start": "08:00",
+   "end": "17:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Paid",
+   "note": null
+  },
+  {
+   "id": "show-gg-aagt-2027",
+   "kind": "show",
+   "name": "Goodguys All American Get-Together",
+   "venue": "Alameda County Fairgrounds",
+   "address": "4501 Pleasanton Ave, Pleasanton, CA",
+   "lat": 37.6623,
+   "lng": -121.8873,
+   "rule": {
+    "type": "dates",
+    "first": "2027-03-20",
+    "last": "2027-03-21"
+   },
+   "start": "08:00",
+   "end": "16:00",
+   "organizer": "Goodguys",
+   "url": null,
+   "cost": "Tickets",
+   "note": null
+  },
+  {
+   "id": "show-pcdm-2027",
+   "kind": "show",
+   "name": "Pacific Coast Dream Machines",
+   "venue": "Half Moon Bay Airport",
+   "address": "9850 N Cabrillo Hwy, Half Moon Bay, CA 94019",
+   "lat": 37.5134,
+   "lng": -122.5012,
+   "rule": {
+    "type": "dates",
+    "first": "2027-04-25",
+    "last": "2027-04-25"
+   },
+   "start": "10:00",
+   "end": "16:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Tickets",
+   "note": null
+  },
+  {
+   "id": "show-imsa-laguna-2027",
+   "kind": "show",
+   "name": "IMSA SportsCar Championship",
+   "venue": "WeatherTech Raceway Laguna Seca",
+   "address": "1021 Monterey-Salinas Hwy, Monterey, CA 93908",
+   "lat": 36.5843,
+   "lng": -121.7535,
+   "rule": {
+    "type": "dates",
+    "first": "2027-04-30",
+    "last": "2027-05-02"
+   },
+   "start": "08:00",
+   "end": "17:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Tickets",
+   "note": null
+  },
+  {
+   "id": "show-reunion-2027",
+   "kind": "show",
+   "name": "Monterey Motorsports Reunion",
+   "venue": "WeatherTech Raceway Laguna Seca",
+   "address": "1021 Monterey-Salinas Hwy, Monterey, CA 93908",
+   "lat": 36.5843,
+   "lng": -121.7535,
+   "rule": {
+    "type": "dates",
+    "first": "2027-08-11",
+    "last": "2027-08-14"
+   },
+   "start": "08:00",
+   "end": "17:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Tickets",
+   "note": "Part of Monterey Car Week (Aug 6–15)."
+  },
+  {
+   "id": "show-tour-2027",
+   "kind": "show",
+   "name": "Pebble Beach Tour d'Elegance",
+   "venue": "Portola Rd, Pebble Beach",
+   "address": "Portola Rd, Pebble Beach, CA",
+   "lat": 36.589,
+   "lng": -121.947,
+   "rule": {
+    "type": "dates",
+    "first": "2027-08-12",
+    "last": "2027-08-12"
+   },
+   "start": "07:00",
+   "end": "12:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Free",
+   "note": "Free to watch. Cars leave at 9:30 AM."
+  },
+  {
+   "id": "show-pebble-2027",
+   "kind": "show",
+   "name": "Pebble Beach Concours d'Elegance",
+   "venue": "Pebble Beach Golf Links",
+   "address": "17-Mile Dr, Pebble Beach, CA 93953",
+   "lat": 36.568,
+   "lng": -121.949,
+   "rule": {
+    "type": "dates",
+    "first": "2027-08-15",
+    "last": "2027-08-15"
+   },
+   "start": "05:30",
+   "end": "17:00",
+   "organizer": null,
+   "url": null,
+   "cost": "Tickets",
+   "note": null
+  },
+  {
+   "id": "show-gg-wcn-2027",
+   "kind": "show",
+   "name": "Goodguys West Coast Nationals",
+   "venue": "Alameda County Fairgrounds",
+   "address": "4501 Pleasanton Ave, Pleasanton, CA",
+   "lat": 37.6623,
+   "lng": -121.8873,
+   "rule": {
+    "type": "dates",
+    "first": "2027-08-27",
+    "last": "2027-08-29"
+   },
+   "start": "08:00",
+   "end": "17:00",
+   "organizer": "Goodguys",
+   "url": null,
+   "cost": "Tickets",
+   "note": "Sunday closes at 3 PM."
+  },
+  {
+   "id": "show-gg-autumn-2027",
+   "kind": "show",
+   "name": "Goodguys Autumn Get-Together",
+   "venue": "Alameda County Fairgrounds",
+   "address": "4501 Pleasanton Ave, Pleasanton, CA",
+   "lat": 37.6623,
+   "lng": -121.8873,
+   "rule": {
+    "type": "dates",
+    "first": "2027-11-13",
+    "last": "2027-11-14"
+   },
+   "start": "08:00",
+   "end": "16:00",
+   "organizer": "Goodguys",
+   "url": null,
+   "cost": "Tickets",
+   "note": null
+  },
+  {
+   "id": "track-speedsf-2027-01-09",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (East)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-01-09",
+    "last": "2027-01-10"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-01-23",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-01-23",
+    "last": "2027-01-24"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-02-20",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (East)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-02-20",
+    "last": "2027-02-21"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-02-27",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-02-27",
+    "last": "2027-02-28"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-03-06",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Laguna Seca",
+   "venue": "WeatherTech Raceway Laguna Seca",
+   "address": "1021 Monterey-Salinas Hwy, Monterey, CA 93908",
+   "lat": 36.5843,
+   "lng": -121.7535,
+   "rule": {
+    "type": "dates",
+    "first": "2027-03-06",
+    "last": "2027-03-07"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary. 103 dB sound limit."
+  },
+  {
+   "id": "track-speedsf-2027-03-20",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Laguna Seca",
+   "venue": "WeatherTech Raceway Laguna Seca",
+   "address": "1021 Monterey-Salinas Hwy, Monterey, CA 93908",
+   "lat": 36.5843,
+   "lng": -121.7535,
+   "rule": {
+    "type": "dates",
+    "first": "2027-03-20",
+    "last": "2027-03-21"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary. 92 dB sound limit."
+  },
+  {
+   "id": "track-speedsf-2027-04-10",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (West)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-04-10",
+    "last": "2027-04-11"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-04-24",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Buttonwillow Raceway Park",
+   "venue": "Buttonwillow Raceway Park",
+   "address": "24551 Lerdo Hwy, Buttonwillow, CA",
+   "lat": 35.489,
+   "lng": -119.544,
+   "rule": {
+    "type": "dates",
+    "first": "2027-04-24",
+    "last": "2027-04-25"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-05-07",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-05-07",
+    "last": "2027-05-09"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-05-22",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Laguna Seca",
+   "venue": "WeatherTech Raceway Laguna Seca",
+   "address": "1021 Monterey-Salinas Hwy, Monterey, CA 93908",
+   "lat": 36.5843,
+   "lng": -121.7535,
+   "rule": {
+    "type": "dates",
+    "first": "2027-05-22",
+    "last": "2027-05-23"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-06-05",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (East)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-06-05",
+    "last": "2027-06-06"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-06-25",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-06-25",
+    "last": "2027-06-27"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-09-04",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (East)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-09-04",
+    "last": "2027-09-06"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-09-17",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-09-17",
+    "last": "2027-09-19"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-10-23",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (West)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-10-23",
+    "last": "2027-10-24"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-10-30",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Buttonwillow Raceway Park",
+   "venue": "Buttonwillow Raceway Park",
+   "address": "24551 Lerdo Hwy, Buttonwillow, CA",
+   "lat": 35.489,
+   "lng": -119.544,
+   "rule": {
+    "type": "dates",
+    "first": "2027-10-30",
+    "last": "2027-10-31"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-11-26",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Buttonwillow Raceway Park",
+   "venue": "Buttonwillow Raceway Park",
+   "address": "24551 Lerdo Hwy, Buttonwillow, CA",
+   "lat": 35.489,
+   "lng": -119.544,
+   "rule": {
+    "type": "dates",
+    "first": "2027-11-26",
+    "last": "2027-11-26"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-11-27",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.161,
+   "lng": -122.4548,
+   "rule": {
+    "type": "dates",
+    "first": "2027-11-27",
+    "last": "2027-11-28"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "track-speedsf-2027-12-04",
+   "kind": "track",
+   "name": "SpeedSF HPDE: Thunderhill Raceway Park",
+   "venue": "Thunderhill Raceway Park (East)",
+   "address": "5250 CA-162, Willows, CA",
+   "lat": 39.539,
+   "lng": -122.331,
+   "rule": {
+    "type": "dates",
+    "first": "2027-12-04",
+    "last": "2027-12-05"
+   },
+   "start": "07:30",
+   "end": "17:00",
+   "organizer": "SpeedSF",
+   "url": "https://www.speedsf.com/events",
+   "cost": "Entry fee",
+   "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  }
+ ]
+}

@@ -206,6 +206,13 @@ final class Supabase {
         return try await request("functions/v1/\(name)", method: "POST", json: json, token: try await validToken())
     }
 
+    /// Removes your own photos from storage (shared spots and builds).
+    func deletePhotos(_ keys: [String]) async throws {
+        guard !keys.isEmpty else { return }
+        _ = try await request("storage/v1/object/\(SupabaseConfig.photoBucket)", method: "DELETE",
+                              json: ["prefixes": keys], token: try await validToken())
+    }
+
     func uploadPhoto(_ jpeg: Data, key: String) async throws {
         var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/\(SupabaseConfig.photoBucket)/\(key)"))
         req.httpMethod = "POST"

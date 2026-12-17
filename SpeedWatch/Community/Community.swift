@@ -188,7 +188,14 @@ final class Community {
     func deleteAccount() async throws {
         guard let me = api.session?.userID else { return }
         let data = try await api.rest("posts?select=photo_key&author=eq.\(me)")
-        let keys = ((try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []).compactMap { $0["photo_key"] as? String }
+        var keys = ((try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []).compactMap { $0["photo_key"] as? String }
+        // Shared spots and builds (migration 0009; missing tables just add nothing).
+        for table in ["car_spots", "builds"] {
+            if let d = try? await api.rest("\(table)?select=photo_key&author=eq.\(me)"),
+               let rows = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] {
+                keys += rows.compactMap { $0["photo_key"] as? String }
+            }
+        }
         try await api.deleteAccount(photoKeys: keys)
         profile = nil
         profileChecked = false

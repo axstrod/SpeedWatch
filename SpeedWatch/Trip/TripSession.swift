@@ -93,6 +93,7 @@ final class TripSession {
         DriveLiveActivity.shared.end()
         DriveLiveActivity.shared.title = "Driving"
         CrashDetector.shared.tripStopped()
+        if isActive, kind == .car || kind == .motorcycle { ParkingStore.shared.tripEnded(at: location.fix) }
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         isActive = false

@@ -34,6 +34,7 @@ struct GarageScreen: View {
                         Text(String(format: "$%.0f on fuel this month across your cars.", fuel.monthSpend()))
                     }
                 }
+                CarCultureSection()
                 Section {
                     NavigationLink { ChallengesScreen() } label: {
                         HStack(spacing: 12) {
@@ -114,6 +115,11 @@ struct GarageScreen: View {
                 case "crash": CrashSettingsScreen()
                 case "sosprompt": CrashDrivePrompt { _, _ in }
                 case "story": ScrollView { StoryCard(record: .demo).padding(.top) }
+                case "builds": BuildsScreen()
+                case "buildsheet": ScrollView { BuildSheetView(sheet: .demo, photo: nil, handle: "k20_dan") }.appBackground()
+                case "spotting": SpottingScreen()
+                case "studio": PhotoStudioScreen()
+                case "parking": ParkingScreen()
                 default: EmptyView()
                 }
             }
