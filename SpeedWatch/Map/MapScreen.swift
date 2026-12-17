@@ -571,7 +571,9 @@ struct MapScreen: View {
         let (minD, maxD, perMps, pitch) = tune
         let distance = min(maxD, max(minD, minD + (p.speed - 4) * perMps))
         // Aim the camera a little ahead of the arrow along the heading.
-        let ahead = distance * 0.24
+        // With the tilt, 0.14 x distance puts the arrow about 70% down the
+        // screen: clear of the bottom card, with most of the view ahead.
+        let ahead = distance * 0.14
         let h = p.heading * .pi / 180
         let lat = p.lat + ahead * cos(h) / 111_320
         let lng = p.lng + ahead * sin(h) / (111_320 * cos(p.lat * .pi / 180))
