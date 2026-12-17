@@ -118,6 +118,22 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         await plan(to: item)
     }
 
+    /// Directions with one retry: on a weak signal the first request often times out
+    /// while the second one goes through.
+    private static func directions(_ req: MKDirections.Request) async throws -> MKDirections.Response {
+        do {
+            return try await MKDirections(request: req).calculate()
+        } catch {
+            let ns = error as NSError
+            let transient = ns.domain == NSURLErrorDomain
+                || (ns.domain == MKErrorDomain && ns.code == Int(MKError.serverFailure.rawValue))
+            guard transient else { throw error }
+            print("SpeedWatch NAV RETRY after \(ns.domain) \(ns.code)"); fflush(stdout)
+            try? await Task.sleep(for: .seconds(2))
+            return try await MKDirections(request: req).calculate()
+        }
+    }
+
     func plan(to item: MKMapItem) async {
         destination = item
         isRouting = true
@@ -141,7 +157,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             return
         }
         do {
-            let response = try await MKDirections(request: req).calculate()
+            let response = try await Self.directions(req)
             routes = response.routes
             selectedRoute = 0
             if mode == .car || mode == .bike {
