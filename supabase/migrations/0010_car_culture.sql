@@ -1,4 +1,4 @@
--- SpeedWatch backend, migration 0009: car culture.
+-- SpeedWatch backend, migration 0010: car culture.
 --   * car_shows   : shows, Cars & Coffee and track days people submit
 --                   (the app ships its own Bay Area list; these add to it).
 --   * car_spots   : the shared "Spotted" feed (a photo and the car's name).
@@ -10,7 +10,7 @@
 -- like posts), can be reported (3 reports hide it), and is hidden from people
 -- who blocked the author. Nothing here stores a location for spots or builds.
 -- Paste into Supabase > SQL Editor > New query on the TEST project, Run once
--- (after 0008).
+-- (after 0009_road_ai).
 
 -- ---------------------------------------------------------------- shows
 create table public.car_shows (

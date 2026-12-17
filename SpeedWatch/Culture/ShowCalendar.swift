@@ -198,7 +198,7 @@ enum ShowSchedule {
     }
 }
 
-/// Server row for events people post (migration 0009).
+/// Server row for events people post (migration 0010).
 struct CarShowRow: Codable {
     struct Author: Codable { var handle: String }
     var id: UUID

@@ -64,7 +64,7 @@ struct SpottedCar: Codable, Identifiable, Hashable {
     var key: String { "\(make.lowercased())|\(model.lowercased())" }
 }
 
-/// Feed row (migration 0009).
+/// Feed row (migration 0010).
 struct SpotPost: Codable, Identifiable, Hashable {
     struct Author: Codable, Hashable { var handle: String }
     var id: UUID
