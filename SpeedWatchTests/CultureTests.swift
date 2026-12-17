@@ -6,6 +6,7 @@ final class CultureTests: XCTestCase {
     private var la: Calendar {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        c.locale = Locale(identifier: "en_US")
         return c
     }
 
