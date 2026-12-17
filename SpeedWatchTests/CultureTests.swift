@@ -98,4 +98,31 @@ final class CultureTests: XCTestCase {
         XCTAssertEqual(b.gain, 127)
         XCTAssertEqual(b.byCategory.first?.category, .intake)
     }
+
+    func testSharedBuildDecodesSlimFeedAndOldShape() throws {
+        let slim = """
+        [{"id":"cd15182a-b10a-46c7-b27b-a4320010db1e","author":"00000000-0000-0000-0000-000000000001","title":"Civic","whp":300,
+          "scene":"jdm","photo_key":null,"status":"visible","updated_at":"2026-12-17T07:00:00.123+00:00","handle":"jp","car":null,
+          "mod_count":7,"platform":"Hondata","like_count":3,"liked":true}]
+        """
+        let b = try XCTUnwrap(try Community.decoder.decode([SharedBuild].self, from: Data(slim.utf8)).first)
+        XCTAssertNil(b.sheet)
+        XCTAssertEqual(b.modCount, 7)
+        XCTAssertEqual(b.tunePlatform, "Hondata")
+        XCTAssertEqual(b.likes, 3)
+        XCTAssertTrue(b.liked(by: "someone"))
+        XCTAssertEqual(b.authorHandle, "jp")
+
+        let sheet = String(decoding: try BuildStore.encoder.encode(BuildSheet.demo), as: UTF8.self)
+        let old = """
+        [{"id":"cd15182a-b10a-46c7-b27b-a4320010db1e","author":"00000000-0000-0000-0000-000000000001","title":"Civic","whp":null,
+          "scene":null,"sheet":\(sheet),"photo_key":null,"status":"visible","updated_at":"2026-12-17T07:00:00+00:00",
+          "profiles":{"handle":"jp","car":null},"build_likes":[{"user_id":"ABC"}]}]
+        """
+        let o = try XCTUnwrap(try Community.decoder.decode([SharedBuild].self, from: Data(old.utf8)).first)
+        XCTAssertNotNil(o.sheet)
+        XCTAssertEqual(o.likes, 1)
+        XCTAssertTrue(o.liked(by: "abc"))
+        XCTAssertEqual(o.authorHandle, "jp")
+    }
 }

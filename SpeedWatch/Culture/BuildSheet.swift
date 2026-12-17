@@ -145,6 +145,9 @@ struct ModGroup: Identifiable {
 }
 
 /// Feed row.
+/// A build in the community feed. The feed (build_feed, migration 0011) sends
+/// counts instead of the whole sheet; the sheet loads when you open a build.
+/// Older servers send the sheet and every like, so both shapes decode.
 struct SharedBuild: Codable, Identifiable, Hashable {
     struct Author: Codable, Hashable { var handle: String; var car: String? }
     struct Like: Codable, Hashable { var user_id: String }
@@ -153,15 +156,26 @@ struct SharedBuild: Codable, Identifiable, Hashable {
     var title: String
     var whp: Int?
     var scene: String?
-    var sheet: BuildSheet
+    var sheet: BuildSheet?
     var photo_key: String?
     var status: String
     var updated_at: Date
     var profiles: Author?
     var build_likes: [Like]?
+    var handle: String?
+    var car: String?
+    var mod_count: Int?
+    var platform: String?
+    var like_count: Int?
+    var liked: Bool?
 
-    var likes: Int { build_likes?.count ?? 0 }
-    func liked(by me: String?) -> Bool { build_likes?.contains { $0.user_id.lowercased() == me?.lowercased() } ?? false }
+    var authorHandle: String? { handle ?? profiles?.handle }
+    var modCount: Int { mod_count ?? sheet?.mods.count ?? 0 }
+    var tunePlatform: String { platform ?? sheet?.tune.platform ?? "" }
+    var likes: Int { like_count ?? build_likes?.count ?? 0 }
+    func liked(by me: String?) -> Bool {
+        liked ?? build_likes?.contains { $0.user_id.lowercased() == me?.lowercased() } ?? false
+    }
 }
 
 @MainActor
@@ -295,7 +309,13 @@ final class BuildStore {
     func loadFeed() async {
         do {
             try await community.ensureSignedIn()
-            let data = try await community.api.rest("builds?select=id,author,title,whp,scene,sheet,photo_key,status,updated_at,profiles(handle,car),build_likes(user_id)&order=updated_at.desc&limit=60")
+            let data: Data
+            do {
+                data = try await community.api.rest("rpc/build_feed", method: "POST", json: ["p_limit": 60])
+            } catch SupabaseError.http(let code, _) where code == 404 {
+                // Server without migration 0011: the old, heavier query.
+                data = try await community.api.rest("builds?select=id,author,title,whp,scene,sheet,photo_key,status,updated_at,profiles(handle,car),build_likes(user_id)&order=updated_at.desc&limit=60")
+            }
             feed = try Community.decoder.decode([SharedBuild].self, from: data)
             feedProblem = nil
         } catch SupabaseError.http(let code, _) where code == 404 {
@@ -303,6 +323,15 @@ final class BuildStore {
         } catch {
             feedProblem = "Couldn't load builds: \(error.localizedDescription)"
         }
+    }
+
+    /// The full sheet of a shared build, loaded when you open it.
+    func sheet(for b: SharedBuild) async -> BuildSheet? {
+        if let s = b.sheet { return s }
+        struct Row: Decodable { var sheet: BuildSheet }
+        guard let data = try? await community.api.rest("builds?select=sheet&id=eq.\(b.id)"),
+              let row = try? Community.decoder.decode([Row].self, from: data).first else { return nil }
+        return row.sheet
     }
 
     func toggleLike(_ b: SharedBuild) async {
@@ -429,10 +458,10 @@ private struct SharedBuildRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {
                 Text(build.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text("@\(build.profiles?.handle ?? "driver") · \(build.sheet.mods.count) mods").font(.caption).foregroundStyle(.secondary)
+                Text("@\(build.authorHandle ?? "driver") · \(build.modCount) mods").font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     if let w = build.whp { Text("\(w) whp").font(Theme.instrument(12, weight: .semibold)) }
-                    if !build.sheet.tune.platform.isEmpty { Text(build.sheet.tune.platform).font(.caption2).foregroundStyle(.secondary) }
+                    if !build.tunePlatform.isEmpty { Text(build.tunePlatform).font(.caption2).foregroundStyle(.secondary) }
                     Spacer()
                     Label("\(build.likes)", systemImage: "flame").font(.caption2).foregroundStyle(.secondary)
                 }
@@ -871,6 +900,8 @@ struct SharedBuildView: View {
     let build: SharedBuild
     var store: BuildStore
     @State private var image: UIImage?
+    @State private var sheet: BuildSheet?
+    @State private var sheetFailed = false
     @State private var reporting = false
     @State private var message: String?
     @Environment(\.dismiss) private var dismiss
@@ -881,7 +912,14 @@ struct SharedBuildView: View {
 
     var body: some View {
         ScrollView {
-            BuildSheetView(sheet: build.sheet, photo: image, handle: build.profiles?.handle)
+            if let sheet = sheet ?? build.sheet {
+                BuildSheetView(sheet: sheet, photo: image, handle: build.authorHandle)
+            } else if sheetFailed {
+                Text("Couldn't load this build. Pull to refresh the list and try again.")
+                    .font(.footnote).foregroundStyle(.secondary).padding()
+            } else {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+            }
             VStack(spacing: 10) {
                 if build.status != "visible" {
                     Label("Waiting for review: only you can see this", systemImage: "hourglass").font(.caption).foregroundStyle(.orange)
@@ -913,7 +951,7 @@ struct SharedBuildView: View {
                         Button("Stop sharing", role: .destructive) { Task { await store.deleteShared(build); dismiss() } }
                     } else {
                         Button("Report", systemImage: "flag") { reporting = true }
-                        Button("Block @\(build.profiles?.handle ?? "user")", systemImage: "hand.raised", role: .destructive) {
+                        Button("Block @\(build.authorHandle ?? "user")", systemImage: "hand.raised", role: .destructive) {
                             Task { try? await store.community.block(build.author); await store.loadFeed(); dismiss() }
                         }
                     }
@@ -922,6 +960,12 @@ struct SharedBuildView: View {
             }
         }
         .task(id: build.photo_key) { if let k = build.photo_key { image = await store.community.image(k) } }
+        .task(id: build.id) {
+            if build.sheet == nil, sheet == nil {
+                sheet = await store.sheet(for: build)
+                sheetFailed = sheet == nil
+            }
+        }
         .confirmationDialog("Why are you reporting this build?", isPresented: $reporting, titleVisibility: .visible) {
             ForEach(Community.reportReasons, id: \.self) { r in
                 Button(r.capitalized) {
@@ -932,10 +976,10 @@ struct SharedBuildView: View {
     }
 
     private var shareText: String {
-        var t = "\(build.title) by @\(build.profiles?.handle ?? "driver")"
+        var t = "\(build.title) by @\(build.authorHandle ?? "driver")"
         if let w = build.whp { t += ", \(w) whp" }
-        t += ", \(build.sheet.mods.count) mods"
-        if !build.sheet.tune.platform.isEmpty { t += ", \(build.sheet.tune.platform)" }
+        t += ", \(build.modCount) mods"
+        if !build.tunePlatform.isEmpty { t += ", \(build.tunePlatform)" }
         return t + ". On SpeedWatch."
     }
 }

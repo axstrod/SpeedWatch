@@ -6,15 +6,26 @@
 // phone's own guess (body style only) plus typing the make and model.
 // The photo is sent as the app already prepared it: resized, metadata
 // stripped, plates the phone could read blurred. Nothing is stored here
-// except a row in spot_ai_log (who, when, ok) for the rate limit.
-// Each account gets 40 lookups a day.
+// except a row in ai_usage (who, a hash of the network, when, ok) for the
+// limits. Needs migration 0011_abuse_limits.sql. In any 24 hours: 40 lookups
+// per account, 80 per network, 500 for everyone together (the real cap on the
+// Anthropic bill). The slot is reserved BEFORE Claude is called, in one locked
+// step, so requests sent at the same moment can't all slip under the cap.
+// Accounts need a handle first, which is itself limited per network.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const DAILY_LIMIT = 40;
+const LIMITS = { user: 40, ip: 80, everyone: 500 };
+
+async function ipHash(req: Request): Promise<string | null> {
+  const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "").trim();
+  if (!ip) return null;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("speedwatch:" + ip));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 
 const schema = {
@@ -56,34 +67,60 @@ Deno.serve(async (req) => {
   const image = body.image ?? "";
   if (image.length < 1000 || image.length > 4_000_000) return json(400, { message: "need a JPEG photo under 3 MB" });
 
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count } = await admin.from("spot_ai_log").select("id", { count: "exact", head: true })
-    .eq("user_id", userId).gte("created_at", since);
-  if ((count ?? 0) >= DAILY_LIMIT) return json(429, { message: `That's ${DAILY_LIMIT} lookups today. Try again tomorrow.` });
-
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json(501, { message: "car lookup not set up" });
 
+  const { data: slot, error: slotErr } = await admin.rpc("reserve_ai", {
+    p_kind: "spot", p_user: userId, p_ip_hash: await ipHash(req),
+    p_user_limit: LIMITS.user, p_ip_limit: LIMITS.ip, p_global_limit: LIMITS.everyone,
+  });
+  if (slotErr || !slot) {
+    console.error("spot-car: reserve_ai failed (is migration 0011 in?)", slotErr);
+    return json(503, { message: "Car lookup isn't available right now." });
+  }
+  if (!slot.ok) {
+    const why: Record<string, [number, string]> = {
+      handle: [403, "Pick a handle first, then try again."],
+      account: [429, `That's ${LIMITS.user} lookups today. Try again tomorrow.`],
+      network: [429, "Lots of lookups from this network today. Try again tomorrow."],
+      everyone: [503, "Car lookup is resting for today. Type the make and model instead."],
+    };
+    const [status, message] = why[slot.reason] ?? [429, "Try again later."];
+    return json(status, { message, reason: slot.reason });
+  }
+  const finish = (ok: boolean) => admin.from("ai_usage").update({ ok }).eq("id", slot.id);
+
   const client = new Anthropic({ apiKey: key });
+  const request = {
+    model: "claude-opus-5-5",
+    max_tokens: 4000,
+    output_config: { effort: "low", format: { type: "json_schema", schema } },
+    system: prompt,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
+        { type: "text", text: "What car is this?" },
+      ],
+    }],
+  };
   try {
-    const msg = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
-      system: prompt,
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
-          { type: "text", text: "What car is this?" },
-        ],
-      }],
     // deno-lint-ignore no-explicit-any
-    } as any);
+    let msg: any;
+    try {
+      // Server-side fallback: if the model declines, another model answers in the same call.
+      msg = await client.beta.messages.create(
+        // deno-lint-ignore no-explicit-any
+        { ...request, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as any,
+      );
+    } catch (e) {
+      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      console.error("spot-car: fallback request refused, retrying plain", e.message);
+      // deno-lint-ignore no-explicit-any
+      msg = await client.messages.create(request as any);
+    }
     if (msg.stop_reason === "refusal") {
-      await admin.from("spot_ai_log").insert({ user_id: userId, ok: false });
+      await finish(false);
       return json(422, { message: "Couldn't name this one." });
     }
     // deno-lint-ignore no-explicit-any
@@ -91,12 +128,15 @@ Deno.serve(async (req) => {
     const out = JSON.parse(text);
     if (!RARITIES.includes(out.rarity)) out.rarity = "common";
     out.confidence = Math.max(0, Math.min(1, Number(out.confidence) || 0));
-    await admin.from("spot_ai_log").insert({ user_id: userId, ok: true });
+    await finish(true);
     return json(200, out);
   } catch (e) {
-    await admin.from("spot_ai_log").insert({ user_id: userId, ok: false });
-    if (e instanceof Anthropic.RateLimitError) return json(503, { message: "Busy right now. Try again in a minute." });
-    if (e instanceof Anthropic.APIError) return json(502, { message: "Car lookup service error." });
-    return json(502, { message: "Couldn't read the answer." });
+    console.error("spot-car error", e);
+    await finish(false);
+    if (e instanceof Anthropic.AuthenticationError) return json(502, { message: "Car lookup key was refused. Check ANTHROPIC_API_KEY.", status: 401 });
+    if (e instanceof Anthropic.RateLimitError) return json(503, { message: "Busy right now. Try again in a minute.", status: 429 });
+    // deno-lint-ignore no-explicit-any
+    if (e instanceof Anthropic.APIError) return json(502, { message: "Car lookup service error.", status: e.status, detail: String((e as any).message ?? "").slice(0, 300) });
+    return json(502, { message: "Couldn't read the answer.", detail: String(e).slice(0, 200) });
   }
 });
