@@ -238,7 +238,7 @@ struct RoadsScreen: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium")
+                        if !Premium.launchFree { Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium") }
                     }
                 }
                 .accessibilityIdentifier("roadsAsk")
@@ -251,7 +251,7 @@ struct RoadsScreen: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium")
+                        if !Premium.launchFree { Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium") }
                     }
                     .padding(12)
                     .dashPanel(radius: 14)

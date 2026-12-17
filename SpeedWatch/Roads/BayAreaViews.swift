@@ -64,7 +64,7 @@ struct BayAreaRoadsScreen: View {
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium")
+                            if !Premium.launchFree { Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium") }
                         }
                     }
                     .accessibilityIdentifier("roadAskLink")

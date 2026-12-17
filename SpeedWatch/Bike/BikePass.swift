@@ -34,16 +34,19 @@ final class BikePass {
         }
     }
 
-    static let shared = BikePass()
+    static let shared = BikePass(freeForAll: Premium.launchFree)
     private let defaults: UserDefaults
+    /// Launch-free App Store build: every trail is open, no plans shown.
+    let freeForAll: Bool
     private(set) var tier: Tier
     private(set) var unlocked: Set<String>
     private(set) var lastUnlock: String?        // ISO week key, e.g. "2026-W50"
     /// The trail unlocked by the latest weekly drop (for the "new this week" banner).
     private(set) var newThisWeek: String?
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, freeForAll: Bool = false) {
         self.defaults = defaults
+        self.freeForAll = freeForAll
         tier = Tier(rawValue: defaults.string(forKey: "bikePassTier") ?? "") ?? .none
         unlocked = Set(defaults.stringArray(forKey: "bikeUnlocked") ?? [])
         lastUnlock = defaults.string(forKey: "bikeLastUnlockWeek")
@@ -55,7 +58,7 @@ final class BikePass {
         defaults.set(t.rawValue, forKey: "bikePassTier")
     }
 
-    func isUnlocked(_ t: BikeTrail) -> Bool { !t.isPremium || tier == .allAccess || unlocked.contains(t.id) }
+    func isUnlocked(_ t: BikeTrail) -> Bool { freeForAll || !t.isPremium || tier == .allAccess || unlocked.contains(t.id) }
 
     func name(_ t: BikeTrail) -> String { isUnlocked(t) ? t.name : "Locals-only trail" }
 
@@ -119,6 +122,10 @@ struct BikePassPicker: View {
     @State private var store = BikeStore.shared
 
     var body: some View {
+        if !pass.freeForAll { plans }
+    }
+
+    private var plans: some View {
         Section {
             ForEach(BikePass.Tier.allCases) { t in
                 Button { pass.setTier(t); pass.weeklyDrop(trails: store.network.trails) } label: {

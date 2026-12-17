@@ -128,10 +128,12 @@ struct YouScreen: View {
                         } icon: { Image(systemName: "ear.and.waveform") }
                     }
                     .accessibilityIdentifier("spatialCoDriver")
-                    Toggle(isOn: $premiumPreview) {
-                        Label("Premium preview (testing)", systemImage: "crown")
+                    if !Premium.launchFree {
+                        Toggle(isOn: $premiumPreview) {
+                            Label("Premium preview (testing)", systemImage: "crown")
+                        }
+                        .accessibilityIdentifier("premiumPreview")
                     }
-                    .accessibilityIdentifier("premiumPreview")
                 }
 
                 Section {
