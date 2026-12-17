@@ -164,9 +164,11 @@ final class SpotStore {
                 let local = await Self.localGuess(small)
                 switch code {
                 case 404, 501: return (local, "AI lookup isn't switched on yet, so this is the phone's guess. Type the make and model.")
-                case 429: return (local, msg)
+                case 403, 429: return (local, msg)
                 default: return (local, "Lookup failed (\(code)). Type the make and model.")
                 }
+            } catch SupabaseError.aiDeclined {
+                return (await Self.localGuess(small), "AI lookup is off, so this is the phone's guess. Turn it on in You › Privacy, or type the make and model.")
             } catch {
                 return (await Self.localGuess(small), "Couldn't reach the lookup. Type the make and model.")
             }

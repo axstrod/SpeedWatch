@@ -296,6 +296,7 @@ struct ProfileSetupSheet: View {
     @State private var car = ""
     @State private var error: String?
     @State private var saving = false
+    @State private var agreed = false
 
     var body: some View {
         NavigationStack {
@@ -310,6 +311,13 @@ struct ProfileSetupSheet: View {
                         Text("3–20 letters, numbers or _. Shown on your posts. Don't use your real name if you'd rather not.")
                     }
                 }
+                Section {
+                    Toggle("I agree to the community rules", isOn: $agreed)
+                        .accessibilityIdentifier("agreeRules")
+                    Link("Read the community rules", destination: LegalLinks.terms).font(.footnote)
+                } footer: {
+                    Text("Zero tolerance for objectionable content or abusive users: no nudity, hate, harassment, threats, street racing or takeovers, or other people's plates, faces or addresses without consent. Reported posts are reviewed and removed, and accounts that break the rules are blocked.")
+                }
                 if let error { Text(error).foregroundStyle(.orange) }
             }
             .navigationTitle("Pick a handle")
@@ -317,11 +325,11 @@ struct ProfileSetupSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }.disabled(!Community.validHandle(handle) || saving)
+                    Button("Save") { Task { await save() } }.disabled(!Community.validHandle(handle) || !agreed || saving)
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 
     private func save() async {

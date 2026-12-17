@@ -6,7 +6,10 @@
 // Deploy: Supabase dashboard > Edge Functions > Deploy a new function >
 // "road-finder", paste this file. Then Edge Functions > Secrets: add
 //   ANTHROPIC_API_KEY  (from console.anthropic.com > API keys)
-// Optional: run migration 0009_road_ai.sql for the 40-a-day limit per account.
+// Needs migration 0011_abuse_limits.sql (reserve_ai). Limits in any 24 hours:
+// 40 questions per account, 80 per network, 500 for everyone together (the
+// real cap on the Anthropic bill), reserved BEFORE Claude is called so
+// requests sent together can't slip past. Accounts need a handle first.
 // Until the secret exists it answers 501 and the app answers on the phone.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -14,7 +17,16 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const DAILY_LIMIT = 40;
+const LIMITS = { user: 40, ip: 80, everyone: 500 };
+// What one question may send to Claude (keeps each call small and cheap).
+const MAX_CANDIDATES_JSON = 60_000;
+
+async function ipHash(req: Request): Promise<string | null> {
+  const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "").trim();
+  if (!ip) return null;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("speedwatch:" + ip));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 const SYSTEM = `You help drivers in the SpeedWatch app pick Bay Area roads to drive for fun.
 You get the driver's request and a list of candidate roads with SpeedWatch's 1-5 ratings
@@ -64,25 +76,41 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json(501, { message: "road finder not set up" });
 
-  // Per-account daily limit (skipped if the 0009 table isn't there yet).
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count, error: countErr } = await admin.from("road_ai_log").select("id", { count: "exact", head: true })
-    .eq("user_id", userId).gte("created_at", since);
-  if (!countErr && (count ?? 0) >= DAILY_LIMIT) return json(429, { message: "daily limit reached" });
-
   let body: { question?: string; history?: { role: string; text: string }[]; local_time?: string;
     dark_now?: boolean; candidates?: { id: string }[] };
   try { body = await req.json(); } catch { return json(400, { message: "bad JSON" }); }
   const question = (body.question ?? "").slice(0, 500).trim();
   const candidates = (body.candidates ?? []).slice(0, 25);
   if (!question || candidates.length === 0) return json(400, { message: "need a question and candidates" });
-  const ids = new Set(candidates.map((c) => c.id));
+  const candidatesJSON = JSON.stringify(candidates);
+  if (candidatesJSON.length > MAX_CANDIDATES_JSON) return json(413, { message: "too many road details" });
+  const ids = new Set(candidates.map((c) => String(c.id)));
+
+  const { data: slot, error: slotErr } = await admin.rpc("reserve_ai", {
+    p_kind: "road", p_user: userId, p_ip_hash: await ipHash(req),
+    p_user_limit: LIMITS.user, p_ip_limit: LIMITS.ip, p_global_limit: LIMITS.everyone,
+  });
+  if (slotErr || !slot) {
+    console.error("road-finder: reserve_ai failed (is migration 0011 in?)", slotErr);
+    return json(503, { message: "road finder isn't available right now" });
+  }
+  if (!slot.ok) {
+    const why: Record<string, [number, string]> = {
+      handle: [403, "pick a handle first"],
+      account: [429, "daily limit reached"],
+      network: [429, "daily limit reached on this network"],
+      everyone: [429, "road finder is resting for today"],
+    };
+    const [status, message] = why[slot.reason] ?? [429, "try again later"];
+    return json(status, { message, reason: slot.reason });
+  }
+  const finish = (ok: boolean) => admin.from("ai_usage").update({ ok }).eq("id", slot.id);
 
   const history = (body.history ?? []).slice(-6).map((h) => `${h.role === "user" ? "Driver" : "You"}: ${String(h.text).slice(0, 600)}`);
   const content = [
     `Local time: ${body.local_time ?? "unknown"}. ${body.dark_now ? "It is dark now." : "It is daylight now."}`,
     history.length ? `Earlier in this conversation:\n${history.join("\n")}` : "",
-    `Candidate roads (JSON):\n${JSON.stringify(candidates)}`,
+    `Candidate roads (JSON):\n${candidatesJSON}`,
     `Driver's request: ${question}`,
   ].filter(Boolean).join("\n\n");
 
@@ -99,14 +127,15 @@ Deno.serve(async (req) => {
       fallbacks: "default",
     };
     const msg = await client.beta.messages.create(params);
-    if (msg.stop_reason === "refusal") return json(502, { message: "declined" });
+    if (msg.stop_reason === "refusal") { await finish(false); return json(502, { message: "declined" }); }
     // deno-lint-ignore no-explicit-any
     const text = (msg.content as any[]).filter((b) => b.type === "text").map((b) => b.text).join("");
     const out = JSON.parse(text) as { reply: string; picks: { id: string; why: string }[] };
     out.picks = (out.picks ?? []).filter((p) => ids.has(p.id)).slice(0, 6);
-    await admin.from("road_ai_log").insert({ user_id: userId });
+    await finish(true);
     return json(200, out);
   } catch (e) {
+    await finish(false);
     if (e instanceof Anthropic.RateLimitError) return json(429, { message: "busy, try again" });
     if (e instanceof Anthropic.APIError) return json(502, { message: `model error ${e.status}` });
     return json(502, { message: "could not read the answer" });

@@ -159,6 +159,10 @@ final class RoadAsk {
         let note: String
         if case .http(let code, _)? = error as? SupabaseError, code == 404 || code == 501 {
             note = "Matched on your phone. Full AI answers switch on once the server update is in."
+        } else if case .aiDeclined? = error as? SupabaseError {
+            note = "Matched on your phone. AI answers are off; turn them on in You › Privacy."
+        } else if case .http(403, _)? = error as? SupabaseError {
+            note = "Matched on your phone. Pick a handle in You › Account to get full AI answers."
         } else if case .http(429, _)? = error as? SupabaseError {
             note = "Matched on your phone: today's AI question limit is used up."
         } else {

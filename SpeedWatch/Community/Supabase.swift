@@ -41,12 +41,15 @@ enum SupabaseError: LocalizedError {
     case http(Int, String)
     case notSignedIn
     case badResponse
+    /// The user said no to sending this to the AI service (AIConsent).
+    case aiDeclined
 
     var errorDescription: String? {
         switch self {
         case .http(let code, let msg): return msg.isEmpty ? "Server error \(code)" : msg
         case .notSignedIn: return "Not signed in"
         case .badResponse: return "Unexpected server response"
+        case .aiDeclined: return "AI answers are off (You › Privacy)"
         }
     }
 
@@ -160,12 +163,33 @@ final class Supabase {
     /// Deletes photos, then the account (cascades to everything else).
     func deleteAccount(photoKeys: [String]) async throws {
         let token = try await validToken()
-        if !photoKeys.isEmpty {
+        // Everything in your photo folder too, not just photos still on a post
+        // (an upload whose post failed, or a post deleted earlier).
+        var keys = Set(photoKeys)
+        if let uid = session?.userID.lowercased() { keys.formUnion(await listPhotoFolder(uid, token: token)) }
+        for batch in Array(keys).sorted().chunked(100) {
             _ = try await request("storage/v1/object/\(SupabaseConfig.photoBucket)", method: "DELETE",
-                                  json: ["prefixes": photoKeys], token: token)
+                                  json: ["prefixes": batch], token: token)
         }
         _ = try await request("rest/v1/rpc/delete_my_account", method: "POST", json: [String: String](), token: token)
         signOut()
+    }
+
+    /// Every object key in one of your folders ("<user id>/…"), paged.
+    private func listPhotoFolder(_ folder: String, token: String) async -> [String] {
+        var out: [String] = []
+        var offset = 0
+        while offset < 20_000 {
+            let body: [String: Any] = ["prefix": folder, "limit": 1000, "offset": offset]
+            guard let data = try? await request("storage/v1/object/list/\(SupabaseConfig.photoBucket)", method: "POST",
+                                                json: body, token: token),
+                  let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { break }
+            // Files have an id; sub-folders come back with a null id.
+            out += rows.compactMap { r in (r["id"] is String) ? (r["name"] as? String).map { "\(folder)/\($0)" } : nil }
+            if rows.count < 1000 { break }
+            offset += 1000
+        }
+        return out
     }
 
     func validToken() async throws -> String {
@@ -202,6 +226,7 @@ final class Supabase {
     /// Calls an Edge Function (`functions/v1/<name>`) as the signed-in user.
     @discardableResult
     func function(_ name: String, json: [String: Any]) async throws -> Data {
+        guard await AIConsent.ensure(for: name) else { throw SupabaseError.aiDeclined }
         if !isSignedIn { try await signInAnonymously() }
         return try await request("functions/v1/\(name)", method: "POST", json: json, token: try await validToken())
     }
@@ -279,5 +304,11 @@ enum Keychain {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                 kSecAttrAccount as String: account]
         SecItemDelete(q as CFDictionary)
+    }
+}
+
+private extension Array {
+    func chunked(_ size: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
     }
 }
