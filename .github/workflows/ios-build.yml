@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     # The survey branch only re-traces roads; it doesn't need a full build.
-    if: github.ref != 'refs/heads/claude/survey' && !contains(github.event.head_commit.message, '[trails]') && !contains(github.event.head_commit.message, '[bounds]') && !contains(github.event.head_commit.message, '[elev]') && !contains(github.event.head_commit.message, '[isin]') && !contains(github.event.head_commit.message, '[extra]') && !contains(github.event.head_commit.message, '[milp]') && !contains(github.event.head_commit.message, '[milpelev]')
+    if: github.ref != 'refs/heads/claude/survey' && !contains(github.event.head_commit.message, '[trails]') && !contains(github.event.head_commit.message, '[bounds]') && !contains(github.event.head_commit.message, '[elev]') && !contains(github.event.head_commit.message, '[isin]') && !contains(github.event.head_commit.message, '[extra]') && !contains(github.event.head_commit.message, '[milp]') && !contains(github.event.head_commit.message, '[milpelev]') && !contains(github.event.head_commit.message, '[bayarea]')
     # macOS arm64 (macos-15) runners were capacity-constrained and never picked
     # the job up; the Intel image has the same Xcode 16 toolchain.
     runs-on: macos-15-intel
@@ -184,6 +184,18 @@ jobs:
           shot backroads -SWTab drive -SWBackroads YES -SWBackroadsSort longest
           shot backroads-quiet -SWTab drive -SWBackroads YES -SWBackroadsSort quiet
           shot backroads-detail -SWTab drive -SWBackroads YES -SWBackroad mp-calaveras-reservoir
+          shot bayarea-calm -SWTab roads -SWBayArea calm
+          shot bayarea-twisty -SWTab roads -SWBayArea twisty
+          shot area-road -SWTab roads -SWAreaRoad skaggs
+          xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          xcrun simctl launch --stdout="$PWD/ask.out" "$UDID" $ID -SWTab roads -SWRoadAsk "fast windy roads with minimal traffic and low pedestrians at night" -premiumPreview YES >/dev/null &
+          sleep 40
+          grep -E "BAYAREA|BayAreaRoads|ROADASK" ask.out || echo "no ROADASK line"
+          xcrun simctl io "$UDID" screenshot "screenshot-roadask.png"
+          sips -s format jpeg -s formatOptions 60 -Z 900 "screenshot-roadask.png" --out "small-roadask.jpg" >/dev/null
+          echo "::group::SCREENSHOT roadask (base64 jpeg)"
+          base64 -i "small-roadask.jpg"
+          echo "::endgroup::"
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
           for s in longest quiet twisty straight technical climb steep; do
             xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
