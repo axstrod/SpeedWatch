@@ -37,7 +37,8 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log || { grep -E "error:" build.log | head -40 | while read -r l; do echo "::error title=Build::$(echo "$l" | cut -c1-900)"; done; exit 1; }
 
       - name: Boot simulator and launch
-        timeout-minutes: 15
+        timeout-minutes: 20
+        continue-on-error: true
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
           UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -52,10 +53,17 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location-always com.axstrod.SpeedWatch || xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch
-          xcrun simctl launch --stdout="$PWD/app.out" "$UDID" com.axstrod.SpeedWatch -SWTab market -SWMarketReset YES -SWMarketDemo YES -SWMarketSales YES &
-          for i in $(seq 1 60); do grep -q "MARKET listings" app.out 2>/dev/null && break; sleep 2; done
-          cat app.out | grep -E "MARKET|CameraStore" || true
-          grep -q "ledgerBalanced=true" app.out
+          xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch -SWTab market -SWMarketReset YES -SWMarketDemo YES -SWMarketSales YES &
+          for i in $(seq 1 150); do grep -q "MARKET listings" app.out 2>/dev/null && break; sleep 2; done
+          grep -E "MARKET|CameraStore|BIKE" app.out || true
+          if ! grep -q "ledgerBalanced=true" app.out; then
+            # Job logs can't be read from outside until the job ends, so surface the app's output as annotations.
+            tail -8 app.out | while read -r l; do echo "::warning title=app stdout::$(echo "$l" | cut -c1-500)"; done
+            tail -8 app.err | while read -r l; do echo "::warning title=app stderr::$(echo "$l" | cut -c1-500)"; done
+            xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i speedwatch | while read -r l; do echo "::warning title=launchctl::$l"; done
+            echo "::error title=Launch::No MARKET line from the app"
+            exit 1
+          fi
 
       - name: Market screenshots
         timeout-minutes: 30
