@@ -32,6 +32,20 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     var route: MKRoute? { routes.indices.contains(selectedRoute) ? routes[selectedRoute] : nil }
 
+    /// Where the arrow sits while guiding: on the route line when you're on it,
+    /// otherwise the raw GPS fix. `heading` is degrees from north.
+    struct Puck: Equatable {
+        var lat: Double
+        var lng: Double
+        var heading: Double
+        var speed: Double            // m/s, 0 when unknown
+        var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
+    }
+    private(set) var puck: Puck?
+    /// The route split at the puck: already covered (drawn pale) and still ahead.
+    private(set) var traveledLine: [CLLocationCoordinate2D] = []
+    private(set) var aheadLine: [CLLocationCoordinate2D] = []
+
     @ObservationIgnored private let completer = MKLocalSearchCompleter()
     @ObservationIgnored private let trip: TripSession
     @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Nav")
@@ -70,6 +84,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         destination = nil
         routes = []
         progress = nil
+        clearPuck()
         query = ""
         suggestions = []
         errorText = nil
@@ -118,6 +133,22 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         await plan(to: item)
     }
 
+    /// Directions with one retry: on a weak signal the first request often times out
+    /// while the second one goes through.
+    private static func directions(_ req: MKDirections.Request) async throws -> MKDirections.Response {
+        do {
+            return try await MKDirections(request: req).calculate()
+        } catch {
+            let ns = error as NSError
+            let transient = ns.domain == NSURLErrorDomain
+                || (ns.domain == MKErrorDomain && ns.code == Int(MKError.serverFailure.rawValue))
+            guard transient else { throw error }
+            print("SpeedWatch NAV RETRY after \(ns.domain) \(ns.code)"); fflush(stdout)
+            try? await Task.sleep(for: .seconds(2))
+            return try await MKDirections(request: req).calculate()
+        }
+    }
+
     func plan(to item: MKMapItem) async {
         destination = item
         isRouting = true
@@ -141,9 +172,11 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             return
         }
         do {
-            let response = try await MKDirections(request: req).calculate()
+            let response = try await Self.directions(req)
+            if rerouting && response.routes.isEmpty { return }   // keep guiding on the old line
             routes = response.routes
             selectedRoute = 0
+            if rerouting { return }        // stay in guidance: no bounce through the preview card
             if mode == .car || mode == .bike {
                 GhostSession.shared.prepare(from: trip.location.fix?.coordinate, to: item.placemark.coordinate)
             }
@@ -151,6 +184,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             if routes.isEmpty { errorText = mode.noRoute }
         } catch {
             print("SpeedWatch NAV ERROR \(error)"); fflush(stdout)
+            if rerouting { return }        // offline mid-drive: keep the old route up
             routes = []
             // Keep the card up for bike/walk so the mode can be switched back.
             errorText = mode == .car ? "Couldn't get directions. Check your connection and location, then try again." : mode.noRoute
@@ -164,6 +198,8 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         guard let route else { return }
         progress = Self.progress(for: route)
         startedAt = Date()
+        clearPuck()
+        updatePuck(trip.location.fix)
         phase = .navigating
         DriveLiveActivity.shared.title = destination?.name.map { "To \($0)" } ?? "Navigating"
         DriveLiveActivity.shared.next = progress?.nextManeuver?.instruction
@@ -191,6 +227,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         guard phase == .navigating, var p = progress else { return }
         let events = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude))
         progress = p
+        updatePuck(l)
         GhostSession.shared.update(l, overLimitCount: trip.overLimitCount)
         DriveLiveActivity.shared.next = p.nextManeuver?.instruction
         for e in events {
@@ -215,7 +252,44 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         say("Rerouting")
         print("SpeedWatch NAV REROUTE"); fflush(stdout)
         await plan(to: destination)
-        if route != nil { phase = .navigating; progress = route.map(Self.progress(for:)) }
+        if let route {
+            progress = Self.progress(for: route)
+            if let l = trip.location.fix, var p = progress {
+                _ = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude))
+                progress = p
+            }
+            updatePuck(trip.location.fix)
+            phase = .navigating
+        }
+    }
+
+    // MARK: Arrow and route split
+
+    private func clearPuck() {
+        puck = nil
+        traveledLine = []
+        aheadLine = []
+    }
+
+    /// Snaps the arrow to the route while you're on it (like any nav app), and
+    /// splits the line there. Off the route, the arrow follows GPS and the
+    /// direction you're actually moving.
+    private func updatePuck(_ fix: CLLocation?) {
+        guard let p = progress, p.points.count >= 2 else { return }
+        let speed = max(0, fix?.speed ?? 0)
+        let onRoute = fix == nil || p.offset <= 25
+        let along = p.along
+        let (done, ahead) = p.split(atAlong: along)
+        traveledLine = done.map { .init(latitude: $0[0], longitude: $0[1]) }
+        aheadLine = ahead.map { .init(latitude: $0[0], longitude: $0[1]) }
+        if onRoute {
+            let c = p.coordinate(atAlong: along)
+            puck = Puck(lat: c[0], lng: c[1], heading: p.bearing(atAlong: along), speed: speed)
+        } else if let fix {
+            // GPS course is only meaningful while moving; otherwise keep the last heading.
+            let heading = fix.course >= 0 && speed > 1.5 ? fix.course : (puck?.heading ?? p.bearing(atAlong: along))
+            puck = Puck(lat: fix.coordinate.latitude, lng: fix.coordinate.longitude, heading: heading, speed: speed)
+        }
     }
 
     private func say(_ text: String) {

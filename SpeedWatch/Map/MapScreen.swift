@@ -49,6 +49,9 @@ struct MapScreen: View {
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
     @State private var selectedID: String?
+    /// Guidance camera follows the arrow, heading-up, until you pan the map.
+    @State private var following = true
+    @State private var mapHeading: Double = 0
 
     init(store: CameraStore = .shared) {
         _store = State(initialValue: store)
@@ -127,7 +130,7 @@ struct MapScreen: View {
         MapReader { proxy in
         Map(position: $position, selection: $selectedID) {
             if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }
-            UserAnnotation()
+            if !(isGuiding && nav.puck != nil) { UserAnnotation() }
             routeContent
             if let pin = droppedPin, nav.phase == .idle || nav.phase == .searching {
                 Marker("Dropped pin", systemImage: "mappin", coordinate: pin).tint(.purple)
@@ -138,6 +141,7 @@ struct MapScreen: View {
         .onMapCameraChange(frequency: .onEnd) { ctx in
             guard flyover == nil else { return }
             mapRegion = ctx.region
+            mapHeading = ctx.camera.heading
         }
         .mapStyle(baseMap.style)
         .mapControls {
@@ -186,7 +190,15 @@ struct MapScreen: View {
                     FlyoverControls(player: flyover, onLookAround: openLookAround, onClose: closeFlyover)
                 }
             } else {
-                bottomBar
+                VStack(alignment: .leading, spacing: 10) {
+                    if nav.phase == .navigating && !following {
+                        RecenterButton { recenter() }
+                            .padding(.horizontal)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    bottomBar
+                }
+                .animation(.snappy, value: following)
             }
         }
         .toolbar(isGuiding || flyover != nil ? .hidden : .visible, for: .tabBar)
@@ -200,7 +212,7 @@ struct MapScreen: View {
             switch phase {
             case .preview: fitRoute()
             case .navigating:
-                withAnimation { position = .userLocation(followsHeading: true, fallback: .automatic) }
+                recenter()
             case .idle: fitAll()
             #if DEBUG
             case .arrived where UserDefaults.standard.bool(forKey: "SWStopOnArrive"): trip.stop()
@@ -209,6 +221,11 @@ struct MapScreen: View {
             }
         }
         .onChange(of: nav.selectedRoute) { fitRoute() }
+        .onChange(of: nav.puck) { follow(animated: true) }
+        .onChange(of: position) {
+            // A drag, pinch or twist hands the map to you; Re-center takes it back.
+            if isGuiding && position.positionedByUser { following = false }
+        }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
         .sheet(isPresented: $showHistory) { HistoryScreen(history: trip.history) }
         .sheet(isPresented: $showBackroads) {
@@ -281,7 +298,19 @@ struct MapScreen: View {
     /// Planned route(s): alternates in grey underneath, the chosen one in blue.
     @MapContentBuilder
     private var routeContent: some MapContent {
-        if nav.phase == .preview || nav.phase == .navigating {
+        if isGuiding && !nav.aheadLine.isEmpty {
+            // Covered stretch fades to pale blue; the road ahead stays strong.
+            if nav.traveledLine.count >= 2 {
+                MapPolyline(coordinates: nav.traveledLine)
+                    .stroke(NavColor.traveledCasing, style: StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round))
+                MapPolyline(coordinates: nav.traveledLine)
+                    .stroke(NavColor.traveled, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            }
+            MapPolyline(coordinates: nav.aheadLine)
+                .stroke(NavColor.routeCasing, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+            MapPolyline(coordinates: nav.aheadLine)
+                .stroke(NavColor.route, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+        } else if nav.phase == .preview || nav.phase == .navigating {
             ForEach(Array(nav.routes.enumerated()), id: \.offset) { i, r in
                 if i != nav.selectedRoute && nav.phase == .preview {
                     MapPolyline(r)
@@ -307,6 +336,12 @@ struct MapScreen: View {
         if let d = nav.destination, nav.phase != .idle, nav.phase != .searching {
             Marker(item: d)
                 .tint(.red)
+        }
+        if isGuiding, let p = nav.puck {
+            Annotation("You", coordinate: p.coordinate, anchor: .center) {
+                NavPuck(rotation: following ? 0 : p.heading - mapHeading)
+            }
+            .annotationTitles(.hidden)
         }
     }
 
@@ -496,11 +531,54 @@ struct MapScreen: View {
     }
 
     private func fitRoute() {
-        guard flyover == nil, let r = nav.route else { return }   // never fight the preview camera
+        guard flyover == nil, nav.phase != .navigating, let r = nav.route else { return }   // never fight the preview camera
         let rect = r.polyline.boundingMapRect
         withAnimation {
             position = .rect(rect.insetBy(dx: -rect.width * 0.2, dy: -rect.height * 0.35))
         }
+    }
+
+    // MARK: - Guidance camera
+
+    private func recenter() {
+        following = true
+        if nav.puck == nil {
+            withAnimation { position = .userLocation(followsHeading: true, fallback: .automatic) }
+        } else {
+            follow(animated: true, duration: 0.6)
+        }
+    }
+
+    /// Heading-up, tilted camera with the arrow in the lower third, so most of
+    /// the screen shows the road ahead. Zooms out as speed rises.
+    private func follow(animated: Bool, duration: Double = 0.95) {
+        guard nav.phase == .navigating, following, flyover == nil, let p = nav.puck else { return }
+        let cam = Self.guidanceCamera(for: p, mode: nav.mode)
+        if animated {
+            withAnimation(.linear(duration: duration)) { position = .camera(cam) }
+        } else {
+            position = .camera(cam)
+        }
+    }
+
+    static func guidanceCamera(for p: NavigationModel.Puck, mode: TravelMode) -> MapCamera {
+        let tune: (minD: Double, maxD: Double, perMps: Double, pitch: Double)
+        switch mode {
+        case .car: tune = (480, 1500, 32, 52)      // car and motorcycle
+        case .bike: tune = (300, 560, 30, 45)
+        case .walk, .transit: tune = (220, 320, 20, 40)
+        }
+        let (minD, maxD, perMps, pitch) = tune
+        let distance = min(maxD, max(minD, minD + (p.speed - 4) * perMps))
+        // Aim the camera a little ahead of the arrow along the heading.
+        // With the tilt, 0.14 x distance puts the arrow about 70% down the
+        // screen: clear of the bottom card, with most of the view ahead.
+        let ahead = distance * 0.14
+        let h = p.heading * .pi / 180
+        let lat = p.lat + ahead * cos(h) / 111_320
+        let lng = p.lng + ahead * sin(h) / (111_320 * cos(p.lat * .pi / 180))
+        return MapCamera(centerCoordinate: .init(latitude: lat, longitude: lng),
+                         distance: distance, heading: p.heading, pitch: pitch)
     }
 
     // MARK: - Selection and framing
