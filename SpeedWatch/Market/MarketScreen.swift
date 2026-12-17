@@ -194,7 +194,7 @@ struct TestModeStrip: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "testtube.2")
-            Text("TEST BUILD · payments are simulated, no money moves")
+            Text("MARKETPLACE TEST VERSION · payments simulated, no money moves")
         }
         .font(Theme.label(.caption2))
         .tracking(0.6)

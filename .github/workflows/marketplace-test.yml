@@ -111,18 +111,28 @@ jobs:
             | tee device.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
           rm -rf Payload && mkdir Payload
           cp -R build-device/Build/Products/Release-iphoneos/SpeedWatch.app Payload/
-          # Home-screen name says it's the test build.
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SW Market" Payload/SpeedWatch.app/Info.plist \
-            || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string SW Market" Payload/SpeedWatch.app/Info.plist
-          zip -qry SpeedWatch-Market-Test.ipa Payload
-          ls -la SpeedWatch-Market-Test.ipa
+          # Its own name and bundle id, so it installs NEXT TO the main app instead of replacing it.
+          APP=Payload/SpeedWatch.app
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Market Test'" "$APP/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Market Test'" "$APP/Info.plist"
+          find "$APP" -name Info.plist | while read -r pl; do
+            for key in CFBundleIdentifier WKCompanionAppBundleIdentifier; do
+              v=$(/usr/libexec/PlistBuddy -c "Print :$key" "$pl" 2>/dev/null) || continue
+              case "$v" in com.axstrod.SpeedWatch*)
+                nv="com.axstrod.SpeedWatchMarketTest${v#com.axstrod.SpeedWatch}"
+                /usr/libexec/PlistBuddy -c "Set :$key $nv" "$pl"; echo "$pl $key -> $nv";;
+              esac
+            done
+          done
+          zip -qry "SpeedWatch-Marketplace-Test-Version.ipa" Payload
+          ls -la SpeedWatch-Marketplace-Test-Version.ipa
 
       - name: Publish to the "marketplace-test" pre-release (not "latest")
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete marketplace-test --yes --cleanup-tag || true
-          gh release create marketplace-test SpeedWatch-Market-Test.ipa --target "$GITHUB_SHA" \
-            --title "Marketplace TEST build (not the main app)" \
-            --notes "Test build of the marketplace from ${GITHUB_SHA::7}. Payments are simulated; no money moves. Installs over the main SpeedWatch app (same bundle id); reinstall the 'latest' IPA to go back." \
+          gh release create marketplace-test SpeedWatch-Marketplace-Test-Version.ipa --target "$GITHUB_SHA" \
+            --title "Marketplace Test Version (NOT the main app)" \
+            --notes "Marketplace Test Version, built from ${GITHUB_SHA::7}. Payments are simulated; no money moves. Shows as 'Market Test' on the home screen and installs next to the main SpeedWatch app (own bundle id com.axstrod.SpeedWatchMarketTest)." \
             --prerelease --latest=false
