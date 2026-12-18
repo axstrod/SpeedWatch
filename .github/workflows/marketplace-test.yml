@@ -1,164 +1,18 @@
 name: Marketplace test build
 
-# Runs only for the marketplace test branch. Publishes its IPA to its own
-# "marketplace-test" pre-release, never to "latest", so the main app's
-# download is untouched.
+# John cancelled the marketplace: this run only removes its pre-release and tag.
 on:
   push:
     branches: [claude/project-thread-ycc7cu]
-  workflow_dispatch:
-
-concurrency:
-  group: marketplace-test-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    runs-on: macos-15-intel
-    timeout-minutes: 150
+  cleanup:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode 16
-        run: |
-          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
-          xcodebuild -version
-
-      - name: Build for iOS Simulator
-        run: |
-          set -o pipefail
-          xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log || { grep -E "error:" build.log | head -40 | while read -r l; do echo "::error title=Build::$(echo "$l" | cut -c1-900)"; done; exit 1; }
-
-      - name: Boot simulator and launch
-        timeout-minutes: 20
-        continue-on-error: true
-        run: |
-          APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          d = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
-          for k in reversed(ios):
-              for dev in d[k]:
-                  if dev["name"].startswith("iPhone"):
-                      print(dev["udid"]); sys.exit()
-          ')
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
-          xcrun simctl privacy "$UDID" grant location-always com.axstrod.SpeedWatch || xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch
-          xcrun simctl launch --stdout="$PWD/app.out" --stderr="$PWD/app.err" "$UDID" com.axstrod.SpeedWatch -SWTab market -SWMarketReset YES -SWMarketDemo YES -SWMarketSales YES &
-          for i in $(seq 1 150); do grep -q "MARKET listings" app.out 2>/dev/null && break; sleep 2; done
-          grep -E "MARKET|CameraStore|BIKE" app.out || true
-          if ! grep -q "ledgerBalanced=true" app.out; then
-            # Job logs can't be read from outside until the job ends, so surface the app's output as annotations.
-            tail -8 app.out | while read -r l; do echo "::warning title=app stdout::$(echo "$l" | cut -c1-500)"; done
-            tail -8 app.err | while read -r l; do echo "::warning title=app stderr::$(echo "$l" | cut -c1-500)"; done
-            xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i speedwatch | while read -r l; do echo "::warning title=launchctl::$l"; done
-            echo "::error title=Launch::No MARKET line from the app"
-            exit 1
-          fi
-
-      - name: Market screenshots
-        timeout-minutes: 30
-        continue-on-error: true
-        run: |
-          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
-          ID=com.axstrod.SpeedWatch
-          shot() {
-            name=$1; shift
-            xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-            rm -f shot.out
-            xcrun simctl launch --stdout="$PWD/shot.out" "$UDID" $ID "$@" >/dev/null &
-            # Wait for the screen to report itself (slow runners take 20-60 s to launch), then let it settle.
-            for i in $(seq 1 45); do grep -q "MARKET" shot.out 2>/dev/null && break; sleep 2; done
-            sleep 8
-            echo "--- $name stdout:"; grep -E "MARKET|Fatal|error" shot.out | head -8 || true
-            xcrun simctl io "$UDID" screenshot "screenshot-$name.png"
-            sips -s format jpeg -s formatOptions 60 -Z 900 "screenshot-$name.png" --out "small-$name.jpg" >/dev/null
-            echo "::group::SCREENSHOT $name (base64 jpeg)"
-            base64 -i "small-$name.jpg"
-            echo "::endgroup::"
-          }
-          shot market-empty -SWTab market -SWMarketReset YES
-          shot market-browse -SWTab market -SWMarketDemo YES -SWMarketSales YES
-          shot market-map -SWTab market -SWMarketMode map
-          shot market-listing -SWTab market -SWMarketOpen "long meadow"
-          shot market-booking -SWTab market -SWMarketOpen "first dirt bike"
-          shot market-checkout -SWTab market -SWMarketOpen "fire-road gpx" -SWMarketCheckout YES
-          shot market-sell -SWTab market -SWMarketSeller YES -SWMarketSheet sell
-          shot market-seller -SWTab market -SWMarketSeller YES -SWMarketSellerSale YES -SWMarketSheet dashboard
-          shot market-admin -SWTab market -SWMarketSheet admin
-          shot market-admin-market -SWTab market -SWMarketSheet admin -SWMarketAdminTab Market
-          shot market-admin-review -SWTab market -SWMarketSheet admin -SWMarketAdminTab Review
-          shot market-admin-rates -SWTab market -SWMarketSheet admin -SWMarketAdminTab Rates
-          shot garage-meets -SWTab garage
-          # Any crash reports, so a blank screenshot can be explained.
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/SpeedWatch* 2>/dev/null | head -3); do
-            echo "::group::CRASH $f"; head -c 6000 "$f"; echo "::endgroup::"
-            python3 - "$f" <<'PY' || true
-          import json, sys
-          t = open(sys.argv[1]).read().split("\n", 1)[1]
-          d = json.loads(t)
-          print("::error title=Crash::" + str(d.get("exception")) + " " + str(d.get("termination", {}).get("indicator")))
-          ft = d["threads"][d.get("faultingThread", 0)]["frames"][:12]
-          imgs = d.get("usedImages", [])
-          for fr in ft:
-              print("::warning title=frame::" + str(fr.get("symbol")) + " " + str(imgs[fr["imageIndex"]].get("name") if fr.get("imageIndex") is not None and fr["imageIndex"] < len(imgs) else ""))
-          PY
-          done
-
-      - name: Unit tests (all, including MarketTests)
-        timeout-minutes: 40
-        run: |
-          tools/ci/fresh-sim.sh
-          set -o pipefail
-          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
-          xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
-            -only-testing:SpeedWatchTests \
-            | tee unit.log | grep -E "Test Case .*(failed)|MarketTests.*passed|error:|Executed|TEST (SUCCEEDED|FAILED)" || {
-              grep -E "error:|failed" unit.log | head -30 | while read -r l; do echo "::error title=Unit test::$(echo "$l" | cut -c1-900)"; done
-              exit 1
-            }
-
-      - name: Build unsigned test IPA
-        timeout-minutes: 35
-        run: |
-          set -o pipefail
-          xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build-device \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            | tee device.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
-          rm -rf Payload && mkdir Payload
-          cp -R build-device/Build/Products/Release-iphoneos/SpeedWatch.app Payload/
-          # Its own name and bundle id, so it installs NEXT TO the main app instead of replacing it.
-          APP=Payload/SpeedWatch.app
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Market Test'" "$APP/Info.plist" \
-            || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Market Test'" "$APP/Info.plist"
-          find "$APP" -name Info.plist | while read -r pl; do
-            for key in CFBundleIdentifier WKCompanionAppBundleIdentifier; do
-              v=$(/usr/libexec/PlistBuddy -c "Print :$key" "$pl" 2>/dev/null) || continue
-              case "$v" in com.axstrod.SpeedWatch*)
-                nv="com.axstrod.SpeedWatchMarketTest${v#com.axstrod.SpeedWatch}"
-                /usr/libexec/PlistBuddy -c "Set :$key $nv" "$pl"; echo "$pl $key -> $nv";;
-              esac
-            done
-          done
-          zip -qry "SpeedWatch-Marketplace-Test-Version.ipa" Payload
-          ls -la SpeedWatch-Marketplace-Test-Version.ipa
-
-      - name: Publish to the "marketplace-test" pre-release (not "latest")
+      - name: Delete the marketplace-test release and tag
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete marketplace-test --yes --cleanup-tag || true
-          gh release create marketplace-test SpeedWatch-Marketplace-Test-Version.ipa --target "$GITHUB_SHA" \
-            --title "Marketplace Test Version (NOT the main app)" \
-            --notes "Marketplace Test Version, built from ${GITHUB_SHA::7}. Payments are simulated; no money moves. Shows as 'Market Test' on the home screen and installs next to the main SpeedWatch app (own bundle id com.axstrod.SpeedWatchMarketTest)." \
-            --prerelease --latest=false
+        run: gh release delete marketplace-test --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
