@@ -21,7 +21,7 @@ struct CarSpecs: Codable, Hashable {
         }
         var short: String {
             switch self {
-            case .track: "Semi-slicks"; case .maxSummer: "Max summer"; case .summer: "Summer tires"
+            case .track: "Semi-slicks"; case .maxSummer: "Max summers"; case .summer: "Summer tires"
             case .allSeason: "All-seasons"; case .touring: "Touring tires"; case .winter: "Winter tires"
             case .allTerrain: "All-terrains"; case .mudTerrain: "Mud-terrains"
             }
@@ -221,7 +221,8 @@ enum CarRoadMatch {
         // Grip vs corners.
         if let g = specs.grip {
             let v = twisty * (g - 0.5) * 30 + min(tightPerMile, 12) / 12 * (g - 0.5) * 10
-            if v >= 2 { add(v, "Corners back to back: your \(tireName) have the grip for it") }
+            let corners = shape.map { String(format: "%.0f corners a mile", $0.cornersPerMile) } ?? "Corners back to back"
+            if v >= 2 { add(v, "\(corners): your \(tireName) have the grip for it") }
             else if v <= -2 { add(v, "Lots of corners for \(tireName); expect them to squirm and push wide") }
             else { score += v }
             if let t = specs.effectiveTireType, t.hatesCold, tr.coldDamp {
