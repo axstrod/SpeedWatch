@@ -48,7 +48,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
             | tee build.log | grep -E "warning:|error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -E "error:" build.log | sort -u | head -15 | while read -r l; do echo "::error title=Compile::$l"; done
+          grep -E "error:" build.log | sort -u | head -15 | while read -r l; do echo "::error title=Compile::$l"; done || true
           grep -q "BUILD SUCCEEDED" build.log
           # The home-screen icon must be in the bundle.
           ls build/Build/Products/Debug-iphonesimulator/SpeedWatch.app | grep -i "AppIcon" || { echo "No app icon in bundle"; exit 1; }
