@@ -229,11 +229,17 @@ struct AreaRoadDetail: View {
     var catalog: BayAreaRoads = .shared
     let road: AreaRoad
     var origin: CLLocationCoordinate2D?
+    /// Set when opened from a car's road list: how this road suits that car.
+    var carFit: CarRoadFit?
+    var carName = ""
 
     var body: some View {
         let line = catalog.line(road)
         let shape = catalog.shapes[road.id]
         List {
+            if let carFit {
+                Section { CarFitCard(fit: carFit, carName: carName) }
+            }
             Section {
                 if line.count > 1 {
                     Map(initialPosition: .rect(rect(line))) {
