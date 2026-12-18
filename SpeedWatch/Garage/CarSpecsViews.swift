@@ -255,26 +255,6 @@ struct CarFitCard: View {
     }
 }
 
-/// Wrapping row of small capsule labels.
-struct FlowChips: View {
-    let items: [String]
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { ForEach(items, id: \.self) { chip($0) } }
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(stride(from: 0, to: items.count, by: 3)), id: \.self) { i in
-                    HStack(spacing: 6) { ForEach(items[i..<min(i + 3, items.count)], id: \.self) { chip($0) } }
-                }
-            }
-        }
-    }
-    private func chip(_ s: String) -> some View {
-        Text(s).font(.caption.weight(.medium)).lineLimit(1)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(Theme.accent.opacity(0.15), in: Capsule())
-    }
-}
-
 /// Garage section: one row per car, into its ranked roads.
 struct CarRoadsSection: View {
     let history: HistoryStore
