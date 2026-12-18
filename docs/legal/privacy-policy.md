@@ -2,7 +2,7 @@
 
 _Last updated: December 17, 2026_
 
-SpeedWatch is an iPhone app for drivers and riders in the San Francisco Bay Area. This page says what the app collects, why, and what you can do about it. Contact: **CONTACT_EMAIL**.
+SpeedWatch is an iPhone app for drivers and riders in the San Francisco Bay Area. This page says what the app collects, why, and what you can do about it. Contact: [axstrod0723@gmail.com](mailto:axstrod0723@gmail.com).
 
 ## What stays on your phone
 

@@ -2,7 +2,7 @@
 
 _Last updated: December 17, 2026_
 
-By picking a handle and posting in SpeedWatch you agree to these rules. Contact: **CONTACT_EMAIL**.
+By picking a handle and posting in SpeedWatch you agree to these rules. Contact: [axstrod0723@gmail.com](mailto:axstrod0723@gmail.com).
 
 ## Zero tolerance
 
