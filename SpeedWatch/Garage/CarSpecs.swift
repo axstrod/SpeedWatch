@@ -288,7 +288,7 @@ enum CarRoadMatch {
             if tr.cattle { add(-3, "Cattle and dung on the road") }
         }
 
-        let top = { (xs: [(Double, String)]) in xs.sorted { $0.0 > $1.0 }.prefix(3).map(\.1) }
+        let top = { (xs: [(Double, String)]) in xs.sorted { $0.0 > $1.0 }.prefix(3).map { $0.1 } }
         return CarRoadFit(score: max(0, min(100, score)), pros: top(pros), cons: top(cons))
     }
 

@@ -19,7 +19,7 @@ struct CarSpecsFields: View {
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("specTireSize")
             if let z = specs.parsedSize {
-                Text(String(format: "%d mm wide · %.1f in sidewall · %.0f in wheel · %.1f in tall", z.widthMM, z.sidewallIn, z.rimIn, z.diameterIn))
+                Text(String(format: "%ld mm wide · %.1f in sidewall · %.0f in wheel · %.1f in tall", z.widthMM, z.sidewallIn, z.rimIn, z.diameterIn))
                     .font(.caption).foregroundStyle(.secondary)
             } else if let t = specs.tireSize, !t.isEmpty {
                 Text("Type it as on the sidewall, like 245/40R18.").font(.caption).foregroundStyle(.orange)
