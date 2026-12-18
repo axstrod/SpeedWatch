@@ -212,6 +212,7 @@ jobs:
           shot sos-prompt -SWTab garage -SWGarage sosprompt
           shot shows -SWTab meets -SWShows YES
           shot builds -SWTab garage -SWGarage builds
+          shot car-roads -SWTab garage -SWGarage carroads
           shot build-sheet -SWTab garage -SWGarage buildsheet
           shot spotting -SWTab garage -SWGarage spotting
           shot studio -SWTab garage -SWGarage studio

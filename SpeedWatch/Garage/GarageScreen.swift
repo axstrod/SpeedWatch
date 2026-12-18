@@ -14,6 +14,7 @@ struct GarageScreen: View {
         NavigationStack {
             List {
                 GarageSection(history: history)
+                CarRoadsSection(history: history)
                 if !history.vehicles.isEmpty {
                     Section {
                         ForEach(history.vehicles) { v in
@@ -120,6 +121,7 @@ struct GarageScreen: View {
                 case "spotting": SpottingScreen()
                 case "studio": PhotoStudioScreen()
                 case "parking": ParkingScreen()
+                case "carroads": CarRoadsScreen(vehicle: .demoTuned, fromEditor: true)
                 default: EmptyView()
                 }
             }

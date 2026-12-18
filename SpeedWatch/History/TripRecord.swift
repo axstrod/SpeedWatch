@@ -71,6 +71,8 @@ struct Vehicle: SyncedRecord, Hashable {
     var model = ""
     var year: Int?
     var colorName = "blue"
+    /// Tires, wheels, suspension and power, for "best roads for this car". nil until filled in.
+    var specs: CarSpecs?
     // Sync seam (older files decode with defaults).
     @Defaulted<DefaultNow> var createdAt: Date = Date()
     @Defaulted<DefaultNow> var updatedAt: Date = Date()

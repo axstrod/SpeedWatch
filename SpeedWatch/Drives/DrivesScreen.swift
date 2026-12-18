@@ -251,6 +251,18 @@ struct VehicleEditor: View {
                     ForEach(VehicleColor.names, id: \.self) { Text($0.capitalized).tag($0) }
                 }
             }
+            if vehicle.kind == .car || vehicle.kind == .motorcycle {
+                CarSpecsFields(specs: Binding(get: { vehicle.specs ?? CarSpecs() }, set: { vehicle.specs = $0.isEmpty ? nil : $0 }),
+                               kind: vehicle.kind, buildSheet: BuildStore.shared.builds.first { $0.vehicleID == vehicle.id })
+                Section {
+                    NavigationLink { CarRoadsScreen(vehicle: vehicle, fromEditor: true) } label: {
+                        Label("Best roads for this \(vehicle.kind == .car ? "car" : "bike")", systemImage: "road.lanes.curved.right")
+                    }
+                    .accessibilityIdentifier("vehicleBestRoads")
+                } footer: {
+                    Text("Ranks 112 Bay Area roads for the tires, wheels, suspension and power above.")
+                }
+            }
             if !isNew {
                 Section {
                     Button("Make default") { history.setDefaultVehicle(vehicle.id) }
