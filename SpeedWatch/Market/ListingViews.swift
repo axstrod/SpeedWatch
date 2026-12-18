@@ -53,6 +53,7 @@ struct ListingDetailView: View {
                     store.recordView(l)
                     if store.canSeeRoute(l) && !l.sensitive && l.route.count >= 2 { gpxURL = GPX.file(name: l.title, points: l.route) }
                     #if DEBUG
+                    print("SpeedWatch MARKET detail \(l.title) owned=\(store.owns(l))"); fflush(stdout)
                     if UserDefaults.standard.bool(forKey: "SWMarketCheckout") { showCheckout = true }
                     #endif
                 }

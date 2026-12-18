@@ -74,8 +74,12 @@ jobs:
           shot() {
             name=$1; shift
             xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-            xcrun simctl launch "$UDID" $ID "$@" >/dev/null &
-            sleep 22
+            rm -f shot.out
+            xcrun simctl launch --stdout="$PWD/shot.out" "$UDID" $ID "$@" >/dev/null &
+            # Wait for the screen to report itself (slow runners take 20-60 s to launch), then let it settle.
+            for i in $(seq 1 45); do grep -q "MARKET" shot.out 2>/dev/null && break; sleep 2; done
+            sleep 8
+            echo "--- $name stdout:"; grep -E "MARKET|Fatal|error" shot.out | head -8 || true
             xcrun simctl io "$UDID" screenshot "screenshot-$name.png"
             sips -s format jpeg -s formatOptions 60 -Z 900 "screenshot-$name.png" --out "small-$name.jpg" >/dev/null
             echo "::group::SCREENSHOT $name (base64 jpeg)"
@@ -95,6 +99,20 @@ jobs:
           shot market-admin-review -SWTab market -SWMarketSheet admin -SWMarketAdminTab Review
           shot market-admin-rates -SWTab market -SWMarketSheet admin -SWMarketAdminTab Rates
           shot garage-meets -SWTab garage
+          # Any crash reports, so a blank screenshot can be explained.
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/SpeedWatch* 2>/dev/null | head -3); do
+            echo "::group::CRASH $f"; head -c 6000 "$f"; echo "::endgroup::"
+            python3 - "$f" <<'PY' || true
+          import json, sys
+          t = open(sys.argv[1]).read().split("\n", 1)[1]
+          d = json.loads(t)
+          print("::error title=Crash::" + str(d.get("exception")) + " " + str(d.get("termination", {}).get("indicator")))
+          ft = d["threads"][d.get("faultingThread", 0)]["frames"][:12]
+          imgs = d.get("usedImages", [])
+          for fr in ft:
+              print("::warning title=frame::" + str(fr.get("symbol")) + " " + str(imgs[fr["imageIndex"]].get("name") if fr.get("imageIndex") is not None and fr["imageIndex"] < len(imgs) else ""))
+          PY
+          done
 
       - name: Unit tests (all, including MarketTests)
         timeout-minutes: 40
