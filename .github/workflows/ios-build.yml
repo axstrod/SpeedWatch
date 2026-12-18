@@ -38,6 +38,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName" SpeedWatch/Info.plist
 
       - name: Build for iOS Simulator
+        id: build
         run: |
           set -o pipefail
           xcodebuild build \
@@ -253,7 +254,7 @@ jobs:
             }
 
       - name: Simulated drive (alerts, heading gating, over-limit, stationary)
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 20
         run: |
           tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
@@ -289,7 +290,7 @@ jobs:
           if [ -s drive.result ]; then exit 1; fi
 
       - name: Simulated navigation drive (route, spoken turns, arrival, camera alert)
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
         run: |
           tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
@@ -349,7 +350,7 @@ jobs:
           exit $fail
 
       - name: Road geometry (Apple Maps routing, elevation) and road screenshots
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 12
         run: |
@@ -374,7 +375,7 @@ jobs:
           echo "::group::SCREENSHOT road-detail (base64 jpeg)"; base64 -i small-road-detail.jpg; echo "::endgroup::"
 
       - name: Simulated run (Hicks to Umunhum gate, corner call-outs, finish)
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 16
         run: |
@@ -402,7 +403,7 @@ jobs:
           [ "$calls" -gt 3 ] || echo "RUN MISMATCH too few corner call-outs"
 
       - name: Route preview modes and drive picker screenshots
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 10
         run: |
@@ -430,7 +431,7 @@ jobs:
 
       - name: UI acceptance tests
         id: uitests
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
@@ -454,7 +455,7 @@ jobs:
             }
 
       - name: UI test screenshots and audit
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           cat uishots/audit.txt 2>/dev/null || echo "no audit file"
           for f in uishots/*.png; do
@@ -465,7 +466,7 @@ jobs:
           done
 
       - name: Increased-contrast screenshots
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true      # screenshots only; must not block the IPA
         timeout-minutes: 10
         run: |

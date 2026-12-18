@@ -94,7 +94,7 @@ struct CarRoadsScreen: View {
     var fromEditor = false
     var catalog: BayAreaRoads = .shared
     var history: HistoryStore = .shared
-    @State private var mood: RoadMood?
+    @State private var mood: RoadMood? = nil
     @State private var showAvoid = false
 
     init(vehicle: Vehicle, fromEditor: Bool = false) {
