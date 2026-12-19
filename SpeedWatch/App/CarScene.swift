@@ -140,61 +140,6 @@ struct ScenePicker: View {
     }
 }
 
-/// First-launch welcome: what the app does in three lines, then "what's your
-/// scene?". Skippable; can be changed any time in You > Your scene.
-struct WelcomeSheet: View {
-    @AppStorage(MyScenes.key) private var raw = ""
-    @AppStorage(MyScenes.onboardedKey) private var onboarded = false
-    @State private var picked: [CarScene] = []
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        row("person.3", "Meets", "See if tonight's meet is on, dead or moved, from people who are actually there.")
-                        row(SectionName.icon, SectionName.navLabel, "Measured mountain roads, a co-driver that calls the corners, and your best runs.")
-                        row("steeringwheel", "Drive", "Navigation that knows where the speed cameras are.")
-                    }
-                    Text("What's your scene?").font(.title2.bold())
-                    Text("Pick as many as you like. We'll put your meets and your kind of roads first.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    ScenePicker(selection: $picked)
-                }
-                .padding()
-            }
-            .appBackground()
-            .navigationTitle("Welcome to SpeedWatch")
-            .navigationBarTitleDisplayMode(.inline)
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
-                    Button {
-                        raw = MyScenes.join(picked); onboarded = true
-                    } label: {
-                        Text(picked.isEmpty ? "Skip for now" : "Let's go").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("welcomeDone")
-                }
-                .padding()
-                .background(.bar)
-            }
-        }
-        .onAppear { picked = MyScenes.parse(raw) }
-        .interactiveDismissDisabled()
-    }
-
-    private func row(_ icon: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
 /// You > Your scene.
 struct SceneSettingsView: View {
     @AppStorage(MyScenes.key) private var raw = ""

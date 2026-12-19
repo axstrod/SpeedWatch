@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   fetch:
-    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || contains(github.event.head_commit.message, '[milp]') || contains(github.event.head_commit.message, '[milpelev]') || contains(github.event.head_commit.message, '[bayarea]') || contains(github.event.head_commit.message, '[meetsgeo]') || github.event_name == 'workflow_dispatch'
+    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || contains(github.event.head_commit.message, '[milp]') || contains(github.event.head_commit.message, '[milpelev]') || contains(github.event.head_commit.message, '[bayarea]') || contains(github.event.head_commit.message, '[meetsgeo]') || contains(github.event.head_commit.message, '[ccfeed]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -43,6 +43,11 @@ jobs:
         if: contains(github.event.head_commit.message, '[milpelev]')
         timeout-minutes: 30
         run: python3 tools/milpitas_elev.py
+      - name: Caltrans chain-control feed sample
+        if: contains(github.event.head_commit.message, '[ccfeed]')
+        timeout-minutes: 3
+        run: |
+          for d in 03 04 10; do curl -s https://cwwp2.dot.ca.gov/data/d${d#0}/cc/ccStatusD$d.json | head -c 2500; echo; echo ----; done
       - name: Meet venue geocode check
         if: contains(github.event.head_commit.message, '[meetsgeo]')
         timeout-minutes: 5
