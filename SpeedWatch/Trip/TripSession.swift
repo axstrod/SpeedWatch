@@ -168,9 +168,9 @@ final class TripSession {
             if case .redLight = extra { recorder.cameraPasses += 1 }
             player.say(text)
         }
-        if let (h, d) = HazardAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, course: l.course,
-                                                   hazards: HazardStore.shared.hazards, state: &hazardState) {
-            let text = HazardAlertEngine.text(for: h, distance: d)
+        if let hit = HazardAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, course: l.course,
+                                                hazards: HazardStore.shared.hazards, state: &hazardState) {
+            let text = HazardAlertEngine.text(for: hit.0, distance: hit.1)
             print("SpeedWatch REPORT ALERT \(text)"); fflush(stdout)
             player.say(text)
         }

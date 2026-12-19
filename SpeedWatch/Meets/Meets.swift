@@ -163,7 +163,10 @@ struct Meet: Decodable, Identifiable, Hashable {
         return t.isEmpty ? [.meet] : t
     }
     var primary: MeetKind { types[0] }
-    func `is`(_ k: MeetKind?) -> Bool { k.map(types.contains) ?? true }
+    func hosts(_ k: MeetKind?) -> Bool {
+        guard let k else { return true }
+        return types.contains(k)
+    }
 
     /// Usually on right now, going by its regular schedule.
     func scheduledNow(_ now: Date = Date(), calendar: Calendar = .current) -> Bool {

@@ -122,6 +122,13 @@ struct HappeningEventRow: View {
     }
 }
 
+/// A spot with its live state, for lists and the map.
+struct LiveMeet: Identifiable {
+    var meet: Meet
+    var live: MeetLive?
+    var id: String { meet.id }
+}
+
 /// Round kind badge used in rows and on the map.
 struct KindDot: View {
     let kind: MeetKind
@@ -155,10 +162,10 @@ struct MeetsMapScreen: View {
 
     private var kind: MeetKind? { MeetKind(rawValue: kindRaw) }
 
-    private var items: [(Meet, MeetLive?)] {
+    private var items: [LiveMeet] {
         let ev = model.todaysEvents()
-        return model.meets.filter { $0.is(kind) }.map { ($0, model.live($0, events: ev)) }
-            .filter { !onlyNow || ($0.1?.isHappening ?? false) }
+        return model.meets.filter { $0.hosts(kind) }.map { LiveMeet(meet: $0, live: model.live($0, events: ev)) }
+            .filter { !onlyNow || ($0.live?.isHappening ?? false) }
     }
 
     private var looseEvents: [ShowOccurrence] {
@@ -202,7 +209,7 @@ struct MeetsMapScreen: View {
                     .presentationDetents([.medium, .large])
             }
             .sheet(item: $pickedEvent) { o in
-                NavigationStack { ShowDetailView(occurrence: o) }
+                NavigationStack { ShowDetailView(occurrence: o, store: .shared) }
                     .presentationDetents([.medium, .large])
             }
             .task { await model.load() }
@@ -212,7 +219,7 @@ struct MeetsMapScreen: View {
     @MapContentBuilder
     private var mapContent: some MapContent {
         UserAnnotation()
-        ForEach(items, id: \.0.id) { pair in venueAnnotation(pair.0, pair.1) }
+        ForEach(items) { item in venueAnnotation(item.meet, item.live) }
         ForEach(looseEvents) { o in eventAnnotation(o) }
     }
 

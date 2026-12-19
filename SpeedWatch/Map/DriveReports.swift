@@ -32,19 +32,26 @@ struct DriveReportSheet: View {
     @State private var sending: HazardKind?
     @State private var message: String?
 
-    private let choices: [(HazardKind, String)] = [
-        (.police, "Police ahead"), (.cyclists, "Cyclist ahead"), (.crash, "Crash"), (.debris, "Hazard on road"),
-    ]
+    private let choices: [HazardKind] = [.police, .cyclists, .crash, .debris]
+
+    private func title(_ k: HazardKind) -> String {
+        switch k {
+        case .police: "Police ahead"
+        case .cyclists: "Cyclist ahead"
+        case .crash: "Crash"
+        default: "Hazard on road"
+        }
+    }
 
     var body: some View {
         VStack(spacing: 14) {
             Text("What's ahead?").font(.headline).padding(.top, 18)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(choices, id: \.0) { k, title in
+                ForEach(choices) { k in
                     Button { Task { await send(k) } } label: {
                         VStack(spacing: 8) {
                             if sending == k { ProgressView() } else { Image(systemName: k.icon).font(.system(size: 30, weight: .bold)) }
-                            Text(title).font(.subheadline.weight(.bold))
+                            Text(title(k)).font(.subheadline.weight(.bold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 92)
                         .background(k.color.opacity(0.22), in: RoundedRectangle(cornerRadius: 16))

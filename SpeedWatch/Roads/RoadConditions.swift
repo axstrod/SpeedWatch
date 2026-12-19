@@ -194,7 +194,8 @@ actor ConditionsService {
             out.closuresChecked = true
             out.closures = Self.matching(feed, line: line)
         }
-        out.closures += Self.matching(await chainControls(), line: line, within: 400)
+        let chains = await chainControls()
+        out.closures += Self.matching(chains, line: line, within: 400)
         return out
     }
 

@@ -20,17 +20,18 @@ struct MeetsScreen: View {
     private var kind: MeetKind? { MeetKind(rawValue: kindRaw) }
 
     private var shown: [Meet] {
-        let ordered = MeetsModel.ordered(model.meets, for: mine).filter { $0.is(kind) }
+        let ordered = MeetsModel.ordered(model.meets, for: mine).filter { $0.hosts(kind) }
         guard onlyMine, !mine.isEmpty else { return ordered }
         let f = ordered.filter { MyScenes.overlap($0.scenes, mine) > 0 }
         return f.isEmpty ? ordered : f
     }
 
     /// Spots with something going on now, live reports first.
-    private var happening: [(Meet, MeetLive)] {
+    private var happening: [LiveMeet] {
         let ev = model.todaysEvents()
-        return shown.compactMap { m in model.live(m, events: ev).flatMap { $0.isHappening ? (m, $0) : nil } }
-            .sorted { a, b in rank(a.1) < rank(b.1) }
+        let all: [LiveMeet] = shown.map { LiveMeet(meet: $0, live: model.live($0, events: ev)) }
+        return all.filter { $0.live?.isHappening ?? false }
+            .sorted { a, b in rank(a.live!) < rank(b.live!) }
     }
 
     /// Calendar events today that aren't at a listed venue.
@@ -69,11 +70,11 @@ struct MeetsScreen: View {
                                          : "No \(kind!.plural.lowercased()) going on right now.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
-                    ForEach(now, id: \.0.id) { m, live in
-                        NavigationLink(value: m) { HappeningRow(meet: m, live: live) }
+                    ForEach(now) { item in
+                        NavigationLink(value: item.meet) { HappeningRow(meet: item.meet, live: item.live!) }
                     }
                     ForEach(otherEventsToday) { o in
-                        NavigationLink { ShowDetailView(occurrence: o) } label: { HappeningEventRow(occurrence: o) }
+                        NavigationLink { ShowDetailView(occurrence: o, store: .shared) } label: { HappeningEventRow(occurrence: o) }
                     }
                     Button { showMap = true } label: {
                         Label("Live map", systemImage: "map.fill").font(.headline)
@@ -273,7 +274,7 @@ struct MeetDetailView: View {
             if !upcoming.isEmpty {
                 Section("Coming up here") {
                     ForEach(upcoming.prefix(6)) { o in
-                        NavigationLink { ShowDetailView(occurrence: o) } label: { HappeningEventRow(occurrence: o, showDate: true) }
+                        NavigationLink { ShowDetailView(occurrence: o, store: .shared) } label: { HappeningEventRow(occurrence: o, showDate: true) }
                     }
                 }
             }
