@@ -11,6 +11,8 @@ final class TripSession {
     let history: HistoryStore
     private let extras: ExtrasStore
     @ObservationIgnored private var extraState = ExtraAlertEngine.State()
+    @ObservationIgnored private var hazardState = HazardAlertEngine.State()
+    @ObservationIgnored private var hazardRefresh: Task<Void, Never>?
     @ObservationIgnored private var recorder = TripRecorder()
     @ObservationIgnored private let player = AlertPlayer()
     @ObservationIgnored private var state = AlertEngine.State()
@@ -76,6 +78,7 @@ final class TripSession {
         kind = travelMode.cameraAlerts ? (v?.kind ?? .car) : .bicycle
         recorder = TripRecorder(kind: kind, vehicleID: v?.id)
         extraState = ExtraAlertEngine.State()
+        hazardState = HazardAlertEngine.State()
         lastEvent = nil
         UIApplication.shared.isIdleTimerDisabled = !auto
         location.start()
@@ -83,6 +86,16 @@ final class TripSession {
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
         if isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
         if isActive { CrashDetector.shared.tripStarted() }
+        if isActive {
+            // Live driver reports (police, cyclists...) for spoken heads-ups.
+            hazardRefresh?.cancel()
+            hazardRefresh = Task { @MainActor in
+                while !Task.isCancelled {
+                    await HazardStore.shared.load()
+                    try? await Task.sleep(for: .seconds(90))
+                }
+            }
+        }
         log.info("trip start, auth=\(String(describing: self.location.auth), privacy: .public)")
     }
 
@@ -93,6 +106,7 @@ final class TripSession {
         DriveLiveActivity.shared.end()
         DriveLiveActivity.shared.title = "Driving"
         CrashDetector.shared.tripStopped()
+        hazardRefresh?.cancel(); hazardRefresh = nil
         if isActive, kind == .car || kind == .motorcycle { ParkingStore.shared.tripEnded(at: location.fix) }
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
@@ -152,6 +166,12 @@ final class TripSession {
             let text = ExtraAlertEngine.text(for: extra)
             print("SpeedWatch EXTRA ALERT \(text)"); fflush(stdout)   // not counted as a camera ALERT by CI
             if case .redLight = extra { recorder.cameraPasses += 1 }
+            player.say(text)
+        }
+        if let (h, d) = HazardAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, course: l.course,
+                                                   hazards: HazardStore.shared.hazards, state: &hazardState) {
+            let text = HazardAlertEngine.text(for: h, distance: d)
+            print("SpeedWatch REPORT ALERT \(text)"); fflush(stdout)
             player.say(text)
         }
     }

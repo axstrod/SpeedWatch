@@ -12,14 +12,39 @@ struct MeetsScreen: View {
     @State private var path = NavigationPath()
     @State private var newEvent = false
     @State private var showShows = false
+    @State private var showMap = false
+    @AppStorage("meetKindFilter") private var kindRaw = ""
+    @State private var shows = ShowStore.shared
 
     private var mine: [CarScene] { MyScenes.parse(scenesRaw) }
+    private var kind: MeetKind? { MeetKind(rawValue: kindRaw) }
 
     private var shown: [Meet] {
-        let ordered = MeetsModel.ordered(model.meets, for: mine)
+        let ordered = MeetsModel.ordered(model.meets, for: mine).filter { $0.is(kind) }
         guard onlyMine, !mine.isEmpty else { return ordered }
         let f = ordered.filter { MyScenes.overlap($0.scenes, mine) > 0 }
         return f.isEmpty ? ordered : f
+    }
+
+    /// Spots with something going on now, live reports first.
+    private var happening: [(Meet, MeetLive)] {
+        let ev = model.todaysEvents()
+        return shown.compactMap { m in model.live(m, events: ev).flatMap { $0.isHappening ? (m, $0) : nil } }
+            .sorted { a, b in rank(a.1) < rank(b.1) }
+    }
+
+    /// Calendar events today that aren't at a listed venue.
+    private var otherEventsToday: [ShowOccurrence] {
+        model.todaysEvents().filter { o in
+            kind.map { MeetKind(o.show.kind) == $0 } ?? true
+        }.filter { o in
+            let here = CLLocation(latitude: o.show.lat, longitude: o.show.lng)
+            return !model.meets.contains { here.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) <= Double($0.radius_m) + 500 }
+        }
+    }
+
+    private func rank(_ l: MeetLive) -> Int {
+        switch l { case .reportedOn: 0; case .event: 1; case .usual: 2; case .reported: 3 }
     }
 
     var body: some View {
@@ -28,6 +53,34 @@ struct MeetsScreen: View {
                 if let p = model.liveProblem {
                     Label(p, systemImage: "antenna.radiowaves.left.and.right.slash")
                         .font(.footnote).foregroundStyle(.secondary)
+                }
+                Section {
+                    MeetKindBar(selection: Binding(get: { kind }, set: { kindRaw = $0?.rawValue ?? "" }))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                        .listRowBackground(Color.clear)
+                    if let kind {
+                        Label(kind.blurb, systemImage: kind.icon).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    let now = happening
+                    if now.isEmpty && otherEventsToday.isEmpty {
+                        Text(kind == nil ? "Nothing reported or scheduled right now. Check the map for what's on later."
+                                         : "No \(kind!.plural.lowercased()) going on right now.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    ForEach(now, id: \.0.id) { m, live in
+                        NavigationLink(value: m) { HappeningRow(meet: m, live: live) }
+                    }
+                    ForEach(otherEventsToday) { o in
+                        NavigationLink { ShowDetailView(occurrence: o) } label: { HappeningEventRow(occurrence: o) }
+                    }
+                    Button { showMap = true } label: {
+                        Label("Live map", systemImage: "map.fill").font(.headline)
+                    }
+                    .accessibilityIdentifier("meetsMap")
+                } header: {
+                    Text("Happening now")
                 }
                 Section {
                     NavigationLink { ShowCalendarScreen() } label: { ShowCalendarCard() }
@@ -56,7 +109,7 @@ struct MeetsScreen: View {
                     }
                 } header: {
                     HStack {
-                        Text(mine.isEmpty ? "Regular spots" : "Regular spots, yours first")
+                        Text((kind?.plural ?? "Regular spots") + (mine.isEmpty ? "" : ", yours first"))
                         Spacer()
                         if !mine.isEmpty {
                             Toggle("Only my scene", isOn: $onlyMine).toggleStyle(.button).controlSize(.mini)
@@ -77,6 +130,7 @@ struct MeetsScreen: View {
                     Label("Roll in quiet, leave quiet. No burnouts, no revving.", systemImage: "speaker.slash")
                     Label("Park, don't block. Respect the lot.", systemImage: "parkingsign")
                     Label("If security says go, everyone goes.", systemImage: "hand.raised")
+                    Label("Want to go fast? Do it at the track, the drag strip or an autocross. Street takeovers and street racing get people killed.", systemImage: "flag.checkered")
                 }
                 .font(.subheadline)
             }
@@ -86,6 +140,7 @@ struct MeetsScreen: View {
             .navigationDestination(for: UUID.self) { id in EventDetailView(eventID: id, model: model) }
             .navigationDestination(isPresented: $showShows) { ShowCalendarScreen() }
             .sheet(isPresented: $newEvent) { NewEventSheet(model: model) }
+            .fullScreenCover(isPresented: $showMap) { MeetsMapScreen(model: model, kindRaw: $kindRaw) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
@@ -97,6 +152,8 @@ struct MeetsScreen: View {
             #if DEBUG
             .onAppear {
                 if UserDefaults.standard.bool(forKey: "SWShows") { showShows = true }
+                if let k = UserDefaults.standard.string(forKey: "SWMeetKind") { kindRaw = k }
+                if UserDefaults.standard.bool(forKey: "SWMeetsMap") { showMap = true }
                 if let id = UserDefaults.standard.string(forKey: "SWMeet"), path.isEmpty,
                    let m = model.meets.first(where: { $0.id == id }) { path.append(m) }
             }
@@ -139,6 +196,7 @@ private struct MeetRow: View {
                 StatusBadge(status: status)
             }
             Text("\(meet.place) · \(meet.schedule)").font(.subheadline).foregroundStyle(Theme.accent)
+            KindChips(kinds: meet.types)
             if let s = status?.summary() {
                 Text(s).font(.caption).foregroundStyle(.secondary)
             }
@@ -196,8 +254,22 @@ struct MeetDetailView: View {
                 .listRowInsets(EdgeInsets())
                 VStack(alignment: .leading, spacing: 6) {
                     HStack { Text(meet.schedule).font(.headline); Spacer(); StatusBadge(status: status) }
+                    KindChips(kinds: meet.types)
                     if let n = meet.note { Text(n).font(.subheadline).foregroundStyle(.secondary) }
+                    if let a = meet.address { Label(a, systemImage: "mappin.and.ellipse").font(.caption).foregroundStyle(.secondary) }
                     SceneChips(tags: meet.scenes, mine: MyScenes.parse(scenesRaw))
+                    if let u = meet.url.flatMap(URL.init(string:)), u.scheme == "https" {
+                        Link(destination: u) { Label("Organizer page and dates", systemImage: "safari") }.font(.subheadline)
+                    }
+                }
+            }
+
+            let upcoming = MeetsMapScreen.upcoming(at: meet)
+            if !upcoming.isEmpty {
+                Section("Coming up here") {
+                    ForEach(upcoming.prefix(6)) { o in
+                        NavigationLink { ShowDetailView(occurrence: o) } label: { HappeningEventRow(occurrence: o, showDate: true) }
+                    }
                 }
             }
 

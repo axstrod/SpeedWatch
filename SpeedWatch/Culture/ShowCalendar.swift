@@ -7,7 +7,7 @@ import SwiftUI
 
 /// What kind of event a calendar entry is.
 enum ShowKind: String, Codable, CaseIterable, Identifiable {
-    case show, coffee, track, cruise
+    case show, coffee, track, cruise, drift, autocross, drags
     var id: Self { self }
     var title: String {
         switch self {
@@ -15,6 +15,9 @@ enum ShowKind: String, Codable, CaseIterable, Identifiable {
         case .coffee: "Cars & Coffee"
         case .track: "Track day"
         case .cruise: "Cruise night"
+        case .drift: "Drift day"
+        case .autocross: "Autocross"
+        case .drags: "Drag racing (at the strip)"
         }
     }
     var plural: String {
@@ -23,6 +26,9 @@ enum ShowKind: String, Codable, CaseIterable, Identifiable {
         case .coffee: "Cars & Coffee"
         case .track: "Track days"
         case .cruise: "Cruise nights"
+        case .drift: "Drifting"
+        case .autocross: "Autocross"
+        case .drags: "Drag strip"
         }
     }
     var icon: String {
@@ -31,6 +37,9 @@ enum ShowKind: String, Codable, CaseIterable, Identifiable {
         case .coffee: "cup.and.saucer"
         case .track: "flag.checkered"
         case .cruise: "moon.stars"
+        case .drift: "tirepressure"
+        case .autocross: "point.topleft.down.to.point.bottomright.curvepath"
+        case .drags: "road.lanes"
         }
     }
 }

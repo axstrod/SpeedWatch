@@ -102,6 +102,19 @@ final class HazardStore {
         await load()
     }
 
+    /// Road id for one-tap reports from the Drive map (any road).
+    nonisolated static let driveRoad = "drive"
+
+    /// One-tap "Police ahead" / "Cyclist ahead" from the Drive map, pinned where you are.
+    func quickReport(_ kind: HazardKind, at c: CLLocationCoordinate2D) async throws {
+        try await report(kind, road: Self.driveRoad, at: c, note: "")
+    }
+
+    #if DEBUG
+    /// CI: a fake report so the spoken heads-up can be checked without a backend.
+    func injectForTesting(_ h: RoadHazard) { hazards.append(h) }
+    #endif
+
     func vote(_ h: RoadHazard, still: Bool) async throws {
         _ = try await community.api.rest("rpc/vote_hazard", method: "POST", json: ["p_hazard": h.id.uuidString, "p_vote": still ? "still" : "gone"])
         await load()

@@ -97,6 +97,7 @@ struct MapScreen: View {
                 .annotationTitles(.hidden)
             }
         }
+        DriveReportPins(hazards: HazardStore.shared.hazards)
         ForEach(bookmarks.records) { b in
             Annotation(b.name, coordinate: b.coordinate, anchor: .bottom) {
                 Image(systemName: b.symbol)
@@ -191,10 +192,16 @@ struct MapScreen: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    if nav.phase == .navigating && !following {
-                        RecenterButton { recenter() }
-                            .padding(.horizontal)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if trip.isActive || nav.phase == .navigating {
+                        HStack {
+                            if nav.phase == .navigating && !following {
+                                RecenterButton { recenter() }
+                                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                            }
+                            Spacer()
+                            DriveReportButton()
+                        }
+                        .padding(.horizontal)
                     }
                     bottomBar
                 }
@@ -255,6 +262,7 @@ struct MapScreen: View {
             }
             Button("Cancel", role: .cancel) { naming = nil }
         }
+        .task { await HazardStore.shared.load() }
         .onAppear {
             fitAll(animated: false)
             trip.onFirstAppear()

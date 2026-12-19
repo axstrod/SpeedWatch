@@ -1,99 +1,546 @@
 {
-  "updated": "2026-12-19",
-  "note": "Legal meets, Cars & Coffee, track, drift, autocross, drag strip and show venues around the Bay Area. Schedules from organizer pages, bayareamotorevents.com, rallyresource.com and motorsportreg.com. No street takeovers, sideshows or street racing.",
-  "meets": [
-    {"id": "santana-row", "kinds": ["meet"], "name": "Santana Row", "place": "San José", "address": "Santana Row, San Jose, CA",
-     "schedule": "Sat mornings", "note": "The big urban meet. Gets moved and shut down, so status matters most here.",
-     "lat": 37.3209, "lng": -121.9478, "radius_m": 500, "scenes": ["exotics", "euro", "jdm"],
-     "when": [{"weekday": 7, "start": "08:00", "end": "11:00"}]},
-    {"id": "eastridge", "kinds": ["meet"], "name": "Eastridge Lot", "place": "San José", "address": "Eastridge Center, San Jose, CA",
-     "schedule": "Fri/Sat nights", "note": "Night lot meet. If it turns into a takeover, leave: that's how people get hurt and lots get closed.",
-     "lat": 37.3268, "lng": -121.8121, "radius_m": 600, "scenes": ["jdm", "muscle", "trucks"],
-     "when": [{"weekday": 6, "start": "20:00", "end": "23:30"}, {"weekday": 7, "start": "20:00", "end": "23:30"}]},
-    {"id": "alices", "kinds": ["coffee"], "name": "Alice's Restaurant", "place": "Skyline at 84, Woodside", "address": "17288 Skyline Blvd, Woodside, CA",
-     "schedule": "Weekend mornings", "note": "Historic bike and car meet. Private lot, buy something.",
-     "lat": 37.3866, "lng": -122.2637, "radius_m": 300, "scenes": ["bikes", "euro", "canyon"],
-     "when": [{"weekday": 7, "start": "08:00", "end": "12:00"}, {"weekday": 1, "start": "08:00", "end": "12:00"}]},
-    {"id": "nations-ssf", "kinds": ["meet"], "name": "Chelu Summer Nights", "place": "South San Francisco", "address": "925 El Camino Real, South San Francisco, CA",
-     "schedule": "Fridays 6–10 PM, summer", "note": "Hosted by Chelu Bay Area Car Club in the Nation's Giant Hamburgers lot.",
-     "lat": 37.6576, "lng": -122.4335, "radius_m": 250, "scenes": ["jdm", "muscle", "classics"],
-     "url": "https://bayareamotorevents.com/", "when": [{"weekday": 6, "start": "18:00", "end": "22:00", "months": [5, 6, 7, 8, 9]}]},
-    {"id": "cc-sj", "kinds": ["coffee"], "name": "Cars & Coffee San Jose", "place": "San José", "address": "1847 Little Orchard St, San Jose, CA",
-     "schedule": "3rd Saturday 8–11 AM, Mar–Oct", "note": "At California's Finest Detail Supply.",
-     "lat": 37.3072, "lng": -121.8706, "radius_m": 250, "scenes": ["jdm", "euro", "exotics"],
-     "url": "https://bayareamotorevents.com/events/cars-and-coffee-san-jose-3rd-saturday-monthly",
-     "when": [{"weekday": 7, "nth": 3, "start": "08:00", "end": "11:00", "months": [3, 4, 5, 6, 7, 8, 9, 10]}]},
-    {"id": "cc-willow-glen", "kinds": ["coffee"], "name": "Willow Glen Cars & Coffee", "place": "Willow Glen, San José", "address": "Lincoln Ave, San Jose, CA",
-     "schedule": "1st Sunday 8–11 AM", "note": "Downtown Lincoln Ave. Hosted by the Pantera Club of Northern California.",
-     "lat": 37.3047, "lng": -121.8995, "radius_m": 350, "scenes": ["classics", "muscle", "exotics"],
-     "url": "https://bayareamotorevents.com/events/willow-glen-cars-and-coffee-pcnc-1st-sunday-monthly",
-     "when": [{"weekday": 1, "nth": 1, "start": "08:00", "end": "11:00"}]},
-    {"id": "autovino", "kinds": ["coffee", "show"], "name": "AutoVino", "place": "San Carlos", "address": "380 Industrial Rd, San Carlos, CA",
-     "schedule": "San Mateo Cars & Coffee 3rd Sunday 9–11 AM; Cars & Cabernet 3rd Sunday afternoon",
-     "note": "Car storage and event space on the Peninsula. Two meets on the same Sunday.",
-     "lat": 37.5089, "lng": -122.2552, "radius_m": 250, "scenes": ["exotics", "euro", "classics"],
-     "url": "https://www.meetup.com/san-mateo-cars-coffee/",
-     "when": [{"weekday": 1, "nth": 3, "start": "09:00", "end": "17:00"}]},
-    {"id": "danville-livery", "kinds": ["coffee"], "name": "Cars & Coffee at the Danville Livery", "place": "Danville", "address": "Danville Livery, Sycamore Valley Rd, Danville, CA",
-     "schedule": "1st and 3rd Fridays 8:30–10 AM", "note": "Free. Early and short, so get there on time.",
-     "lat": 37.8110, "lng": -121.9937, "radius_m": 250, "scenes": ["euro", "exotics", "classics"],
-     "url": "https://www.danvillelivery.com",
-     "when": [{"weekday": 6, "nth": 1, "start": "08:30", "end": "10:00"}, {"weekday": 6, "nth": 3, "start": "08:30", "end": "10:00"}]},
-    {"id": "moraga-pit-stop", "kinds": ["coffee"], "name": "Le Pit Club Moraga Pit Stop", "place": "Moraga", "address": "380 Moraga Rd, Moraga, CA",
-     "schedule": "Sundays 10 AM–noon", "note": "Small, friendly weekly stop. Good after a run over Pinehurst or Redwood Rd.",
-     "lat": 37.8349, "lng": -122.1293, "radius_m": 250, "scenes": ["euro", "canyon", "classics"],
-     "when": [{"weekday": 1, "start": "10:00", "end": "12:00"}]},
-    {"id": "cobra-experience", "kinds": ["coffee", "show"], "name": "The Cobra Experience", "place": "Martinez", "address": "777 Arnold Dr, Martinez, CA",
-     "schedule": "Cars, Kids & Coffee 3rd Sunday 8:30–10 AM, Mar–Nov", "note": "Shelby Cobra museum. The monthly meet is family-friendly.",
-     "lat": 37.9975, "lng": -122.1410, "radius_m": 250, "scenes": ["muscle", "classics"],
-     "url": "https://www.thecobraexperience.org",
-     "when": [{"weekday": 1, "nth": 3, "start": "08:30", "end": "10:00", "months": [3, 4, 5, 6, 7, 8, 9, 10, 11]}]},
-    {"id": "marin-prestage", "kinds": ["coffee"], "name": "Pre-Stage at Marin Civic Center", "place": "San Rafael", "address": "Marin County Civic Center, San Rafael, CA",
-     "schedule": "3rd Saturday 8–10 AM", "note": "By the lagoon near Red Whale Coffee.",
-     "lat": 37.9990, "lng": -122.5320, "radius_m": 400, "scenes": ["euro", "classics", "exotics"],
-     "url": "https://rallyresource.com/events/categories/cars-and-coffee/",
-     "when": [{"weekday": 7, "nth": 3, "start": "08:00", "end": "10:00"}]},
-    {"id": "capitola-cc", "kinds": ["coffee"], "name": "Cars and Coffee Capitola", "place": "Capitola", "address": "1855 41st Ave, Capitola, CA",
-     "schedule": "Saturdays 7:30–10:30 AM", "note": "Weekly, so there's almost always a crowd. Pair it with Hwy 17 or Old San Jose Rd.",
-     "lat": 36.9779, "lng": -121.9653, "radius_m": 250, "scenes": ["jdm", "euro", "muscle"],
-     "when": [{"weekday": 7, "start": "07:30", "end": "10:30"}]},
-    {"id": "blackhawk-museum", "kinds": ["show"], "name": "Blackhawk Museum", "place": "Danville", "address": "3700 Blackhawk Plaza Cir, Danville, CA",
-     "schedule": "Museum open Wed–Sun; special car events through the year", "note": "Classic and exotic car collection, with regular shows in the plaza.",
-     "lat": 37.8171, "lng": -121.9076, "radius_m": 350, "scenes": ["classics", "exotics"],
-     "url": "https://www.blackhawkmuseum.org", "when": []},
-    {"id": "alameda-fairgrounds", "kinds": ["show"], "name": "Alameda County Fairgrounds", "place": "Pleasanton", "address": "4501 Pleasanton Ave, Pleasanton, CA",
-     "schedule": "Goodguys shows in March, August and November", "note": "Home of the Goodguys All American Get-Together and West Coast Nationals.",
-     "lat": 37.6631, "lng": -121.8890, "radius_m": 800, "scenes": ["muscle", "classics", "trucks"],
-     "url": "https://www.good-guys.com", "when": []},
-    {"id": "sonoma-raceway", "kinds": ["track", "drift", "drags", "autocross"], "name": "Sonoma Raceway", "place": "Sonoma", "address": "29355 Arnold Dr, Sonoma, CA",
-     "schedule": "Track days most months; Sonoma Drags mid-week, Feb–Nov; Speed SF Auto-X & Drift weekends",
-     "note": "The closest full road course to the Bay. Run what you brung at Sonoma Drags (helmet required, tech inspection at the gate). This is where the quarter mile belongs.",
-     "lat": 38.1611, "lng": -122.4547, "radius_m": 1500, "scenes": ["jdm", "euro", "muscle", "exotics"],
-     "url": "https://www.sonomaraceway.com", "when": []},
-    {"id": "thunderhill", "kinds": ["track", "drift"], "name": "Thunderhill Raceway Park", "place": "Willows", "address": "5250 CA-162, Willows, CA",
-     "schedule": "HPDE weekends year-round; Speed SF skidpad drifting",
-     "note": "Two road courses plus big and small skidpads for drifting. About 2.5 hours from San José. Helmets can be rented at most drift days.",
-     "lat": 39.5397, "lng": -122.3311, "radius_m": 2000, "scenes": ["jdm", "euro", "muscle"],
-     "url": "https://thunderhill.com", "when": []},
-    {"id": "laguna-seca", "kinds": ["track"], "name": "WeatherTech Raceway Laguna Seca", "place": "Monterey", "address": "1021 Monterey-Salinas Hwy, Monterey, CA",
-     "schedule": "Track days through the year (strict noise limits); IMSA and Monterey Car Week races",
-     "note": "Home of the Corkscrew. Most track days have a 92–105 dB sound limit, so check your exhaust first.",
-     "lat": 36.5843, "lng": -121.7535, "radius_m": 1500, "scenes": ["euro", "exotics", "jdm"],
-     "url": "https://www.weathertechraceway.com", "when": []},
-    {"id": "crows-landing", "kinds": ["autocross"], "name": "Crows Landing", "place": "Crows Landing (Stanislaus County)", "address": "Crows Landing Industrial Business Park, Crows Landing, CA",
-     "schedule": "SCCA San Francisco Region Solo and PCA Golden Gate autocross, most months",
-     "note": "Old naval airfield, huge concrete pad. Novices get an instructor ride-along. Any safe street car can run.",
-     "lat": 37.4089, "lng": -121.1094, "radius_m": 2000, "scenes": ["jdm", "euro", "muscle"],
-     "url": "https://www.sfrscca.org", "when": []},
-    {"id": "marina-airport", "kinds": ["autocross"], "name": "Marina Municipal Airport", "place": "Marina", "address": "Marina Municipal Airport, Marina, CA",
-     "schedule": "SCCA San Francisco Region Solo rounds",
-     "note": "Autocross on the old Fort Ord airfield near Monterey.",
-     "lat": 36.6810, "lng": -121.7620, "radius_m": 1200, "scenes": ["jdm", "euro"],
-     "url": "https://www.sfrscca.org", "when": []},
-    {"id": "salinas-airport", "kinds": ["autocross"], "name": "Salinas Municipal Airport", "place": "Salinas", "address": "Salinas Municipal Airport, Salinas, CA",
-     "schedule": "BMW CCA Golden Gate autocross events",
-     "note": "Open to every make, not just BMWs. Schools for first-timers.",
-     "lat": 36.6628, "lng": -121.6064, "radius_m": 1500, "scenes": ["euro", "jdm"],
-     "url": "https://www.ggcbmwcca.org/events", "when": []}
-  ]
+ "updated": "2026-12-19",
+ "note": "Legal meets, Cars & Coffee, track, drift, autocross, drag strip and show venues around the Bay Area. Schedules from organizer pages, bayareamotorevents.com, rallyresource.com and motorsportreg.com. No street takeovers, sideshows or street racing.",
+ "meets": [
+  {
+   "id": "santana-row",
+   "kinds": [
+    "meet"
+   ],
+   "name": "Santana Row",
+   "place": "San José",
+   "address": "Santana Row, San Jose, CA",
+   "schedule": "Sat mornings",
+   "note": "The big urban meet. Gets moved and shut down, so status matters most here.",
+   "lat": 37.3209,
+   "lng": -121.9478,
+   "radius_m": 500,
+   "scenes": [
+    "exotics",
+    "euro",
+    "jdm"
+   ],
+   "when": [
+    {
+     "weekday": 7,
+     "start": "08:00",
+     "end": "11:00"
+    }
+   ]
+  },
+  {
+   "id": "eastridge",
+   "kinds": [
+    "meet"
+   ],
+   "name": "Eastridge Lot",
+   "place": "San José",
+   "address": "Eastridge Center, San Jose, CA",
+   "schedule": "Fri/Sat nights",
+   "note": "Night lot meet. If it turns into a takeover, leave: that's how people get hurt and lots get closed.",
+   "lat": 37.32636,
+   "lng": -121.81467,
+   "radius_m": 600,
+   "scenes": [
+    "jdm",
+    "muscle",
+    "trucks"
+   ],
+   "when": [
+    {
+     "weekday": 6,
+     "start": "20:00",
+     "end": "23:30"
+    },
+    {
+     "weekday": 7,
+     "start": "20:00",
+     "end": "23:30"
+    }
+   ]
+  },
+  {
+   "id": "alices",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Alice's Restaurant",
+   "place": "Skyline at 84, Woodside",
+   "address": "17288 Skyline Blvd, Woodside, CA",
+   "schedule": "Weekend mornings",
+   "note": "Historic bike and car meet. Private lot, buy something.",
+   "lat": 37.38669,
+   "lng": -122.2654,
+   "radius_m": 300,
+   "scenes": [
+    "bikes",
+    "euro",
+    "canyon"
+   ],
+   "when": [
+    {
+     "weekday": 7,
+     "start": "08:00",
+     "end": "12:00"
+    },
+    {
+     "weekday": 1,
+     "start": "08:00",
+     "end": "12:00"
+    }
+   ]
+  },
+  {
+   "id": "nations-ssf",
+   "kinds": [
+    "meet"
+   ],
+   "name": "Chelu Summer Nights",
+   "place": "South San Francisco",
+   "address": "925 El Camino Real, South San Francisco, CA",
+   "schedule": "Fridays 6–10 PM, summer",
+   "note": "Hosted by Chelu Bay Area Car Club in the Nation's Giant Hamburgers lot.",
+   "lat": 37.65359,
+   "lng": -122.43296,
+   "radius_m": 250,
+   "scenes": [
+    "jdm",
+    "muscle",
+    "classics"
+   ],
+   "url": "https://bayareamotorevents.com/",
+   "when": [
+    {
+     "weekday": 6,
+     "start": "18:00",
+     "end": "22:00",
+     "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cc-sj",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Cars & Coffee San Jose",
+   "place": "San José",
+   "address": "1847 Little Orchard St, San Jose, CA",
+   "schedule": "3rd Saturday 8–11 AM, Mar–Oct",
+   "note": "At California's Finest Detail Supply.",
+   "lat": 37.30499,
+   "lng": -121.87215,
+   "radius_m": 250,
+   "scenes": [
+    "jdm",
+    "euro",
+    "exotics"
+   ],
+   "url": "https://bayareamotorevents.com/events/cars-and-coffee-san-jose-3rd-saturday-monthly",
+   "when": [
+    {
+     "weekday": 7,
+     "nth": 3,
+     "start": "08:00",
+     "end": "11:00",
+     "months": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cc-willow-glen",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Willow Glen Cars & Coffee",
+   "place": "Willow Glen, San José",
+   "address": "Lincoln Ave, San Jose, CA",
+   "schedule": "1st Sunday 8–11 AM",
+   "note": "Downtown Lincoln Ave. Hosted by the Pantera Club of Northern California.",
+   "lat": 37.30259,
+   "lng": -121.89603,
+   "radius_m": 350,
+   "scenes": [
+    "classics",
+    "muscle",
+    "exotics"
+   ],
+   "url": "https://bayareamotorevents.com/events/willow-glen-cars-and-coffee-pcnc-1st-sunday-monthly",
+   "when": [
+    {
+     "weekday": 1,
+     "nth": 1,
+     "start": "08:00",
+     "end": "11:00"
+    }
+   ]
+  },
+  {
+   "id": "autovino",
+   "kinds": [
+    "coffee",
+    "show"
+   ],
+   "name": "AutoVino",
+   "place": "San Carlos",
+   "address": "380 Industrial Rd, San Carlos, CA",
+   "schedule": "San Mateo Cars & Coffee 3rd Sunday 9–11 AM; Cars & Cabernet 3rd Sunday afternoon",
+   "note": "Car storage and event space on the Peninsula. Two meets on the same Sunday.",
+   "lat": 37.51237,
+   "lng": -122.25858,
+   "radius_m": 250,
+   "scenes": [
+    "exotics",
+    "euro",
+    "classics"
+   ],
+   "url": "https://www.meetup.com/san-mateo-cars-coffee/",
+   "when": [
+    {
+     "weekday": 1,
+     "nth": 3,
+     "start": "09:00",
+     "end": "17:00"
+    }
+   ]
+  },
+  {
+   "id": "danville-livery",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Cars & Coffee at the Danville Livery",
+   "place": "Danville",
+   "address": "Danville Livery, Sycamore Valley Rd, Danville, CA",
+   "schedule": "1st and 3rd Fridays 8:30–10 AM",
+   "note": "Free. Early and short, so get there on time.",
+   "lat": 37.81276,
+   "lng": -121.99706,
+   "radius_m": 250,
+   "scenes": [
+    "euro",
+    "exotics",
+    "classics"
+   ],
+   "url": "https://www.danvillelivery.com",
+   "when": [
+    {
+     "weekday": 6,
+     "nth": 1,
+     "start": "08:30",
+     "end": "10:00"
+    },
+    {
+     "weekday": 6,
+     "nth": 3,
+     "start": "08:30",
+     "end": "10:00"
+    }
+   ]
+  },
+  {
+   "id": "moraga-pit-stop",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Le Pit Club Moraga Pit Stop",
+   "place": "Moraga",
+   "address": "380 Moraga Rd, Moraga, CA",
+   "schedule": "Sundays 10 AM–noon",
+   "note": "Small, friendly weekly stop. Good after a run over Pinehurst or Redwood Rd.",
+   "lat": 37.86075,
+   "lng": -122.12466,
+   "radius_m": 500,
+   "scenes": [
+    "euro",
+    "canyon",
+    "classics"
+   ],
+   "when": [
+    {
+     "weekday": 1,
+     "start": "10:00",
+     "end": "12:00"
+    }
+   ]
+  },
+  {
+   "id": "cobra-experience",
+   "kinds": [
+    "coffee",
+    "show"
+   ],
+   "name": "The Cobra Experience",
+   "place": "Martinez",
+   "address": "777 Arnold Dr, Martinez, CA",
+   "schedule": "Cars, Kids & Coffee 3rd Sunday 8:30–10 AM, Mar–Nov",
+   "note": "Shelby Cobra museum. The monthly meet is family-friendly.",
+   "lat": 37.998,
+   "lng": -122.11636,
+   "radius_m": 250,
+   "scenes": [
+    "muscle",
+    "classics"
+   ],
+   "url": "https://www.thecobraexperience.org",
+   "when": [
+    {
+     "weekday": 1,
+     "nth": 3,
+     "start": "08:30",
+     "end": "10:00",
+     "months": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "marin-prestage",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Pre-Stage at Marin Civic Center",
+   "place": "San Rafael",
+   "address": "Marin County Civic Center, San Rafael, CA",
+   "schedule": "3rd Saturday 8–10 AM",
+   "note": "By the lagoon near Red Whale Coffee.",
+   "lat": 37.99803,
+   "lng": -122.53066,
+   "radius_m": 400,
+   "scenes": [
+    "euro",
+    "classics",
+    "exotics"
+   ],
+   "url": "https://rallyresource.com/events/categories/cars-and-coffee/",
+   "when": [
+    {
+     "weekday": 7,
+     "nth": 3,
+     "start": "08:00",
+     "end": "10:00"
+    }
+   ]
+  },
+  {
+   "id": "capitola-cc",
+   "kinds": [
+    "coffee"
+   ],
+   "name": "Cars and Coffee Capitola",
+   "place": "Capitola",
+   "address": "1855 41st Ave, Capitola, CA",
+   "schedule": "Saturdays 7:30–10:30 AM",
+   "note": "Weekly, so there's almost always a crowd. Pair it with Hwy 17 or Old San Jose Rd.",
+   "lat": 36.97702,
+   "lng": -121.96692,
+   "radius_m": 300,
+   "scenes": [
+    "jdm",
+    "euro",
+    "muscle"
+   ],
+   "when": [
+    {
+     "weekday": 7,
+     "start": "07:30",
+     "end": "10:30"
+    }
+   ]
+  },
+  {
+   "id": "blackhawk-museum",
+   "kinds": [
+    "show"
+   ],
+   "name": "Blackhawk Museum",
+   "place": "Danville",
+   "address": "3700 Blackhawk Plaza Cir, Danville, CA",
+   "schedule": "Museum open Wed–Sun; special car events through the year",
+   "note": "Classic and exotic car collection, with regular shows in the plaza.",
+   "lat": 37.80136,
+   "lng": -121.91717,
+   "radius_m": 350,
+   "scenes": [
+    "classics",
+    "exotics"
+   ],
+   "url": "https://www.blackhawkmuseum.org",
+   "when": []
+  },
+  {
+   "id": "alameda-fairgrounds",
+   "kinds": [
+    "show"
+   ],
+   "name": "Alameda County Fairgrounds",
+   "place": "Pleasanton",
+   "address": "4501 Pleasanton Ave, Pleasanton, CA",
+   "schedule": "Goodguys shows in March, August and November",
+   "note": "Home of the Goodguys All American Get-Together and West Coast Nationals.",
+   "lat": 37.66199,
+   "lng": -121.88855,
+   "radius_m": 800,
+   "scenes": [
+    "muscle",
+    "classics",
+    "trucks"
+   ],
+   "url": "https://www.good-guys.com",
+   "when": []
+  },
+  {
+   "id": "sonoma-raceway",
+   "kinds": [
+    "track",
+    "drift",
+    "drags",
+    "autocross"
+   ],
+   "name": "Sonoma Raceway",
+   "place": "Sonoma",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "schedule": "Track days most months; Sonoma Drags mid-week, Feb–Nov; Speed SF Auto-X & Drift weekends",
+   "note": "The closest full road course to the Bay. Run what you brung at Sonoma Drags (helmet required, tech inspection at the gate). This is where the quarter mile belongs.",
+   "lat": 38.15943,
+   "lng": -122.45471,
+   "radius_m": 1500,
+   "scenes": [
+    "jdm",
+    "euro",
+    "muscle",
+    "exotics"
+   ],
+   "url": "https://www.sonomaraceway.com",
+   "when": []
+  },
+  {
+   "id": "thunderhill",
+   "kinds": [
+    "track",
+    "drift"
+   ],
+   "name": "Thunderhill Raceway Park",
+   "place": "Willows",
+   "address": "5250 CA-162, Willows, CA",
+   "schedule": "HPDE weekends year-round; Speed SF skidpad drifting",
+   "note": "Two road courses plus big and small skidpads for drifting. About 2.5 hours from San José. Helmets can be rented at most drift days.",
+   "lat": 39.53876,
+   "lng": -122.33423,
+   "radius_m": 2000,
+   "scenes": [
+    "jdm",
+    "euro",
+    "muscle"
+   ],
+   "url": "https://thunderhill.com",
+   "when": []
+  },
+  {
+   "id": "laguna-seca",
+   "kinds": [
+    "track"
+   ],
+   "name": "WeatherTech Raceway Laguna Seca",
+   "place": "Monterey",
+   "address": "1021 Monterey-Salinas Hwy, Monterey, CA",
+   "schedule": "Track days through the year (strict noise limits); IMSA and Monterey Car Week races",
+   "note": "Home of the Corkscrew. Most track days have a 92–105 dB sound limit, so check your exhaust first.",
+   "lat": 36.5843,
+   "lng": -121.7535,
+   "radius_m": 1500,
+   "scenes": [
+    "euro",
+    "exotics",
+    "jdm"
+   ],
+   "url": "https://www.weathertechraceway.com",
+   "when": []
+  },
+  {
+   "id": "crows-landing",
+   "kinds": [
+    "autocross"
+   ],
+   "name": "Crows Landing",
+   "place": "Crows Landing (Stanislaus County)",
+   "address": "Crows Landing Industrial Business Park, Crows Landing, CA",
+   "schedule": "SCCA San Francisco Region Solo and PCA Golden Gate autocross, most months",
+   "note": "Old naval airfield, huge concrete pad. Novices get an instructor ride-along. Any safe street car can run.",
+   "lat": 37.4089,
+   "lng": -121.1094,
+   "radius_m": 2500,
+   "scenes": [
+    "jdm",
+    "euro",
+    "muscle"
+   ],
+   "url": "https://www.sfrscca.org",
+   "when": []
+  },
+  {
+   "id": "marina-airport",
+   "kinds": [
+    "autocross"
+   ],
+   "name": "Marina Municipal Airport",
+   "place": "Marina",
+   "address": "Marina Municipal Airport, Marina, CA",
+   "schedule": "SCCA San Francisco Region Solo rounds",
+   "note": "Autocross on the old Fort Ord airfield near Monterey.",
+   "lat": 36.67749,
+   "lng": -121.75903,
+   "radius_m": 1200,
+   "scenes": [
+    "jdm",
+    "euro"
+   ],
+   "url": "https://www.sfrscca.org",
+   "when": []
+  },
+  {
+   "id": "salinas-airport",
+   "kinds": [
+    "autocross"
+   ],
+   "name": "Salinas Municipal Airport",
+   "place": "Salinas",
+   "address": "Salinas Municipal Airport, Salinas, CA",
+   "schedule": "BMW CCA Golden Gate autocross events",
+   "note": "Open to every make, not just BMWs. Schools for first-timers.",
+   "lat": 36.66286,
+   "lng": -121.60895,
+   "radius_m": 1500,
+   "scenes": [
+    "euro",
+    "jdm"
+   ],
+   "url": "https://www.ggcbmwcca.org/events",
+   "when": []
+  }
+ ]
 }

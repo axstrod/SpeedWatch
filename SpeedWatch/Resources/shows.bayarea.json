@@ -3,7 +3,8 @@
  "sources": [
   "https://bayareamotorevents.com",
   "https://www.speedsf.com/events",
-  "https://torquetrail.com/events/monterey-car-week/"
+  "https://torquetrail.com/events/monterey-car-week/",
+  "speedsf.motorsportreg.com (Auto-X & Drift)"
  ],
  "shows": [
   {
@@ -12,8 +13,8 @@
    "name": "Cars & Coffee San Jose",
    "venue": "California's Finest Detail Supply",
    "address": "1847 Little Orchard St, San Jose, CA",
-   "lat": 37.3072,
-   "lng": -121.8706,
+   "lat": 37.30499,
+   "lng": -121.87215,
    "rule": {
     "type": "monthly",
     "nth": 3,
@@ -42,8 +43,8 @@
    "name": "Willow Glen Cars & Coffee",
    "venue": "Lincoln Ave, downtown Willow Glen",
    "address": "Lincoln Ave, San Jose, CA",
-   "lat": 37.3047,
-   "lng": -121.8995,
+   "lat": 37.30259,
+   "lng": -121.89603,
    "rule": {
     "type": "monthly",
     "nth": 1,
@@ -82,8 +83,8 @@
    "name": "Cars and Coffee Capitola",
    "venue": "41st Ave",
    "address": "1855 41st Ave, Capitola, CA 95010",
-   "lat": 36.9797,
-   "lng": -121.9649,
+   "lat": 36.97702,
+   "lng": -121.96692,
    "rule": {
     "type": "weekly",
     "weekday": 7
@@ -101,8 +102,8 @@
    "name": "Pre-Stage at Marin Civic Center",
    "venue": "Civic Center Lagoon (Red Whale Coffee)",
    "address": "Marin County Civic Center, San Rafael, CA",
-   "lat": 38.0,
-   "lng": -122.5312,
+   "lat": 37.99803,
+   "lng": -122.53066,
    "rule": {
     "type": "monthly",
     "nth": 3,
@@ -121,8 +122,8 @@
    "name": "Cars & Cabernet at AutoVino",
    "venue": "AutoVino",
    "address": "San Carlos, CA",
-   "lat": 37.5076,
-   "lng": -122.253,
+   "lat": 37.51237,
+   "lng": -122.25858,
    "rule": {
     "type": "monthly",
     "nth": 3,
@@ -141,8 +142,8 @@
    "name": "Cars, Kids & Coffee",
    "venue": "The Cobra Experience",
    "address": "777 Arnold Dr, Martinez, CA",
-   "lat": 38.0058,
-   "lng": -122.1188,
+   "lat": 37.998,
+   "lng": -122.11636,
    "rule": {
     "type": "monthly",
     "nth": 3,
@@ -172,8 +173,8 @@
    "name": "Le Pit Club Moraga Pit Stop",
    "venue": "Moraga Rd",
    "address": "380 Moraga Rd, Moraga, CA",
-   "lat": 37.8402,
-   "lng": -122.129,
+   "lat": 37.86075,
+   "lng": -122.12466,
    "rule": {
     "type": "weekly",
     "weekday": 1
@@ -191,8 +192,8 @@
    "name": "Chelu Summer Nights",
    "venue": "Nation's Giant Hamburgers",
    "address": "925 El Camino Real, South San Francisco, CA",
-   "lat": 37.6561,
-   "lng": -122.429,
+   "lat": 37.65359,
+   "lng": -122.43296,
    "rule": {
     "type": "weekly",
     "weekday": 6
@@ -823,6 +824,26 @@
    "url": "https://www.speedsf.com/events",
    "cost": "Entry fee",
    "note": "HPDE, all levels. Helmet and tech inspection required. Dates are preliminary."
+  },
+  {
+   "id": "drift-speedsf-sonoma-2027-01-23",
+   "kind": "drift",
+   "name": "Speed SF Auto-X & Drift: Sonoma Raceway",
+   "venue": "Sonoma Raceway",
+   "address": "29355 Arnold Dr, Sonoma, CA",
+   "lat": 38.1611,
+   "lng": -122.4547,
+   "rule": {
+    "type": "dates",
+    "first": "2027-01-23",
+    "last": "2027-01-24"
+   },
+   "start": "08:00",
+   "end": "17:00",
+   "organizer": "Speed SF",
+   "url": "https://speedsf.motorsportreg.com",
+   "cost": null,
+   "note": "Drifting and autocross on the Sonoma paddock. Helmet and tech inspection required; check the Speed SF page for classes and price."
   }
  ]
 }

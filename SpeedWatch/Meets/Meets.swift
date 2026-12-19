@@ -3,8 +3,116 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// A recurring meet spot (Supabase table `meets`).
-struct Meet: Codable, Identifiable, Hashable {
+/// What kind of legal gathering a spot is. A venue can be several (Sonoma
+/// Raceway runs track days, drift and drags).
+enum MeetKind: String, CaseIterable, Identifiable, Codable {
+    case meet, coffee, drift, track, autocross, drags, show
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .meet: "Meet"
+        case .coffee: "Cars & Coffee"
+        case .drift: "Drift day"
+        case .track: "Track day"
+        case .autocross: "Autocross"
+        case .drags: "Drag strip"
+        case .show: "Car show"
+        }
+    }
+
+    var plural: String {
+        switch self {
+        case .meet: "Meets"
+        case .coffee: "Cars & Coffee"
+        case .drift: "Drifting"
+        case .track: "Track days"
+        case .autocross: "Autocross"
+        case .drags: "Drag strip"
+        case .show: "Shows"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .meet: "person.3.fill"
+        case .coffee: "cup.and.saucer.fill"
+        case .drift: "tirepressure"
+        case .track: "flag.checkered"
+        case .autocross: "point.topleft.down.to.point.bottomright.curvepath.fill"
+        case .drags: "road.lanes"
+        case .show: "trophy.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .meet: Color(red: 0.62, green: 0.45, blue: 0.95)
+        case .coffee: Color(red: 0.80, green: 0.56, blue: 0.33)
+        case .drift: Color(red: 0.93, green: 0.30, blue: 0.36)
+        case .track: Color(red: 0.25, green: 0.70, blue: 0.95)
+        case .autocross: Color(red: 0.98, green: 0.78, blue: 0.20)
+        case .drags: Color(red: 0.36, green: 0.80, blue: 0.45)
+        case .show: Color(red: 0.95, green: 0.55, blue: 0.80)
+        }
+    }
+
+    /// One line on what it is and how to take part legally.
+    var blurb: String {
+        switch self {
+        case .meet: "Parking-lot meets. Roll in quiet, leave quiet."
+        case .coffee: "Morning meets with coffee. Free, all cars welcome."
+        case .drift: "Skidpad and track drifting with a helmet, tech check and run groups."
+        case .track: "Open lapping days (HPDE) with instructors and run groups by experience."
+        case .autocross: "Timed cone courses on airfields. Any safe street car, one at a time."
+        case .drags: "Run your car down a real quarter mile with timing slips. Street cars welcome."
+        case .show: "Car shows, concours and museums."
+        }
+    }
+
+    /// Calendar entries mapped onto meet kinds.
+    init(_ k: ShowKind) {
+        switch k {
+        case .show: self = .show
+        case .coffee: self = .coffee
+        case .track: self = .track
+        case .cruise: self = .meet
+        case .drift: self = .drift
+        case .autocross: self = .autocross
+        case .drags: self = .drags
+        }
+    }
+}
+
+/// A weekly or monthly time a spot is usually on. Weekdays: 1 Sunday ... 7 Saturday.
+struct MeetTime: Codable, Hashable {
+    var weekday: Int
+    /// Nth weekday of the month (1-5), or nil for every week.
+    var nth: Int?
+    var start: String
+    var end: String
+    var months: [Int]?
+
+    func matches(day: Date, calendar: Calendar = .current) -> Bool {
+        let c = calendar.dateComponents([.weekday, .month, .day], from: day)
+        guard c.weekday == weekday else { return false }
+        if let months, let m = c.month, !months.contains(m) { return false }
+        if let nth, let d = c.day, (d - 1) / 7 + 1 != nth { return false }
+        return true
+    }
+
+    /// True while it's on (start to end, local time).
+    func isOn(at date: Date, calendar: Calendar = .current) -> Bool {
+        guard matches(day: date, calendar: calendar),
+              let a = CarShow.minutes(start), let b = CarShow.minutes(end) else { return false }
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        let m = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return m >= a && m <= b
+    }
+}
+
+/// A recurring meet spot or venue (Supabase table `meets`).
+struct Meet: Decodable, Identifiable, Hashable {
     var id: String
     var name: String
     var place: String
@@ -14,22 +122,117 @@ struct Meet: Codable, Identifiable, Hashable {
     var lng: Double
     var radius_m: Int
     var scenes: [String]
+    var kinds: [String] = ["meet"]
+    var address: String?
+    var url: String?
+    var when: [MeetTime] = []
+
+    init(id: String, name: String, place: String, schedule: String, note: String?, lat: Double, lng: Double,
+         radius_m: Int, scenes: [String], kinds: [String] = ["meet"], address: String? = nil, url: String? = nil,
+         when: [MeetTime] = []) {
+        self.id = id; self.name = name; self.place = place; self.schedule = schedule; self.note = note
+        self.lat = lat; self.lng = lng; self.radius_m = radius_m; self.scenes = scenes
+        self.kinds = kinds; self.address = address; self.url = url; self.when = when
+    }
+
+    /// `when` in the bundled file; `times` on the server (`when` is an SQL keyword).
+    enum CodingKeys: String, CodingKey { case id, name, place, schedule, note, lat, lng, radius_m, scenes, kinds, address, url, when, times }
+
+    /// Lenient: rows from before migration 0013 have no kinds, url or times.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        place = try c.decode(String.self, forKey: .place)
+        schedule = try c.decode(String.self, forKey: .schedule)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        lat = try c.decode(Double.self, forKey: .lat)
+        lng = try c.decode(Double.self, forKey: .lng)
+        radius_m = try c.decodeIfPresent(Int.self, forKey: .radius_m) ?? 500
+        scenes = try c.decodeIfPresent([String].self, forKey: .scenes) ?? []
+        kinds = (try? c.decodeIfPresent([String].self, forKey: .kinds)) ?? ["meet"]
+        if kinds.isEmpty { kinds = ["meet"] }
+        address = try? c.decodeIfPresent(String.self, forKey: .address)
+        url = try? c.decodeIfPresent(String.self, forKey: .url)
+        when = (try? c.decodeIfPresent([MeetTime].self, forKey: .when)) ?? (try? c.decodeIfPresent([MeetTime].self, forKey: .times)) ?? []
+    }
 
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
+    var types: [MeetKind] {
+        let t = kinds.compactMap(MeetKind.init(rawValue:))
+        return t.isEmpty ? [.meet] : t
+    }
+    var primary: MeetKind { types[0] }
+    func `is`(_ k: MeetKind?) -> Bool { k.map(types.contains) ?? true }
 
-    /// Shown when live status isn't reachable (offline, or the backend table
-    /// isn't there yet), so the tab is never empty.
-    static let bundled: [Meet] = [
-        Meet(id: "santana-row", name: "Santana Row", place: "San José", schedule: "Sat mornings",
-             note: "The big urban meet. Gets moved and shut down, so status matters most here.",
-             lat: 37.3209, lng: -121.9478, radius_m: 500, scenes: ["exotics", "euro", "jdm"]),
-        Meet(id: "eastridge", name: "Eastridge Lot", place: "San José", schedule: "Fri/Sat nights",
-             note: "Backup when Santana is dead. Sideshow risk Saturday nights.",
-             lat: 37.3268, lng: -121.8121, radius_m: 600, scenes: ["jdm", "muscle", "trucks"]),
-        Meet(id: "alices", name: "Alice's Restaurant", place: "Skyline at 84", schedule: "Sun mornings",
-             note: "Historic bike and car meet. Private lot, buy something.",
-             lat: 37.3866, lng: -122.2637, radius_m: 300, scenes: ["bikes", "euro", "canyon"]),
-    ]
+    /// Usually on right now, going by its regular schedule.
+    func scheduledNow(_ now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        when.contains { $0.isOn(at: now, calendar: calendar) }
+    }
+
+    /// Bundled venue list, so the tab is never empty (offline, or before
+    /// the backend has the rows). Santana Row stays first.
+    static let bundled: [Meet] = {
+        struct F: Decodable { var meets: [Meet] }
+        if let url = Bundle.main.url(forResource: "meets.bayarea", withExtension: "json"),
+           let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(F.self, from: d), !f.meets.isEmpty {
+            return f.meets
+        }
+        return [
+            Meet(id: "santana-row", name: "Santana Row", place: "San José", schedule: "Sat mornings",
+                 note: "The big urban meet. Gets moved and shut down, so status matters most here.",
+                 lat: 37.3209, lng: -121.9478, radius_m: 500, scenes: ["exotics", "euro", "jdm"]),
+            Meet(id: "alices", name: "Alice's Restaurant", place: "Skyline at 84", schedule: "Sun mornings",
+                 note: "Historic bike and car meet. Private lot, buy something.",
+                 lat: 37.3866, lng: -122.2637, radius_m: 300, scenes: ["bikes", "euro", "canyon"], kinds: ["coffee"]),
+        ]
+    }()
+
+    /// Server rows win; bundled venues the server doesn't have yet are kept.
+    static func merged(server: [Meet], bundled: [Meet] = Meet.bundled) -> [Meet] {
+        guard !server.isEmpty else { return bundled }
+        let ids = Set(server.map(\.id))
+        let byID = Dictionary(bundled.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // Fill in times/kinds for old server rows from the bundled copy.
+        let filled = server.map { s -> Meet in
+            guard let b = byID[s.id] else { return s }
+            var m = s
+            if m.when.isEmpty { m.when = b.when }
+            if m.kinds == ["meet"] && b.kinds != ["meet"] { m.kinds = b.kinds }
+            if m.url == nil { m.url = b.url }
+            if m.address == nil { m.address = b.address }
+            return m
+        }
+        return filled + bundled.filter { !ids.contains($0.id) }
+    }
+}
+
+/// What's going on at a spot right now, strongest signal first.
+enum MeetLive: Equatable {
+    /// People there said it's on (count of reports in 2 h).
+    case reportedOn(Int)
+    /// Latest report says dead, moved, cancelled or police.
+    case reported(MeetReport)
+    /// A calendar event at this venue today ("Speed SF HPDE").
+    case event(String)
+    /// Its regular weekly or monthly time is now.
+    case usual
+
+    var label: String {
+        switch self {
+        case .reportedOn(let n): "ON · \(n) here"
+        case .reported(let r): r.title.uppercased()
+        case .event: "TODAY"
+        case .usual: "USUALLY ON NOW"
+        }
+    }
+
+    var isHappening: Bool {
+        switch self {
+        case .reportedOn, .event, .usual: true
+        case .reported: false
+        }
+    }
 }
 
 /// What someone at the meet can report.
@@ -143,8 +346,8 @@ final class MeetsModel {
         do {
             try await community.ensureSignedIn()
             let api = community.api
-            let m = try Community.decoder.decode([Meet].self, from: try await api.rest("meets?select=id,name,place,schedule,note,lat,lng,radius_m,scenes&order=name"))
-            if !m.isEmpty { meets = m }
+            let m = try Community.decoder.decode([Meet].self, from: try await api.rest("meets?select=*&order=name"))
+            meets = Meet.merged(server: m)
             let s = try Community.decoder.decode([MeetStatus].self, from: try await api.rest("rpc/meet_status", method: "POST", json: [String: Any]()))
             status = Dictionary(s.map { ($0.meet_id, $0) }, uniquingKeysWith: { a, _ in a })
             liveProblem = nil
@@ -163,6 +366,29 @@ final class MeetsModel {
             "p_lat": loc.coordinate.latitude, "p_lng": loc.coordinate.longitude,
         ])
         await load()
+    }
+
+    /// Live state for a spot: reports first, then today's calendar, then its usual time.
+    func live(_ meet: Meet, now: Date = Date(), events: [ShowOccurrence]? = nil) -> MeetLive? {
+        Self.live(meet, status: status[meet.id], events: events ?? todaysEvents(now: now), now: now)
+    }
+
+    /// Calendar events (shows, track, drift, autocross days) on today or still running.
+    func todaysEvents(now: Date = Date()) -> [ShowOccurrence] {
+        ShowSchedule.occurrences(ShowStore.shared.all, from: now, days: 1)
+    }
+
+    nonisolated static func live(_ meet: Meet, status: MeetStatus?, events: [ShowOccurrence], now: Date = Date()) -> MeetLive? {
+        if let s = status, let latest = s.latest {
+            if latest == .on { return .reportedOn(max(1, s.on_count)) }
+            return .reported(latest)
+        }
+        let here = CLLocation(latitude: meet.lat, longitude: meet.lng)
+        if let e = events.first(where: { o in
+            here.distance(from: CLLocation(latitude: o.show.lat, longitude: o.show.lng)) <= Double(meet.radius_m) + 500
+        }) { return .event(e.show.name) }
+        if meet.scheduledNow(now) { return .usual }
+        return nil
     }
 
     /// Meets ordered for these scenes: most shared scenes first, then by name.
