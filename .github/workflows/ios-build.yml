@@ -100,6 +100,7 @@ jobs:
           EXPECTED=$(python3 -c "import json; print(len(json.load(open('SpeedWatch/Resources/cameras.json'))['cameras']))")
           echo "Expecting $EXPECTED cameras"
           grep "CameraStore loaded $EXPECTED cameras" app.out
+          test -d "$APP/Metadata.appintents" && echo "App Intents metadata present (Siri shortcuts)" || echo "::warning::no App Intents metadata in the app bundle"
 
       - name: Bike trail page scroll (crash check)
         timeout-minutes: 12
@@ -116,6 +117,14 @@ jobs:
             rm -f scroll.out scroll.err
             tmo 170 xcrun simctl launch --stdout="$PWD/scroll.out" --stderr="$PWD/scroll.err" "$UDID" com.axstrod.SpeedWatch -SWTab bike -SWBikePass allAccess -SWBikeTrail $id -SWBikeScroll YES &
             for i in $(seq 1 150); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
+            if ! grep -q "CameraStore loaded" scroll.out 2>/dev/null; then
+              # The app never got as far as its first line: a stuck simulator launch, not a page crash. Retry once.
+              echo "$(date -u +%T) no output from the app; relaunching $id once"
+              tmo 30 xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
+              rm -f scroll.out scroll.err
+              tmo 170 xcrun simctl launch --stdout="$PWD/scroll.out" --stderr="$PWD/scroll.err" "$UDID" com.axstrod.SpeedWatch -SWTab bike -SWBikePass allAccess -SWBikeTrail $id -SWBikeScroll YES &
+              for i in $(seq 1 150); do grep -q "BIKE scroll done" scroll.out 2>/dev/null && break; sleep 1; done
+            fi
             echo "$(date -u +%T) waited ${i}s; app says: $(grep -o 'BIKE scroll [a-z]*' scroll.out 2>/dev/null | tr '\n' ' ')"
             if grep -q "BIKE scroll done" scroll.out; then echo "SCROLL OK $id"; else
               # Still running = hung: sample its main thread. Gone = crashed.
