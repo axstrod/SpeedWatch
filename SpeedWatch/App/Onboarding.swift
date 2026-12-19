@@ -41,7 +41,12 @@ struct WelcomeSheet: View {
                 .background(.bar)
             }
         }
-        .onAppear { picked = MyScenes.parse(raw) }
+        .onAppear {
+            picked = MyScenes.parse(raw)
+            #if DEBUG
+            if UserDefaults.standard.object(forKey: "SWWelcomePage") != nil { page = UserDefaults.standard.integer(forKey: "SWWelcomePage") }
+            #endif
+        }
         .interactiveDismissDisabled()
     }
 

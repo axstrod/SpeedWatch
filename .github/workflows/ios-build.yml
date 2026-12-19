@@ -178,6 +178,12 @@ jobs:
           shot welcome -SWWelcome YES
           shot meets -SWTab meets -myScenes jdm,euro
           shot meet-detail -SWTab meets -SWMeet santana-row
+          shot meets-drift -SWTab meets -SWMeetKind drift
+          shot meets-map -SWTab meets -SWMeetsMap YES
+          shot meet-sonoma -SWTab meets -SWMeet sonoma-raceway
+          shot welcome-premium -SWWelcome YES -SWWelcomePage 1
+          shot night-drive -SWNightDrive on -SWSeedBookmarks YES
+          shot night-meets -SWNightDrive on -SWTab meets
           shot roads -SWTab roads
           shot garage -SWTab garage
           shot coach -SWTab garage -SWCoach YES -SWCoachDemo YES
@@ -301,7 +307,7 @@ jobs:
           echo "NAV from $START to $DEST"
           xcrun simctl location "$UDID" set "$START"
           : > nav.out
-          xcrun simctl launch --stdout="$PWD/nav.out" "$UDID" $ID -SWAutoTrip YES -SWStopOnArrive YES -SWNavigateTo "$DEST" >/dev/null &
+          xcrun simctl launch --stdout="$PWD/nav.out" "$UDID" $ID -SWAutoTrip YES -SWStopOnArrive YES -SWFakePolice YES -SWNavigateTo "$DEST" >/dev/null &
           for i in $(seq 1 60); do grep -q "NAV ROUTE\|NAV ERROR" nav.out && break; sleep 2; done
           ROUTE=$(grep -m1 "NAV ROUTE" nav.out | sed 's/.*NAV ROUTE //')
           if [ -z "$ROUTE" ]; then echo "NAV MISMATCH no route"; cat nav.out; exit 1; fi
@@ -321,6 +327,8 @@ jobs:
           grep -q "NAV SPEAK" nav.out && echo "NAV spoken instructions present" || { echo "NAV MISMATCH no spoken instruction"; fail=1; }
           grep -q "NAV ARRIVED" nav.out && echo "NAV arrival present" || { echo "NAV MISMATCH no arrival"; fail=1; }
           grep -q "SpeedWatch ALERT" nav.out && echo "NAV camera alert during navigation present" || { echo "NAV MISMATCH no camera alert"; fail=1; }
+          grep "FAKE POLICE\|REPORT ALERT" nav.out || true
+          grep -q "REPORT ALERT Police" nav.out && echo "NAV police heads-up spoken" || { echo "::warning::NAV no police heads-up (fake report on route)"; }
           sleep 5; grep -q "HISTORY saved trip" nav.out && echo "NAV trip saved to drive history: $(grep 'HISTORY saved' nav.out)" || { echo "NAV MISMATCH trip not saved to history"; fail=1; }
           # Drive history screen with the trip just recorded.
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true

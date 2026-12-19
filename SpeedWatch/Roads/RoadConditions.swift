@@ -181,6 +181,7 @@ actor ConditionsService {
     private var forecastURLs: [String: URL] = [:]
     private var hourly: [URL: (Date, [ConditionsInput.Hour])] = [:]
     private var closureFeed: (Date, [Closure])?
+    private var chainFeed: (Date, [Closure])?
 
     struct Closure { var begin: CLLocationCoordinate2D; var end: CLLocationCoordinate2D; var text: String }
 
@@ -192,6 +193,52 @@ actor ConditionsService {
         if let feed = try? await closures() {
             out.closuresChecked = true
             out.closures = Self.matching(feed, line: line)
+        }
+        out.closures += Self.matching(await chainControls(), line: line, within: 400)
+        return out
+    }
+
+    /// Closures and chain controls touching a road (for watched-road alerts).
+    func alerts(for line: [CLLocationCoordinate2D]) async -> (checked: Bool, items: [String]) {
+        let feed = try? await closures()
+        let chains = await chainControls()
+        return (feed != nil, Self.matching(feed ?? [], line: line) + Self.matching(chains, line: line, within: 400))
+    }
+
+    /// Caltrans chain controls in effect (Districts 3 and 10: the Sierra
+    /// routes out of the Bay Area). R-0 means none, so it's skipped.
+    private func chainControls() async -> [Closure] {
+        if let (at, c) = chainFeed, Date().timeIntervalSince(at) < 600 { return c }
+        var all: [Closure] = []
+        for (d, dd) in [("d3", "D03"), ("d10", "D10")] {
+            let url = URL(string: "https://cwwp2.dot.ca.gov/data/\(d)/cc/ccStatus\(dd).json")!
+            guard let (data, _) = try? await URLSession.shared.data(for: request(url)) else { continue }
+            all += Self.parseChainControls(data)
+        }
+        chainFeed = (Date(), all)
+        return all
+    }
+
+    /// Lenient parse of the Caltrans chain-control feed.
+    static func parseChainControls(_ data: Data) -> [Closure] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = root["data"] as? [[String: Any]] else { return [] }
+        func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue ?? (v as? String).flatMap(Double.init) }
+        var out: [Closure] = []
+        for item in items {
+            guard let cc = item["cc"] as? [String: Any],
+                  let loc = cc["location"] as? [String: Any],
+                  let st = cc["statusData"] as? [String: Any],
+                  let status = st["status"] as? String,
+                  let lat = num(loc["latitude"]), let lng = num(loc["longitude"]) else { continue }
+            if (cc["inService"] as? String) == "false" { continue }
+            let code = status.replacingOccurrences(of: "-", with: "").uppercased()
+            guard code.hasPrefix("R"), code != "R0" else { continue }
+            let route = (loc["route"] as? String) ?? ""
+            let place = (loc["locationName"] as? String) ?? ""
+            let text = "Chain control \(status) on \(route)\(place.isEmpty ? "" : " at \(place)")"
+            let p = CLLocationCoordinate2D(latitude: lat, longitude: lng)
+            out.append(Closure(begin: p, end: p, text: text))
         }
         return out
     }
@@ -283,14 +330,14 @@ actor ConditionsService {
     }
 
     /// Closures whose begin or end point lies within 150 m of the road line.
-    static func matching(_ feed: [Closure], line: [CLLocationCoordinate2D]) -> [String] {
+    static func matching(_ feed: [Closure], line: [CLLocationCoordinate2D], within: Double = 150) -> [String] {
         let pts = line.count > 400 ? stride(from: 0, to: line.count, by: line.count / 400 + 1).map { line[$0] } : line
         let locs = pts.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
         var seen = Set<String>()
         return feed.filter { c in
             [c.begin, c.end].contains { p in
                 let l = CLLocation(latitude: p.latitude, longitude: p.longitude)
-                return locs.contains { $0.distance(from: l) < 150 }
+                return locs.contains { $0.distance(from: l) < within }
             }
         }.map(\.text).filter { seen.insert($0).inserted }
     }
@@ -303,6 +350,10 @@ struct ConditionsCard: View {
     let line: [CLLocationCoordinate2D]
     var cyclists: String?
     var isStateHighway = false
+    /// Set to offer "Watch this road" (closure and chain-control alerts).
+    var watchID: String?
+    var watchName = ""
+    @State private var watch = RoadWatch.shared
     @State private var verdict: RoadVerdict?
     @State private var loading = false
     @State private var checkedAt: Date?
@@ -331,15 +382,27 @@ struct ConditionsCard: View {
                 }
                 Text(footer).font(.caption2).foregroundStyle(.secondary)
             }
+            if let watchID, line.count > 1 {
+                let on = watch.isWatched(watchID)
+                Button {
+                    Task { await watch.toggle(id: watchID, name: watchName, line: line) }
+                } label: {
+                    Label(on ? "Watching for closures and chain controls" : "Alert me about closures and chain controls",
+                          systemImage: on ? "bell.badge.fill" : "bell")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("watchRoad")
+            }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("conditionsCard")
         .task { if verdict == nil { await refresh() } }
     }
 
     private var footer: String {
         let when = checkedAt.map { "Checked \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
-        return when + ". National Weather Service forecast" + (isStateHighway ? ", Caltrans lane closures" : "")
+        return when + ". National Weather Service forecast" + ", Caltrans closures and chain controls"
             + ", sun position. Surface and gravel aren't live: look before you commit."
     }
 

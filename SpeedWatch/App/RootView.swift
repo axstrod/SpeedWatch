@@ -13,6 +13,7 @@ struct RootView: View {
     @AppStorage(MyScenes.onboardedKey) private var onboarded = false
     @State private var showWelcome = false
     @State private var crash = CrashDetector.shared
+    @State private var night = NightDrive.shared
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -40,9 +41,13 @@ struct RootView: View {
         .fontDesign(look.font.design)
         .fontWeight(look.weight.fontWeight)
         .dynamicTypeSize(look.typeSize)
-        .preferredColorScheme(look.scheme(for: displayMode))
+        .preferredColorScheme(night.isActive ? .dark : look.scheme(for: displayMode))
+        // Night drive: everything multiplied toward red, plus a dim.
+        .colorMultiply(night.isActive ? night.multiply : .white)
         .overlay {
-            if displayMode.dimming > 0 {
+            if night.isActive {
+                Color.black.opacity(0.3).ignoresSafeArea().allowsHitTesting(false)
+            } else if displayMode.dimming > 0 {
                 Color.black.opacity(displayMode.dimming).ignoresSafeArea().allowsHitTesting(false)
             }
         }
@@ -110,6 +115,10 @@ final class AppRouter {
     var tab: Tab = .drive
     /// You (profile and settings) is a sheet over Garage.
     var showYou = false
+    /// Set by Siri / Shortcuts: open Bay Area roads (mood already saved).
+    var openBayArea = false
+    /// Set by Siri / Shortcuts: open the live meet map.
+    var openMeetsMap = false
 
     /// Plans a route to a point (a drive's start or a pull-off) on the Drive map.
     func drive(to c: CLLocationCoordinate2D, name: String) {

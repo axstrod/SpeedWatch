@@ -87,6 +87,9 @@ final class HazardStore {
             try await community.ensureSignedIn()
             let d = try await community.api.rest("rpc/live_hazards", method: "POST", json: ["p_road": NSNull()])
             hazards = try Community.decoder.decode([RoadHazard].self, from: d)
+            #if DEBUG
+            hazards += testHazards
+            #endif
             problem = nil
         } catch {
             problem = MeetsModel.friendly(error)
@@ -112,7 +115,8 @@ final class HazardStore {
 
     #if DEBUG
     /// CI: a fake report so the spoken heads-up can be checked without a backend.
-    func injectForTesting(_ h: RoadHazard) { hazards.append(h) }
+    @ObservationIgnored private var testHazards: [RoadHazard] = []
+    func injectForTesting(_ h: RoadHazard) { testHazards.append(h); hazards.append(h) }
     #endif
 
     func vote(_ h: RoadHazard, still: Bool) async throws {

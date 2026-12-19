@@ -95,6 +95,10 @@ struct YouScreen: View {
                         Label("Cameras (\(cameras.cameras.count))", systemImage: "camera")
                     }
                     .accessibilityIdentifier("youCameras")
+                    NavigationLink { WatchedRoadsView() } label: {
+                        Label("Watched roads (\(RoadWatch.shared.roads.count))", systemImage: "bell.badge")
+                    }
+                    .accessibilityIdentifier("youWatchedRoads")
                 }
 
                 Section("Settings") {
@@ -108,6 +112,10 @@ struct YouScreen: View {
                         Label("Display", systemImage: "moon")
                     }
                     .accessibilityIdentifier("displayMode")
+                    NavigationLink { NightDriveSettings() } label: {
+                        Label("Night drive: \(NightDrive.shared.mode.title.lowercased())", systemImage: "moon.stars")
+                    }
+                    .accessibilityIdentifier("youNightDrive")
                     Toggle(isOn: $liveActivity) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {

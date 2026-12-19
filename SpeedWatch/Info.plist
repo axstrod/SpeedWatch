@@ -57,6 +57,11 @@
 	<array>
 		<string>audio</string>
 		<string>location</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.axstrod.SpeedWatch.roadwatch</string>
 	</array>
 </dict>
 </plist>

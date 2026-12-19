@@ -21,7 +21,7 @@ struct RoadDetailView: View {
             header
             Section {
                 ConditionsCard(line: road.geometry?.coordinates ?? [], cyclists: road.seed.cyclistDensity,
-                               isStateHighway: road.seed.ref?.hasPrefix("CA-") ?? false)
+                               isStateHighway: road.seed.ref?.hasPrefix("CA-") ?? false, watchID: "road:" + road.id, watchName: road.name)
             } header: { Text("Is it good right now?") }
             HazardSection(road: road)
             Section {

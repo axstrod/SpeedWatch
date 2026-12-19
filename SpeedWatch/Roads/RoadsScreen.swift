@@ -125,6 +125,12 @@ struct RoadsScreen: View {
                    let r = RouteTemplates.all.first(where: { $0.templateID == t }) { path.append(r) }
             }
             #endif
+            .onChange(of: AppRouter.shared.openBayArea, initial: true) { _, open in
+                guard open else { return }
+                AppRouter.shared.openBayArea = false
+                path = NavigationPath()
+                path.append(BayAreaDestination())
+            }
             .task { await coverage.refresh() }
             .task { if !store.missingGeometry.isEmpty || store.roads.contains(where: { $0.geometry?.elevations.isEmpty ?? true }) { await store.deriveMissing() } }
         }

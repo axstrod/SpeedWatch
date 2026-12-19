@@ -334,6 +334,16 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
             if last == nil || l.distance(from: last!) >= 100 { out.append(c); last = l }
         }
         if let end = Self.coordinates(route.polyline).last { out.append(end) }
+        #if DEBUG
+        // CI: a fake police report 60% along the route checks the spoken heads-up.
+        if UserDefaults.standard.bool(forKey: "SWFakePolice"), out.count > 2 {
+            let p = out[Int(Double(out.count - 1) * 0.6)]
+            HazardStore.shared.injectForTesting(RoadHazard(id: UUID(), road_id: HazardStore.driveRoad, kind: "police",
+                                                           lat: p.latitude, lng: p.longitude, note: nil, created_at: Date(),
+                                                           expires_at: Date().addingTimeInterval(1800), still: 0, mine: false))
+            print("SpeedWatch FAKE POLICE at \(p.latitude),\(p.longitude)")
+        }
+        #endif
         print("SpeedWatch NAV ROUTE " + out.map { String(format: "%.6f,%.6f", $0.latitude, $0.longitude) }.joined(separator: " "))
         fflush(stdout)
     }

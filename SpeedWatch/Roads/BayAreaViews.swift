@@ -264,7 +264,8 @@ struct AreaRoadDetail: View {
             }
             Section("Right now") {
                 ConditionsCard(line: line, cyclists: road.bikes >= 4 ? "high" : nil,
-                               isStateHighway: road.name.contains("CA-") || road.name.contains("Hwy") || road.name.contains("Highway"))
+                               isStateHighway: road.name.contains("CA-") || road.name.contains("Hwy") || road.name.contains("Highway"),
+                               watchID: "area:" + road.id, watchName: road.name)
             }
             Section("What it's like") {
                 HStack(spacing: 16) {

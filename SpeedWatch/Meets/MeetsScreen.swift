@@ -146,6 +146,11 @@ struct MeetsScreen: View {
                     Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
                 }
             }
+            .onChange(of: AppRouter.shared.openMeetsMap, initial: true) { _, open in
+                guard open else { return }
+                AppRouter.shared.openMeetsMap = false
+                showMap = true
+            }
             .refreshable { await model.load(); await model.loadEvents() }
             .task { await model.load(); await model.loadEvents() }
             .overlay { if model.loading && model.lastLoaded == nil { ProgressView() } }

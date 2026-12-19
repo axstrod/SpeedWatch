@@ -144,7 +144,7 @@ struct MapScreen: View {
             mapRegion = ctx.region
             mapHeading = ctx.camera.heading
         }
-        .mapStyle(baseMap.style)
+        .mapStyle(NightDrive.shared.isActive && baseMap == .standard ? NightDrive.mapStyle : baseMap.style)
         .mapControls {
             MapUserLocationButton()
             MapCompass()
