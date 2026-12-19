@@ -21,6 +21,19 @@ enum MeetKind: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Tag on a venue: one short word.
+    var short: String {
+        switch self {
+        case .meet: "Meet"
+        case .coffee: "Coffee"
+        case .drift: "Drift"
+        case .track: "Track"
+        case .autocross: "Autocross"
+        case .drags: "Drags"
+        case .show: "Show"
+        }
+    }
+
     var plural: String {
         switch self {
         case .meet: "Meets"

@@ -258,6 +258,7 @@ jobs:
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build -only-testing:SpeedWatchTests \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
             | tee unit.log | grep -E "Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" || {
               # Failures as annotations + diag file: readable before the job ends.
               grep -E "error:|failed|Fatal|crash" unit.log | head -40 > unit-fail.txt

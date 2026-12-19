@@ -37,15 +37,21 @@ struct KindChips: View {
     let kinds: [MeetKind]
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(kinds) { k in
-                Label(k.title, systemImage: k.icon)
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(k.color.opacity(0.18), in: Capsule())
-                    .foregroundStyle(k.color)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(kinds) { k in
+                    Label(k.short, systemImage: k.icon)
+                        .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(k.color.opacity(0.18), in: Capsule())
+                        .foregroundStyle(k.color)
+                }
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(kinds.map(\.title).joined(separator: ", "))
     }
 }
 
