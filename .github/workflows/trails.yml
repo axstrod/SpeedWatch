@@ -2,7 +2,7 @@ name: Trails fetch (bike branch)
 
 on:
   push:
-    branches: [claude/bike, claude/bike-elev, claude/milpitas, claude/milpitas-elev, claude/project-thread-kgan5a]
+    branches: [claude/bike, claude/bike-elev, claude/milpitas, claude/milpitas-elev, claude/project-thread-kgan5a, claude/project-thread-omsf4j]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   fetch:
-    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || contains(github.event.head_commit.message, '[milp]') || contains(github.event.head_commit.message, '[milpelev]') || contains(github.event.head_commit.message, '[bayarea]') || github.event_name == 'workflow_dispatch'
+    if: contains(github.event.head_commit.message, '[trails]') || contains(github.event.head_commit.message, '[bounds]') || contains(github.event.head_commit.message, '[elev]') || contains(github.event.head_commit.message, '[isin]') || contains(github.event.head_commit.message, '[extra]') || contains(github.event.head_commit.message, '[milp]') || contains(github.event.head_commit.message, '[milpelev]') || contains(github.event.head_commit.message, '[bayarea]') || contains(github.event.head_commit.message, '[meetsgeo]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -43,6 +43,10 @@ jobs:
         if: contains(github.event.head_commit.message, '[milpelev]')
         timeout-minutes: 30
         run: python3 tools/milpitas_elev.py
+      - name: Meet venue geocode check
+        if: contains(github.event.head_commit.message, '[meetsgeo]')
+        timeout-minutes: 5
+        run: python3 tools/geocode_meets.py
       - name: Bay Area road finder traces (commits tools/data/bayarea.trace.json back)
         if: contains(github.event.head_commit.message, '[bayarea]')
         timeout-minutes: 40
