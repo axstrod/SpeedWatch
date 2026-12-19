@@ -173,24 +173,7 @@ struct MeetsMapScreen: View {
 
     var body: some View {
         NavigationStack {
-            Map(position: $position) {
-                UserAnnotation()
-                ForEach(items, id: \.0.id) { m, live in
-                    Annotation(m.name, coordinate: m.coordinate, anchor: .center) {
-                        Button { picked = m } label: { pin(m, live) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(m.name), \(m.types.map(\.title).joined(separator: ", "))\(live.map { ", \($0.label.lowercased())" } ?? "")")
-                    }
-                    .annotationTitles(.hidden)
-                }
-                ForEach(looseEvents) { o in
-                    Annotation(o.show.name, coordinate: o.show.coordinate, anchor: .center) {
-                        Button { pickedEvent = o } label: { KindDot(kind: MeetKind(o.show.kind), size: 28, ring: .orange) }
-                            .buttonStyle(.plain)
-                    }
-                    .annotationTitles(.hidden)
-                }
-            }
+            Map(position: $position) { mapContent }
             .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
             .mapControls { MapUserLocationButton(); MapCompass(); MapScaleView() }
             .safeAreaInset(edge: .top) {
@@ -224,6 +207,36 @@ struct MeetsMapScreen: View {
             }
             .task { await model.load() }
         }
+    }
+
+    @MapContentBuilder
+    private var mapContent: some MapContent {
+        UserAnnotation()
+        ForEach(items, id: \.0.id) { pair in venueAnnotation(pair.0, pair.1) }
+        ForEach(looseEvents) { o in eventAnnotation(o) }
+    }
+
+    private func venueAnnotation(_ m: Meet, _ live: MeetLive?) -> some MapContent {
+        Annotation(m.name, coordinate: m.coordinate, anchor: .center) {
+            Button { picked = m } label: { pin(m, live) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Self.spoken(m, live))
+        }
+        .annotationTitles(.hidden)
+    }
+
+    private func eventAnnotation(_ o: ShowOccurrence) -> some MapContent {
+        Annotation(o.show.name, coordinate: o.show.coordinate, anchor: .center) {
+            Button { pickedEvent = o } label: { KindDot(kind: MeetKind(o.show.kind), size: 28, ring: .orange) }
+                .buttonStyle(.plain)
+        }
+        .annotationTitles(.hidden)
+    }
+
+    private static func spoken(_ m: Meet, _ live: MeetLive?) -> String {
+        let kinds: String = m.types.map(\.title).joined(separator: ", ")
+        let now: String = live.map { ", " + $0.label.lowercased() } ?? ""
+        return m.name + ", " + kinds + now
     }
 
     private func pin(_ m: Meet, _ live: MeetLive?) -> some View {
