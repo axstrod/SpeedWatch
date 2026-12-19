@@ -66,7 +66,8 @@ enum QuickReport {
         }
         do {
             try await HazardStore.shared.quickReport(kind, at: fix.coordinate)
-            return .result(dialog: kind == .police ? "Reported police. Thanks." : "Reported cyclists. Thanks.")
+            let said = kind == .police ? "Reported police. Thanks." : "Reported cyclists. Thanks."
+            return .result(dialog: "\(said)")
         } catch {
             return .result(dialog: "\(MeetsModel.friendly(error))")
         }
@@ -101,7 +102,7 @@ struct NightDriveIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         NightDrive.shared.mode = on ? .on : .off
-        return .result(dialog: on ? "Night drive is on." : "Night drive is off.")
+        return .result(dialog: "Night drive is \(on ? "on" : "off").")
     }
 }
 
@@ -114,7 +115,8 @@ struct StartDriveIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         AppRouter.shared.tab = .drive
         AppModel.shared.trip.start()
-        return .result(dialog: AppModel.shared.trip.isActive ? "Drive started. Camera alerts are on." : "Allow location for SpeedWatch to start a drive.")
+        let said = AppModel.shared.trip.isActive ? "Drive started. Camera alerts are on." : "Allow location for SpeedWatch to start a drive."
+        return .result(dialog: "\(said)")
     }
 }
 
