@@ -16,9 +16,24 @@ final class TrafficTests: XCTestCase {
         // Got out and walked off.
         XCTAssertTrue(ParkDetector.shouldEnd(still: 90, walkingFor: 70, sinceInCar: 20, carConnected: false))
         // Long stop with no sign of being in a car.
-        XCTAssertTrue(ParkDetector.shouldEnd(still: 360, walkingFor: nil, sinceInCar: 600, carConnected: false))
+        XCTAssertTrue(ParkDetector.shouldEnd(still: 450, walkingFor: nil, sinceInCar: 600, carConnected: false))
         // Idling in the driveway forever.
         XCTAssertTrue(ParkDetector.shouldEnd(still: 21 * 60, walkingFor: nil, sinceInCar: 5, carConnected: true))
+    }
+
+    func testAsksBeforeEndingWhenUnsure() {
+        typealias P = ParkDetector
+        // 4+ minutes still, phone can't tell: ask once.
+        XCTAssertEqual(P.decide(still: 250, walkingFor: nil, sinceInCar: nil, carConnected: false, asked: false, confirmedAgo: nil), .ask)
+        XCTAssertEqual(P.decide(still: 300, walkingFor: nil, sinceInCar: nil, carConnected: false, asked: true, confirmedAgo: nil), .keep)
+        // No answer: ends at 7 minutes.
+        XCTAssertEqual(P.decide(still: 430, walkingFor: nil, sinceInCar: nil, carConnected: false, asked: true, confirmedAgo: nil), .end)
+        // "Still driving" tapped: keeps going for 15 minutes.
+        XCTAssertEqual(P.decide(still: 600, walkingFor: nil, sinceInCar: nil, carConnected: false, asked: false, confirmedAgo: 300), .keep)
+        // ...but walking away still ends it.
+        XCTAssertEqual(P.decide(still: 600, walkingFor: 90, sinceInCar: nil, carConnected: false, asked: false, confirmedAgo: 60), .end)
+        // In a jam the motion chip answers for you: no question at all.
+        XCTAssertEqual(P.decide(still: 400, walkingFor: nil, sinceInCar: 10, carConnected: false, asked: false, confirmedAgo: nil), .keep)
     }
 
     func testSplitDriveIsStitched() throws {

@@ -9,6 +9,7 @@ struct SpeedWatchApp: App {
         print("SpeedWatch: CameraStore loaded \(store.cameras.count) cameras")
         fflush(stdout)   // stdout is block-buffered when redirected (CI reads it from a file)
         WatchBridge.shared.activate()
+        NotificationRouter.shared.install()   // "Still in traffic?" buttons
         _ = AppModel.shared   // starts drive auto-detection on background relaunches too
     }
 
