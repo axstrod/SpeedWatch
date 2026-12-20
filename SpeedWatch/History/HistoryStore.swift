@@ -50,7 +50,14 @@ final class HistoryStore {
         if trip.vehicleID == nil, vehicles.contains(where: { $0.id == defaultVehicleID }) {
             trip.vehicleID = defaultVehicleID
         }
-        trips.insert(trip, at: 0)
+        // One drive split by a long stop in traffic: join it back up.
+        if let prev = trips.first, let joined = TripStitch.merge(prev, trip) {
+            trips[0] = joined
+            trip = joined
+            print(String(format: "SpeedWatch HISTORY joined trip with the previous one, %.1f mi", joined.miles)); fflush(stdout)
+        } else {
+            trips.insert(trip, at: 0)
+        }
         save()
         print(String(format: "SpeedWatch HISTORY saved trip %.1f mi", trip.miles)); fflush(stdout)
         Task {

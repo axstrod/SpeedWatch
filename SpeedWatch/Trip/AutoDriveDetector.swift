@@ -37,7 +37,7 @@ enum AutoRecordMode: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class AutoDriveDetector {
-    static let parkedAfter: TimeInterval = 180
+    static let parkedAfter: TimeInterval = ParkDetector.parkedAfter
     static let drivingMps = 6.7          // 15 mph
 
     private(set) var mode = AutoRecordMode.load()
@@ -48,6 +48,8 @@ final class AutoDriveDetector {
     @ObservationIgnored private let motion = CMMotionActivityManager()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastNotDriving: Date?
+    /// Last time motion said "in a vehicle", moving or not (traffic shows as automotive + stationary).
+    @ObservationIgnored private var lastInCar: Date?
 
     init(trip: TripSession) {
         self.trip = trip
@@ -127,10 +129,13 @@ final class AutoDriveDetector {
     }
 
     private func activity(_ a: CMMotionActivity) {
+        if a.automotive { lastInCar = Date() }
         if moving(a) {
             lastNotDriving = nil
             startIfNeeded(reason: "motion")
-        } else if a.walking || a.running || (a.stationary && !a.automotive) || (kind != .bicycle && a.cycling) {
+        } else if a.walking || a.running || (kind != .bicycle && a.cycling) {
+            // Only real steps count as "got out". Sitting still (a red light,
+            // a jam) is not walking away.
             if lastNotDriving == nil { lastNotDriving = a.startDate }
         }
     }
@@ -173,11 +178,15 @@ final class AutoDriveDetector {
 
     private func checkParked() {
         guard trip.isActive, trip.autoStarted else { return }
-        let still = Date().timeIntervalSince(trip.lastMovedAt)
-        let walkedAway = lastNotDriving.map { Date().timeIntervalSince($0) > 120 } ?? false
-        if still > Self.parkedAfter || (walkedAway && still > 60) {
+        let now = Date()
+        let still = now.timeIntervalSince(trip.lastMovedAt)
+        if ParkDetector.shouldEnd(still: still,
+                                  walkingFor: lastNotDriving.map { now.timeIntervalSince($0) },
+                                  sinceInCar: lastInCar.map { now.timeIntervalSince($0) },
+                                  carConnected: CarLink.shared.connectedName != nil) {
             trip.stop()
             lastNotDriving = nil
+            lastInCar = nil
             print("SpeedWatch AUTO trip stopped"); fflush(stdout)
         }
     }
@@ -198,5 +207,28 @@ final class AppModel {
         nav = NavigationModel(trip: trip)
         autoDrive = AutoDriveDetector(trip: trip)
         run = RunModel(trip: trip)
+    }
+}
+
+/// When an automatic drive is over. Slow or stopped traffic must not end it:
+/// the phone's motion chip keeps reporting "in a vehicle" while you sit in a
+/// jam, and a connected car stereo means you're still in the car. A drive
+/// ends when you walk away from the car, or after a long stop with no sign
+/// you're still in it. If a stop does split a drive, HistoryStore stitches
+/// the two halves back together (TripStitch).
+enum ParkDetector {
+    /// Still this long with no sign of being in a car: parked.
+    static let parkedAfter: TimeInterval = 300
+    /// Still this long even in a car (engine idling in a driveway): parked.
+    static let maxStandstill: TimeInterval = 20 * 60
+    /// Motion said "in a vehicle" this recently: still in traffic.
+    static let inCarWindow: TimeInterval = 120
+
+    static func shouldEnd(still: TimeInterval, walkingFor: TimeInterval?, sinceInCar: TimeInterval?, carConnected: Bool) -> Bool {
+        if let w = walkingFor, w > 60, still > 60 { return true }     // got out and walked off
+        if still > maxStandstill { return true }
+        if carConnected { return false }                              // stereo still on: still in the car
+        if let c = sinceInCar, c < inCarWindow { return false }        // stop-and-go or a jam
+        return still > parkedAfter
     }
 }
