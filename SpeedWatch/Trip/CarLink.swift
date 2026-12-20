@@ -54,10 +54,10 @@ final class CarLink {
 
     struct Output: Equatable { var uid: String; var name: String; var isCarPlay: Bool }
 
-    private static let carPorts: Set<AVAudioSession.Port> = [.carAudio, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
+    nonisolated private static let carPorts: Set<AVAudioSession.Port> = [.carAudio, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
 
     /// Bluetooth or CarPlay audio outputs on the current route.
-    static func currentOutputs() -> [Output] {
+    nonisolated static func currentOutputs() -> [Output] {
         AVAudioSession.sharedInstance().currentRoute.outputs
             .filter { carPorts.contains($0.portType) }
             .map { Output(uid: $0.uid, name: $0.portName, isCarPlay: $0.portType == .carAudio) }
@@ -69,7 +69,7 @@ final class CarLink {
     }
 
     /// The paired car whose stereo is connected, if any. CarPlay alone counts as "a car" but picks none.
-    static func match(_ outputs: [Output], pairings: [Pairing]) -> Pairing? {
+    nonisolated static func match(_ outputs: [Output], pairings: [Pairing]) -> Pairing? {
         for o in outputs { if let p = pairings.first(where: { $0.uid == o.uid }) { return p } }
         return nil
     }
@@ -83,7 +83,7 @@ final class CarLink {
         return Self.allowsAutoStart(outputs: Self.currentOutputs(), pairings: pairings)
     }
 
-    static func allowsAutoStart(outputs: [Output], pairings: [Pairing]) -> Bool {
+    nonisolated static func allowsAutoStart(outputs: [Output], pairings: [Pairing]) -> Bool {
         outputs.contains(where: \.isCarPlay) || match(outputs, pairings: pairings) != nil
     }
 
