@@ -137,14 +137,20 @@ final class WheelzGapsTests: XCTestCase {
 
     func testSpeedRating() throws {
         XCTAssertEqual(SpeedRating.make(averageMph: 0, topMph: 0).score, 0)
-        XCTAssertEqual(SpeedRating.make(averageMph: 60, topMph: 100).score, 100)
+        XCTAssertEqual(SpeedRating.make(averageMph: 60, topMph: 186).score, 100)
         let city = SpeedRating.make(averageMph: 22, topMph: 40)
-        XCTAssertEqual(city.label, "Easy")
+        XCTAssertEqual(city.label, "Easy")          // 22/60*60 + 40/186*40 = 30.6
+        XCTAssertEqual(city.letter, "D")
+        XCTAssertEqual(SpeedRating.letter(topMph: 65), "K")
+        XCTAssertEqual(SpeedRating.letter(topMph: 140), "V")
+        XCTAssertEqual(SpeedRating.letter(topMph: 186), "Y")
+        XCTAssertEqual(SpeedRating.letter(topMph: 190), "(Y)")
         let t = TripRecord(start: t0, end: t0 + 1800, miles: 20, startLat: 0, startLng: 0, endLat: 0, endLng: 0,
                            maxSpeedMph: 70, movingSeconds: 1200, stoppedSeconds: 600)
         let r = try XCTUnwrap(SpeedRating.of(t))
         XCTAssertEqual(r.averageMph, 60, accuracy: 0.01)   // moving time, not stopped time
-        XCTAssertEqual(r.score, 91)
+        XCTAssertEqual(r.score, 75)                  // 60 + 70/186*40 = 75.05
+        XCTAssertEqual(r.letter, "L")
     }
 
     func testCrewWeekTotalsAndAlerts() {
