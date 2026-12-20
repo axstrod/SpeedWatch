@@ -98,15 +98,15 @@ final class WheelzGapsTests: XCTestCase {
     func testGapDetectionAndSplice() {
         let path: [[Double]] = [[37.30, -121.90, 0], [37.3003, -121.90, 10], [37.32, -121.90, 100], [37.3203, -121.90, 110]]
         XCTAssertEqual(RouteRepair.gaps(in: path), [1])
-        let fill = [CLLocationCoordinate2D(latitude: 37.3003, longitude: -121.90),
-                    CLLocationCoordinate2D(latitude: 37.31, longitude: -121.905),
-                    CLLocationCoordinate2D(latitude: 37.315, longitude: -121.902),
-                    CLLocationCoordinate2D(latitude: 37.32, longitude: -121.90)]
+        // A road route about 50 m between points.
+        let fill = (0...40).map { k in
+            CLLocationCoordinate2D(latitude: 37.3003 + (37.32 - 37.3003) * Double(k) / 40, longitude: -121.90 + (k % 2 == 0 ? 0 : 0.0002))
+        }
         let out = RouteRepair.splice(path, after: 1, fill: fill)
-        XCTAssertEqual(out.count, 6)
-        XCTAssertEqual(out[2][0], 37.31, accuracy: 1e-9)
-        XCTAssertEqual(out[2][2], 40, accuracy: 0.01)
-        XCTAssertEqual(out[3][2], 70, accuracy: 0.01)
+        XCTAssertEqual(out.count, path.count + 39)
+        XCTAssertEqual(out[2][0], fill[1].latitude, accuracy: 1e-9)
+        XCTAssertEqual(out[2][2], 10 + 90.0 / 40, accuracy: 0.01)
+        XCTAssertEqual(out[40][2], 10 + 90.0 * 39 / 40, accuracy: 0.01)
         XCTAssertEqual(RouteRepair.gaps(in: out), [])
     }
 

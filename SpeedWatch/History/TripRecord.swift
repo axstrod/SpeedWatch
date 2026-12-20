@@ -157,19 +157,22 @@ struct TripRecorder {
     mutating func add(_ f: Fix) {
         if first == nil { first = f; startTime = f.time; path = [[f.lat, f.lng, 0]] }
         var derived: Double?
+        var dt = 0.0
         if let p = last {
             let d = Self.metres(p.lat, p.lng, f.lat, f.lng)
-            let dt = f.time.timeIntervalSince(p.time)
+            dt = f.time.timeIntervalSince(p.time)
             if dt > 0, d / dt > maxPlausibleMps { return }   // drop the jump, keep the last good fix
             metres += d
-            if dt > 0 {
-                derived = d / dt
-                let movingNow = max(f.speed, d / dt) >= Self.movingMps
-                if movingNow { movingSeconds += dt } else { stoppedSeconds += dt }
-                if dt > 10 { derived = nil }   // too far apart to cross-check a speed reading
-            }
+            if dt > 0 { derived = d / dt }
         }
-        if trusted(f, derived: derived) {
+        let checked = dt > 10 ? nil : derived     // too far apart to cross-check a speed reading
+        let speedOK = trusted(f, derived: checked)
+        if dt > 0 {
+            // A GPS speed only counts as moving when it's believable; otherwise go by distance covered.
+            let movingNow = (speedOK && f.speed >= Self.movingMps) || (derived ?? 0) >= Self.movingMps
+            if movingNow { movingSeconds += dt } else { stoppedSeconds += dt }
+        }
+        if speedOK {
             if let prev = lastTrustedSpeed { maxMps = max(maxMps, min(prev, f.speed)) }
             lastTrustedSpeed = f.speed
         } else {
