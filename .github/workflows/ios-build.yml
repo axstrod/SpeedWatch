@@ -164,6 +164,7 @@ jobs:
           tmo 30 xcrun simctl terminate "$UDID" com.axstrod.SpeedWatch 2>/dev/null || true
           exit $fail
       - name: Screenshots
+        if: false
         timeout-minutes: 30
         continue-on-error: true
         run: |
@@ -308,13 +309,23 @@ jobs:
       - name: Simulated navigation drive (route, spoken turns, arrival, camera alert)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           tools/ci/fresh-sim.sh   # start clean: a wedged simulator stalls the step until timeout
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           ID=com.axstrod.SpeedWatch
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-          # Watchdog: if this step stalls, show what the app printed and what's eating the CPU.
-          ( for t in 240 480 720; do sleep 240; echo "::group::NAV WATCHDOG ${t}s"; tail -40 nav.out 2>/dev/null; tail -20 fly.out 2>/dev/null; ps -Ao pcpu,rss,etime,comm | sort -nr | head -12; echo "::endgroup::"; done ) &
+          # Watchdog: if this step stalls, save what the app printed, the CPU hogs and a main-thread sample to claude/diag.
+          ( for t in 180 360 540 720; do sleep 180
+              pid=$(pgrep -f "SpeedWatch.app/SpeedWatch" | head -1)
+              [ -n "$pid" ] && { perl -e 'alarm shift; exec @ARGV' 25 sample "$pid" 3 -file sample.txt >/dev/null 2>&1 || true; }
+              { echo "nav watchdog ${t}s run $GITHUB_RUN_ID"; date -u; echo "--- nav.out"; tail -60 nav.out 2>/dev/null; echo "--- fly.out"; tail -20 fly.out 2>/dev/null
+                echo "--- ps"; ps -Ao pcpu,rss,etime,comm | sort -nr | head -15
+                echo "--- sample main thread"; grep -A80 "com.apple.main-thread\|Thread_.*DispatchQueue_1" sample.txt 2>/dev/null | head -90; } > wd.txt
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/diag/$GITHUB_RUN_ID-nav-$t.txt" -f message="diag [isin]" -f branch=claude/diag \
+                -f "committer[name]=Geekbarlover69" -f "committer[email]=41898282+github-actions[bot]@users.noreply.github.com" -f content="$(base64 < wd.txt | tr -d '\n')" >/dev/null 2>&1 || true
+            done ) &
           read START MID DEST <<< "$(python3 tools/drive_route.py waypoints "Branham" --half 800 --n 3)"
           echo "NAV from $START to $DEST"
           xcrun simctl location "$UDID" set "$START"
