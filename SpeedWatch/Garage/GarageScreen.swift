@@ -148,8 +148,7 @@ struct GarageSection: View {
             ForEach(history.vehicles) { v in
                 NavigationLink { VehicleEditor(history: history, vehicle: v) } label: {
                     HStack {
-                        Image(systemName: v.kind.icon).foregroundStyle(VehicleColor.color(v.colorName))
-                            .frame(width: 28)
+                        VehicleThumb(vehicle: v)
                         VStack(alignment: .leading) {
                             Text(v.title)
                             Text((v.subtitle.isEmpty || v.name.isEmpty ? "" : v.subtitle + " · ") + String(format: "%.1f mi", history.trips.filter { $0.vehicleID == v.id }.reduce(0) { $0 + $1.miles }))

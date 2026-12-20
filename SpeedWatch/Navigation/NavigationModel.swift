@@ -192,10 +192,18 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         }
     }
 
+    /// One tap from Recent: plan the fastest route and start guidance right away.
+    func go(to d: RecentDestination) async {
+        await plan(to: d.coordinate, name: d.name)
+        guard phase == .preview, !routes.isEmpty, mode != .transit else { return }
+        if trip.isActive { start() } else { CrashDetector.shared.beforeDrive { [weak self] in self?.start() } }
+    }
+
     // MARK: Guidance
 
     func start() {
         guard let route else { return }
+        if let d = destination { RecentDestinations.record(d) }
         progress = Self.progress(for: route)
         startedAt = Date()
         clearPuck()

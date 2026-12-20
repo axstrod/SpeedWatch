@@ -21,6 +21,11 @@ struct TripRecord: SyncedRecord {
     var vehicleID: UUID?
     /// Vehicle type at the time of the trip (nil: car).
     var kindRaw: VehicleKind?
+    /// Time spent moving and stopped (nil for drives saved before these existed).
+    var movingSeconds: Double?
+    var stoppedSeconds: Double?
+    /// How many GPS gaps were filled with the road route after the drive.
+    var repairedGaps: Int?
     // Sync seam (older files decode with defaults).
     @Defaulted<DefaultNow> var createdAt: Date = Date()
     @Defaulted<DefaultNow> var updatedAt: Date = Date()
@@ -51,7 +56,7 @@ enum VehicleKind: String, Codable, CaseIterable, Identifiable {
     var roadAlerts: Bool { self == .car || self == .motorcycle }
     /// Faster than this between fixes is treated as a GPS jump.
     var maxPlausibleMps: Double {
-        switch self { case .car, .motorcycle: 70; case .bicycle: 30; case .aircraft: 340 }
+        switch self { case .car, .motorcycle: 85; case .bicycle: 30; case .aircraft: 340 }
     }
     /// The IRS standard mileage rate covers four-wheeled vehicles only (Rev. Proc. 2019-46).
     var standardMileageRate: Bool { self == .car }
@@ -105,19 +110,38 @@ enum MileageRate {
 
 /// Builds a TripRecord from a stream of fixes. Pure: no CoreLocation.
 struct TripRecorder {
-    struct Fix { var lat, lng: Double; var speed: Double; var time: Date }
+    struct Fix {
+        var lat, lng: Double
+        var speed: Double
+        var time: Date
+        /// GPS speed accuracy in m/s (negative: unknown).
+        var speedAccuracy: Double = -1
+        /// Metres above sea level (nil: unknown).
+        var altitude: Double? = nil
+    }
 
     static let minMiles = 0.1          // shorter "trips" are discarded
-    /// Faster than this between fixes is a GPS jump (70 m/s ≈ 157 mph for road vehicles).
-    var maxPlausibleMps = 70.0
+    /// Faster than this between fixes is a GPS jump (85 m/s ≈ 190 mph for road vehicles, so the
+    /// speed scale reaches Y-rated 186 mph; spikes below that are caught by the speed checks).
+    var maxPlausibleMps = 85.0
     static let pathSpacingM = 30.0
+    /// GPS speeds less certain than this (m/s, about 7 mph) never count toward top speed.
+    static let maxSpeedAccuracy = 3.0
+    /// Under this (about 3 mph) the vehicle counts as stopped.
+    static let movingMps = 1.3
 
     private(set) var startTime: Date?
     private(set) var first: Fix?
     private(set) var last: Fix?
     private(set) var metres = 0.0
     private(set) var maxMps = 0.0
+    private(set) var movingSeconds = 0.0
+    private(set) var stoppedSeconds = 0.0
+    private(set) var altitude: Double?
     private(set) var path: [[Double]] = []
+    /// Previous trusted speed: top speed needs two readings in a row, so a
+    /// single GPS spike (the "140 mph on a side street" bug) never counts.
+    private var lastTrustedSpeed: Double?
     var cameraPasses = 0
     var overLimitAlerts = 0
     var kind: VehicleKind = .car
@@ -133,17 +157,42 @@ struct TripRecorder {
 
     mutating func add(_ f: Fix) {
         if first == nil { first = f; startTime = f.time; path = [[f.lat, f.lng, 0]] }
+        var derived: Double?
+        var dt = 0.0
         if let p = last {
             let d = Self.metres(p.lat, p.lng, f.lat, f.lng)
-            let dt = f.time.timeIntervalSince(p.time)
+            dt = f.time.timeIntervalSince(p.time)
             if dt > 0, d / dt > maxPlausibleMps { return }   // drop the jump, keep the last good fix
             metres += d
+            if dt > 0 { derived = d / dt }
         }
-        if f.speed >= 0, f.speed <= maxPlausibleMps { maxMps = max(maxMps, f.speed) }
+        let checked = dt > 10 ? nil : derived     // too far apart to cross-check a speed reading
+        let speedOK = trusted(f, derived: checked)
+        if dt > 0 {
+            // A GPS speed only counts as moving when it's believable; otherwise go by distance covered.
+            let movingNow = (speedOK && f.speed >= Self.movingMps) || (derived ?? 0) >= Self.movingMps
+            if movingNow { movingSeconds += dt } else { stoppedSeconds += dt }
+        }
+        if speedOK {
+            if let prev = lastTrustedSpeed { maxMps = max(maxMps, min(prev, f.speed)) }
+            lastTrustedSpeed = f.speed
+        } else {
+            lastTrustedSpeed = nil
+        }
+        if let a = f.altitude { altitude = a }
         if let tail = path.last, Self.metres(tail[0], tail[1], f.lat, f.lng) >= Self.pathSpacingM {
             path.append([f.lat, f.lng, f.time.timeIntervalSince(startTime ?? f.time)])
         }
         last = f
+    }
+
+    /// A speed reading counts toward top speed only when the GPS says it's
+    /// accurate and the distance actually covered roughly agrees with it.
+    private func trusted(_ f: Fix, derived: Double?) -> Bool {
+        guard f.speed >= 0, f.speed <= maxPlausibleMps else { return false }
+        if f.speedAccuracy >= 0, f.speedAccuracy > Self.maxSpeedAccuracy { return false }
+        if let derived, f.speed > derived * 1.6 + 4 { return false }
+        return true
     }
 
     /// The finished trip, or nil if it was too short to count.
@@ -157,7 +206,8 @@ struct TripRecorder {
                           startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng,
                           cameraPasses: cameraPasses, overLimitAlerts: overLimitAlerts,
                           maxSpeedMph: maxMps * 2.236936, path: pts,
-                          vehicleID: vehicleID, kindRaw: kind)
+                          vehicleID: vehicleID, kindRaw: kind,
+                          movingSeconds: movingSeconds, stoppedSeconds: stoppedSeconds)
     }
 
     static func metres(_ lat1: Double, _ lng1: Double, _ lat2: Double, _ lng2: Double) -> Double {

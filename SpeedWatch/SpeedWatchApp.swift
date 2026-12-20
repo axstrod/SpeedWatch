@@ -19,13 +19,18 @@ struct SpeedWatchApp: App {
                 .onOpenURL { url in Task { await Supabase.shared.handleAuthCallback(url) } }
         }
         .onChange(of: phase) { _, p in
-            if p == .active { Task { await RoadWatch.shared.check() } }
-            if p == .background, !RoadWatch.shared.roads.isEmpty { RoadWatch.schedule() }
+            if p == .active {
+                Task { await RoadWatch.shared.check() }
+                AppModel.shared.autoDrive.appBecameActive()
+                Task { await CrewDrives.shared.poll() }
+            }
+            if p == .background, !RoadWatch.shared.roads.isEmpty || CrewDrives.shared.friendAlerts { RoadWatch.schedule() }
         }
         // Watched roads: closures and chain controls, checked in the background.
         .backgroundTask(.appRefresh(RoadWatch.taskID)) {
             RoadWatch.schedule()
             await RoadWatch.shared.check()
+            await CrewDrives.shared.poll()   // "<handle> started driving" while the app is closed
         }
     }
 }

@@ -77,6 +77,7 @@ struct RecenterButton: View {
 
 struct DestinationSearchSheet: View {
     @Bindable var nav: NavigationModel
+    @State private var recents = RecentDestinations.load()
 
     var body: some View {
         NavigationStack {
@@ -99,6 +100,33 @@ struct DestinationSearchSheet: View {
                         } icon: { Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.accent) }
                     }
                     .accessibilityIdentifier("coordinateResult")
+                }
+                if nav.query.isEmpty && !recents.isEmpty {
+                    Section("Recent") {
+                        ForEach(recents) { r in
+                            HStack {
+                                Button {
+                                    Task { await nav.plan(to: r.coordinate, name: r.name) }
+                                } label: {
+                                    Label(r.name, systemImage: "clock.arrow.circlepath").foregroundStyle(.primary)
+                                }
+                                .buttonStyle(.plain)
+                                Spacer()
+                                Button {
+                                    Task { await nav.go(to: r) }
+                                } label: {
+                                    Text("Go").font(.subheadline.weight(.semibold)).padding(.horizontal, 6)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(NavColor.go)
+                                .accessibilityLabel("Go to \(r.name) now")
+                                .accessibilityIdentifier("recentGo")
+                            }
+                            .swipeActions {
+                                Button("Remove", role: .destructive) { RecentDestinations.remove(r); recents = RecentDestinations.load() }
+                            }
+                        }
+                    }
                 }
                 ForEach(Array(nav.suggestions.enumerated()), id: \.offset) { _, s in
                     Button {

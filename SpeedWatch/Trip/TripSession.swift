@@ -17,7 +17,6 @@ final class TripSession {
     @ObservationIgnored private let player = AlertPlayer()
     @ObservationIgnored private var state = AlertEngine.State()
     @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Trip")
-    @ObservationIgnored private var hasAskedAlways = UserDefaults.standard.bool(forKey: "hasAskedAlways")
 
     /// Extra listener for every fix during a trip (turn-by-turn guidance).
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
@@ -35,6 +34,11 @@ final class TripSession {
     private(set) var speedMph: Double?
     private(set) var nearestLimit: Int?
     private(set) var lastEvent: AlertEngine.Event?
+    /// Live trip stats for the drive cluster.
+    private(set) var tripMiles = 0.0
+    private(set) var movingSeconds = 0.0
+    private(set) var stoppedSeconds = 0.0
+    private(set) var altitudeFt: Double?
     /// Set by navigation before starting: bike and walk routes get no camera
     /// alerts, and walks aren't saved as drives. Reset to car on stop.
     var travelMode: TravelMode = .car
@@ -67,25 +71,24 @@ final class TripSession {
         if location.auth == .denied { return }
         autoStarted = auto
         lastMovedAt = Date(); lastMovedPoint = nil
-        // Always is requested only after the user taps Start on a first trip.
-        if !auto, location.auth == .whenInUse, !hasAskedAlways {
-            location.requestAlways()
-            hasAskedAlways = true
-            UserDefaults.standard.set(true, forKey: "hasAskedAlways")
-        }
+        // No "Always" prompt here: a manual drive records with the screen off on
+        // "While Using". Only automatic drive detection asks for Always.
         state = AlertEngine.State()
-        let v = history.vehicle(id: history.defaultVehicleID)
+        // A paired car Bluetooth / CarPlay picks the car; otherwise the default one.
+        let v = history.vehicle(id: CarLink.shared.connectedVehicleID) ?? history.vehicle(id: history.defaultVehicleID)
         kind = travelMode.cameraAlerts ? (v?.kind ?? .car) : .bicycle
         recorder = TripRecorder(kind: kind, vehicleID: v?.id)
         extraState = ExtraAlertEngine.State()
         hazardState = HazardAlertEngine.State()
         lastEvent = nil
+        tripMiles = 0; movingSeconds = 0; stoppedSeconds = 0; altitudeFt = nil
         UIApplication.shared.isIdleTimerDisabled = !auto
         location.start()
         isActive = location.isRunning
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
         if isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
         if isActive { CrashDetector.shared.tripStarted() }
+        if isActive && !auto { Task { await CrewDrives.shared.pingStart() } }   // auto starts ping via DriveNotifier
         if isActive {
             // Live driver reports (police, cyclists...) for spoken heads-ups.
             hazardRefresh?.cancel()
@@ -101,6 +104,7 @@ final class TripSession {
 
     func stop() {
         if isActive, travelMode.recordsHistory, let record = recorder.finish() { history.add(record) }
+        if isActive { Task { await CrewDrives.shared.pingEnd(); await CrewDrives.shared.uploadWeek() } }
         travelMode = .car
         recorder = TripRecorder()
         DriveLiveActivity.shared.end()
@@ -133,7 +137,12 @@ final class TripSession {
             lastMovedPoint = l; lastMovedAt = l.timestamp
         }
         recorder.add(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
-                           speed: l.speed, time: l.timestamp))
+                           speed: l.speed, time: l.timestamp, speedAccuracy: l.speedAccuracy,
+                           altitude: l.verticalAccuracy > 0 && l.verticalAccuracy < 50 ? l.altitude : nil))
+        tripMiles = recorder.miles
+        movingSeconds = recorder.movingSeconds
+        stoppedSeconds = recorder.stoppedSeconds
+        altitudeFt = recorder.altitude.map { $0 * 3.28084 }
         let fix = AlertEngine.Fix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                                   course: l.course, speed: l.speed)
         // Bounding-box prefilter (~1 km) before any distance math.

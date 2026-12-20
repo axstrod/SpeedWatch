@@ -40,7 +40,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     func start() {
         guard auth == .whenInUse || auth == .always else { return requestWhenInUse() }
-        manager.allowsBackgroundLocationUpdates = (auth == .always)
+        // Keeps recording with the screen locked. With "While Using" this works
+        // because updates start in the foreground (iOS shows the blue pill), so
+        // a manual drive never needs "Always".
+        manager.allowsBackgroundLocationUpdates = true
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         lastMoveAt = Date(); lastMovePoint = nil
         manager.startUpdatingLocation()
@@ -73,7 +76,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         updateAuth(m)
-        if isRunning { m.allowsBackgroundLocationUpdates = (auth == .always) }
+        if isRunning { m.allowsBackgroundLocationUpdates = (auth == .always || auth == .whenInUse) }
         if auth == .denied, isRunning { stop() }
     }
 

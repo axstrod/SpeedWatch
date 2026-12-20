@@ -7,6 +7,7 @@ struct WelcomeSheet: View {
     @AppStorage(MyScenes.onboardedKey) private var onboarded = false
     @State private var picked: [CarScene] = []
     @State private var page = 0
+    @State private var autoMode = AutoRecordMode.load()
     private let last = 3
 
     var body: some View {
@@ -92,9 +93,8 @@ struct WelcomeSheet: View {
             Text("What Premium adds").font(.headline)
             row("text.bubble", "Describe your drive", "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions.")
             row("gauge.with.needle", "Apex coach", "Corner-by-corner coaching, ghost runs and smoothness scores on measured roads.")
-            row("record.circle", "Automatic drive log", "Drives record on their own, ready for mileage and tax logs.")
             row("bicycle", "Locals-only trails", "The full UCSC trail network with ride coaching.")
-            Text("Free for everyone, always: camera alerts, navigation, police and cyclist reports, meets, car spotting and the road list.")
+            Text("Free for everyone, always: drive tracking (automatic or manual) with full stats and history, unlimited cars in your garage, your own car photos, camera alerts, navigation, police and cyclist reports, meets, clubs, car spotting and the road list. No trial that turns into a charge, and no ads.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -102,10 +102,33 @@ struct WelcomeSheet: View {
     private var privacy: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Your location stays yours.").font(.title2.bold())
-            row("location.fill", "Location", "Used on your phone to warn about cameras ahead and record drives. Allow \"While Using\" now; we'll ask about background alerts only when you start your first drive.")
+            row("location.fill", "Location", "Used on your phone to warn about cameras ahead and record drives. \"While Using\" is all it needs: drives keep recording and alerts keep talking with the screen off. \"Always\" is asked for only if you turn on automatic drive detection.")
             row("figure.walk.motion", "Motion", "Optional. Lets drives start recording on their own.")
             row("person.crop.circle.badge.checkmark", "Reports are anonymous", "Meet check-ins and road reports never show who sent them. For check-ins the server checks you're there, then throws your position away.")
             row("iphone", "Drives stay on your phone", "Drive history, garage and photos are stored on this phone. Delete your account any time in You.")
+            Text("Record drives automatically?").font(.headline).padding(.top, 4)
+            ForEach(AutoRecordMode.allCases) { m in
+                Button {
+                    autoMode = m
+                    AppModel.shared.autoDrive.setMode(m)
+                } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: autoMode == m ? "largecircle.fill.circle" : "circle")
+                            .foregroundStyle(Theme.accent).font(.title3)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(m.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            Text(m.detail).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10)
+                    .background(autoMode == m ? Theme.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(autoMode == m ? .isSelected : [])
+                .accessibilityIdentifier("autoMode-\(m.rawValue)")
+            }
+            Text("Change it any time in Garage › Drives.").font(.caption2).foregroundStyle(.secondary)
         }
     }
 

@@ -341,6 +341,7 @@ struct ClubDetailView: View {
                     }
                 } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
             }
+            ClubDriveBoard(club: club)
             Section("Private routes") {
                 if routes.isEmpty { Text("No routes yet. Share one of yours below.").foregroundStyle(.secondary) }
                 ForEach(routes) { r in

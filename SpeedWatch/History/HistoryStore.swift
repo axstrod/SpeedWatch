@@ -53,7 +53,21 @@ final class HistoryStore {
         trips.insert(trip, at: 0)
         save()
         print(String(format: "SpeedWatch HISTORY saved trip %.1f mi", trip.miles)); fflush(stdout)
-        Task { await fillAddresses(for: trip.id) }
+        Task {
+            await fillAddresses(for: trip.id)
+            await repairGaps(for: trip.id)
+        }
+    }
+
+    /// Straight lines where GPS dropped out become the road route.
+    private func repairGaps(for id: UUID) async {
+        guard let t = trip(id: id), !RouteRepair.gaps(in: t.path).isEmpty,
+              let fixed = await RouteRepair.repaired(t), var current = trip(id: id) else { return }
+        current.path = fixed.path
+        current.miles = fixed.miles
+        current.repairedGaps = fixed.repairedGaps
+        update(current)
+        print("SpeedWatch HISTORY repaired \(fixed.repairedGaps ?? 0) GPS gaps"); fflush(stdout)
     }
 
     func update(_ trip: TripRecord) {
@@ -83,6 +97,8 @@ final class HistoryStore {
 
     func deleteVehicle(_ id: UUID) {
         vehicles.removeAll { $0.id == id }
+        CarLink.shared.unpair(id)
+        VehiclePhotos.delete(id)
         for i in trips.indices where trips[i].vehicleID == id { trips[i].vehicleID = nil }
         if defaultVehicleID == id { setDefaultVehicle(vehicles.first?.id) }
         save()
