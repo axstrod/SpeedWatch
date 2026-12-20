@@ -313,6 +313,8 @@ jobs:
           UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
           ID=com.axstrod.SpeedWatch
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+          # Watchdog: if this step stalls, show what the app printed and what's eating the CPU.
+          ( for t in 240 480 720; do sleep 240; echo "::group::NAV WATCHDOG ${t}s"; tail -40 nav.out 2>/dev/null; tail -20 fly.out 2>/dev/null; ps -Ao pcpu,rss,etime,comm | sort -nr | head -12; echo "::endgroup::"; done ) &
           read START MID DEST <<< "$(python3 tools/drive_route.py waypoints "Branham" --half 800 --n 3)"
           echo "NAV from $START to $DEST"
           xcrun simctl location "$UDID" set "$START"
