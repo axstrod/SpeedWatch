@@ -58,7 +58,7 @@ struct GarageScreen: View {
                         }
                     }
                     .accessibilityIdentifier("garageClubs")
-                    NavigationLink { OBDScreen() } label: {
+                    NavigationLink { PremiumGate("OBD-II link", blurb: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives.", icon: "engine.combustion") { OBDScreen() } } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "gauge.with.dots.needle.67percent").font(.title2).foregroundStyle(Theme.accent)
                             VStack(alignment: .leading, spacing: 2) {
@@ -70,7 +70,7 @@ struct GarageScreen: View {
                     .accessibilityIdentifier("garageOBD")
                     NavigationLink { ApexScreen() } label: { ApexCard() }
                         .accessibilityIdentifier("garageApex")
-                    NavigationLink { CornerCoachIntro() } label: { CoachGarageCard() }
+                    NavigationLink { PremiumGate("Cornering coach", blurb: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs.", icon: "gauge.with.dots.needle.67percent") { CornerCoachIntro() } } label: { CoachGarageCard() }
                         .accessibilityIdentifier("garageCoach")
                     NavigationLink { OffroadScreen() } label: {
                         HStack(spacing: 12) {
@@ -106,11 +106,11 @@ struct GarageScreen: View {
                 }
             }
             .sheet(isPresented: $router.showYou) { YouScreen() }
-            .navigationDestination(isPresented: $showCoach) { CornerCoachIntro() }
+            .navigationDestination(isPresented: $showCoach) { PremiumGate("Cornering coach", blurb: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs.", icon: "gauge.with.dots.needle.67percent") { CornerCoachIntro() } }
             .navigationDestination(isPresented: $showApex) { ApexScreen() }
             .navigationDestination(isPresented: Binding(get: { showDebug != nil }, set: { if !$0 { showDebug = nil } })) {
                 switch showDebug {
-                case "obd": OBDScreen()
+                case "obd": PremiumGate("OBD-II link", blurb: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives.", icon: "engine.combustion") { OBDScreen() }
                 case "badges": ChallengesScreen()
                 case "clubs": ClubsScreen()
                 case "crash": CrashSettingsScreen()

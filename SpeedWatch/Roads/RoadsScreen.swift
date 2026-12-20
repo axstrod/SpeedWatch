@@ -81,7 +81,7 @@ struct RoadsScreen: View {
             .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
             .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
             .navigationDestination(for: GoldenHourDestination.self) { _ in GoldenHourScreen() }
-            .navigationDestination(for: TripsDestination.self) { _ in TripsScreen() }
+            .navigationDestination(for: TripsDestination.self) { _ in PremiumGate("Road trip planner", blurb: "Plan trips across California on its best driving roads, with stops, legs and seasonal closures.", icon: "map") { TripsScreen() } }
             .navigationDestination(for: BayAreaDestination.self) { _ in BayAreaRoadsScreen(origin: origin) }
             .navigationDestination(for: AreaRoadDestination.self) { d in
                 if let r = BayAreaRoads.shared.road(d.id) { AreaRoadDetail(road: r, origin: origin) }

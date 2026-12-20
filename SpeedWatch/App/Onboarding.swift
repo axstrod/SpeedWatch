@@ -93,7 +93,10 @@ struct WelcomeSheet: View {
             Text("What Premium adds").font(.headline)
             row("text.bubble", "Describe your drive", "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions.")
             row("gauge.with.needle", "Apex coach", "Corner-by-corner coaching, ghost runs and smoothness scores on measured roads.")
-            row("bicycle", "Locals-only trails", "The full UCSC trail network with ride coaching.")
+            row("gauge.with.dots.needle.67percent", "Cornering coach", "Every corner graded: braking point, throttle and line, with trends across your runs.")
+            row("engine.combustion", "OBD-II link", "Live RPM, throttle, boost and coolant from your car on runs and drives.")
+            row("map", "Road trip planner", "Trips across California on its best driving roads, with stops and seasonal closures.")
+            row("bicycle", "Locals-only trails and rankings", "The full UCSC trail network, trail rankings and ride coaching.")
             Text("Free for everyone, always: drive tracking (automatic or manual) with full stats and history, unlimited cars in your garage, your own car photos, camera alerts, navigation, police and cyclist reports, meets, clubs, car spotting and the road list. No trial that turns into a charge, and no ads.")
                 .font(.footnote).foregroundStyle(.secondary)
         }

@@ -227,8 +227,10 @@ struct CoachPanel: View {
 
     var body: some View {
         NavigationLink {
-            ScrollView { CoachDashboard(notes: notes, title: title).padding() }
-                .appBackground()
+            PremiumGate("Cornering coach", blurb: "Replay every corner of this run: braking point, throttle and line.", icon: "gauge.with.dots.needle.67percent") {
+                ScrollView { CoachDashboard(notes: notes, title: title).padding() }
+                    .appBackground()
+            }
                 .navigationTitle("Cornering coach")
                 .navigationBarTitleDisplayMode(.inline)
         } label: {

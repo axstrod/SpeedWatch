@@ -36,7 +36,7 @@ struct BikeScreen: View {
                         Color.clear
                     }
                 case .list: BikeListView(store: store)
-                case .rankings: BikeRankingsView(store: store)
+                case .rankings: PremiumGate("Trail rankings", blurb: "Every trail ranked: easiest, hardest, best flow, best views and more.", icon: "list.number") { BikeRankingsView(store: store) }
                 case .info: BikeInfoView(store: store)
                 }
             }
