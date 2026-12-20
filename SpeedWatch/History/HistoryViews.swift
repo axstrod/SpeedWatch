@@ -108,6 +108,7 @@ struct TripRow: View {
                 Text(trip.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
                     .font(.subheadline.weight(.semibold))
                 Spacer()
+                if let r = SpeedRating.of(trip) { SpeedRatingPill(rating: r) }
                 Text(String(format: "%.1f mi", trip.miles)).font(.subheadline.monospacedDigit())
             }
             Label("\(trip.startLabel) → \(trip.endLabel)", systemImage: trip.kind.icon)
@@ -132,7 +133,12 @@ struct TripDetailView: View {
             if let t = trip {
                 Section {
                     TripMap(trip: t).frame(height: 220).listRowInsets(EdgeInsets())
+                    if let n = t.repairedGaps, n > 0 {
+                        Label("GPS dropped out \(n == 1 ? "once" : "\(n) times"); those parts follow the road.", systemImage: "wand.and.stars")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                SpeedRatingCard(trip: t)
                 Section {
                     LabeledContent("Date", value: t.start.formatted(date: .abbreviated, time: .omitted))
                     LabeledContent("Time", value: "\(t.start.formatted(date: .omitted, time: .shortened)) – \(t.end.formatted(date: .omitted, time: .shortened))")
@@ -175,6 +181,8 @@ struct TripDetailView: View {
                     Button("Delete trip", role: .destructive) {
                         history.delete([t.id]); dismiss()
                     }
+                } footer: {
+                    Text("Train, bus or someone else driving? Delete it here. To stop that happening, pair your car's Bluetooth in Garage and turn on \"Only when my car is connected\".")
                 }
             }
         }

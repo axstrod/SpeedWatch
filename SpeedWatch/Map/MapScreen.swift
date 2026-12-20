@@ -178,6 +178,9 @@ struct MapScreen: View {
                 } else if nav.phase == .idle || nav.phase == .searching {
                     whereToBar
                     BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
+                    if showHeatmap && !trip.history.trips.isEmpty {
+                        DriveHeatLegend(peak: DriveHeat.cached(trip.history.trips).peak)
+                    }
                 }
                 if trip.isActive || trip.location.auth == .denied {
                     TripBanner(trip: trip)

@@ -9,6 +9,7 @@ struct DrivesScreen: View {
     var autoDrive: AutoDriveDetector? = AppModel.shared.autoDrive
     @State private var period: DriveStats.Period = .week
     @State private var kindFilter: VehicleKind?
+    @State private var carLink = CarLink.shared
     private var kindsUsed: [VehicleKind] {
         VehicleKind.allCases.filter { k in history.trips.contains { $0.kind == k } }
     }
@@ -154,19 +155,32 @@ struct DrivesScreen: View {
     private var autoSection: some View {
         if let autoDrive {
             Section {
-                Toggle(isOn: Binding(get: { autoDrive.isEnabled && Premium.isActive },
-                                     set: { autoDrive.setEnabled($0) })) {
+                Picker(selection: Binding(get: { autoDrive.mode }, set: { autoDrive.setMode($0) })) {
+                    ForEach(AutoRecordMode.allCases) { m in Text(m.title).tag(m) }
+                } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Ride log: record drives automatically")
-                            if !Premium.isActive {
-                                Text("Premium. Turn on Premium preview in You to try it.").font(.caption).foregroundStyle(.orange)
-                            }
+                            Text("Record drives automatically")
+                            Text("\(autoDrive.mode.detail) Free, always.").font(.caption).foregroundStyle(.secondary)
                         }
-                    } icon: { Image(systemName: Premium.isActive ? "record.circle" : "crown.fill").foregroundStyle(Theme.accent) }
+                    } icon: { Image(systemName: "record.circle").foregroundStyle(Theme.accent) }
                 }
-                .disabled(!Premium.isActive)
+                .pickerStyle(.menu)
                 .accessibilityIdentifier("autoDetectToggle")
+                if autoDrive.isEnabled {
+                    Toggle(isOn: Binding(get: { carLink.requireCar }, set: { carLink.requireCar = $0 })) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Only when my car is connected")
+                                Text(carLink.pairings.isEmpty
+                                     ? "Uses CarPlay, or a car stereo you pair in Garage › your car. Stops trains and buses being logged as drives."
+                                     : "CarPlay or \(carLink.pairings.map(\.name).joined(separator: ", ")). Stops trains and buses being logged as drives.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(Theme.accent) }
+                    }
+                    .accessibilityIdentifier("autoRequireCar")
+                }
             } footer: {
                 Text(autoDrive.isEnabled && autoDrive.needsAlways
                      ? "Set Location to \"Always\" in Settings so drives start on their own."
@@ -193,15 +207,22 @@ struct HistoryList: View {
     }
 }
 
-/// All drives drawn as translucent lines; overlaps build up on the most-driven roads.
+/// Drive heatmap: roads colored by how many of your drives used them, cool
+/// blue for once through to white-hot for your most-driven roads, with a glow
+/// under each so busy areas bloom.
 struct DriveHeatmapContent: MapContent {
     let trips: [TripRecord]
     var body: some MapContent {
-        ForEach(trips) { t in
-            if t.path.count >= 2 {
-                MapPolyline(coordinates: t.path.map { .init(latitude: $0[0], longitude: $0[1]) })
-                    .stroke(.red.opacity(0.3), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
-            }
+        let heat = DriveHeat.cached(trips)
+        ForEach(heat.runs) { r in
+            MapPolyline(coordinates: r.coords)
+                .stroke(DriveHeat.color(r.level).opacity(0.22),
+                        style: StrokeStyle(lineWidth: 6 + CGFloat(r.level) * 3, lineCap: .round, lineJoin: .round))
+        }
+        ForEach(heat.runs) { r in
+            MapPolyline(coordinates: r.coords)
+                .stroke(DriveHeat.color(r.level),
+                        style: StrokeStyle(lineWidth: 2.5 + CGFloat(r.level) * 0.6, lineCap: .round, lineJoin: .round))
         }
     }
 }
@@ -250,6 +271,9 @@ struct VehicleEditor: View {
                 Picker("Color", selection: $vehicle.colorName) {
                     ForEach(VehicleColor.names, id: \.self) { Text($0.capitalized).tag($0) }
                 }
+            }
+            if vehicle.kind != .aircraft {
+                VehiclePhotoAndLinkSection(vehicleID: vehicle.id)
             }
             if vehicle.kind == .car || vehicle.kind == .motorcycle {
                 CarSpecsFields(specs: Binding(get: { vehicle.specs ?? CarSpecs() }, set: { vehicle.specs = $0.isEmpty ? nil : $0 }),

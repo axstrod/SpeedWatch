@@ -1,4 +1,5 @@
 import MapKit
+import StoreKit
 import SwiftUI
 
 /// Five tabs: Meets, Twisties (roads and runs), Drive, Bike (UCSC trails), Garage.
@@ -14,6 +15,8 @@ struct RootView: View {
     @State private var showWelcome = false
     @State private var crash = CrashDetector.shared
     @State private var night = NightDrive.shared
+    @Environment(\.requestReview) private var requestReview
+    @State private var showSplash = SplashView.wanted
 
     var body: some View {
         TabView(selection: $router.tab) {
@@ -51,12 +54,44 @@ struct RootView: View {
                 Color.black.opacity(displayMode.dimming).ignoresSafeArea().allowsHitTesting(false)
             }
         }
+        .overlay {
+            if showSplash {
+                SplashView {
+                    withAnimation(.easeInOut(duration: 0.35)) { showSplash = false }
+                    showWelcome = RootView.wantsWelcome(onboarded: onboarded)
+                }
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
+        }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
         .fullScreenCover(isPresented: $crash.isAlerting) { CrashAlertView() }
         .onChange(of: onboarded) { _, done in if done { showWelcome = false } }
-        .onAppear { showWelcome = RootView.wantsWelcome(onboarded: onboarded) }
+        .onAppear {
+            showWelcome = !showSplash && RootView.wantsWelcome(onboarded: onboarded)
+            ReviewPrompt.noteLaunch()
+        }
+        // Rating ask: only right after a drive ends, and only after real use (see ReviewPrompt).
+        .onChange(of: AppModel.shared.trip.isActive) { _, active in
+            guard !active else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(4))
+                let nav = AppModel.shared.nav.phase
+                let busy = AppModel.shared.trip.isActive || nav == .navigating || showWelcome || crash.isAlerting
+                if ReviewPrompt.takeTurn(savedDrives: AppModel.shared.trip.history.trips.count, busy: busy) {
+                    requestReview()
+                }
+            }
+        }
         .fullScreenCover(isPresented: $showCameras) {
             NavigationStack { CamerasScreen(onClose: { showCameras = false }) }
+        }
+        // Club friends who started driving (while the app is open).
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                await CrewDrives.shared.poll()
+            }
         }
         #if DEBUG
         .task { applyDebugLaunchArguments() }

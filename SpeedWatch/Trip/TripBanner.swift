@@ -3,6 +3,8 @@ import SwiftUI
 /// Top banner during a trip: current speed and the limit of the nearest zone.
 struct TripBanner: View {
     let trip: TripSession
+    /// Second row with distance, moving and stopped time, and altitude. Tap the banner to hide or show it.
+    @AppStorage("tripClusterStats") private var showStats = true
 
     var body: some View {
         VStack(spacing: 8) {
@@ -28,11 +30,12 @@ struct TripBanner: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if trip.location.auth == .whenInUse {
-                    Button("Enable background alerts") { trip.enableBackgroundAlerts() }
-                        .font(.subheadline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityHint("Lets SpeedWatch warn you with the screen off")
+                .contentShape(Rectangle())
+                .onTapGesture { showStats.toggle() }
+                .accessibilityAction(named: Text(showStats ? "Hide trip stats" : "Show trip stats")) { showStats.toggle() }
+                if showStats {
+                    TripClusterStats(miles: trip.tripMiles, moving: trip.movingSeconds,
+                                     stopped: trip.stoppedSeconds, altitudeFt: trip.altitudeFt)
                 }
                 if trip.location.reducedAccuracy {
                     Button("Turn on Precise Location for accurate alerts") { trip.location.requestFullAccuracy() }
@@ -63,5 +66,39 @@ struct TripBanner: View {
                 Link("Settings", destination: url).font(.subheadline.weight(.semibold))
             }
         }
+    }
+}
+
+/// The trip cluster's second row: distance, time moving, time stopped, altitude.
+struct TripClusterStats: View {
+    let miles: Double
+    let moving: Double
+    let stopped: Double
+    let altitudeFt: Double?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            cell(String(format: miles < 10 ? "%.1f" : "%.0f", miles), "mi")
+            cell(Self.clock(moving), "moving")
+            cell(Self.clock(stopped), "stopped")
+            cell(altitudeFt.map { "\(Int($0.rounded()))" } ?? "--", "ft alt")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tripClusterStats")
+    }
+
+    private func cell(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 0) {
+            Text(value).font(.system(.headline, design: .rounded)).monospacedDigit()
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// 0:42 under an hour, 1:05:12 over.
+    static func clock(_ s: Double) -> String {
+        let t = Int(max(0, s))
+        return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
+                         : String(format: "%d:%02d", t / 60, t % 60)
     }
 }
