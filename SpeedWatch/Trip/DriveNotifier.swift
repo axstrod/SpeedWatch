@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import UserNotifications
 
@@ -25,9 +26,20 @@ enum DriveNotifier {
     static func savedText(_ t: TripRecord) -> (title: String, body: String) {
         let mins = Int((t.duration / 60).rounded())
         let time = mins >= 60 ? "\(mins / 60)h \(mins % 60)m" : "\(mins) min"
-        var body = String(format: "%.1f mi in %@, top speed %.0f mph", t.miles, time, t.maxSpeedMph)
-        if let r = SpeedRating.of(t) { body += ", rating \(r.letter)" }
-        return ("Drive saved", body + ". It's in Drives.")
+        let corners = cornerCount(t)
+        var parts = [String(format: "Top speed %.0f mph", t.maxSpeedMph),
+                     corners == 1 ? "1 corner" : "\(corners) corners",
+                     String(format: "%.1f mi", t.miles),
+                     time]
+        if let r = SpeedRating.of(t) { parts.append("rating \(r.letter)") }
+        return ("Drive saved", parts.joined(separator: " · "))
+    }
+
+    /// Corners and turns along the drive's route (20°+ bends tighter than a 200 m radius).
+    static func cornerCount(_ t: TripRecord) -> Int {
+        let coords = t.path.filter { $0.count >= 2 }.map { CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) }
+        guard coords.count > 2 else { return 0 }
+        return CornerFinder.corners(in: coords).count
     }
 
     static func driveSaved(_ t: TripRecord) {

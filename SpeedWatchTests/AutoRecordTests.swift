@@ -35,7 +35,21 @@ final class AutoRecordTests: XCTestCase {
                            startLat: 37, startLng: -121.9, endLat: 37.04, endLng: -121.9, maxSpeedMph: 52)
         let s = DriveNotifier.savedText(t)
         XCTAssertEqual(s.title, "Drive saved")
-        XCTAssertTrue(s.body.hasPrefix("3.2 mi in 9 min, top speed 52 mph"), s.body)
+        XCTAssertTrue(s.body.hasPrefix("Top speed 52 mph · 0 corners · 3.2 mi · 9 min"), s.body)
+    }
+
+    func testCornersAreCounted() {
+        // Straight 600 m north, a right-angle turn east, 600 m, then a turn north again.
+        var path: [[Double]] = []
+        let kLat = 1 / 110_540.0, kLng = 1 / (111_320.0 * cos(37.0 * .pi / 180))
+        for i in 0...20 { path.append([37.0 + Double(i) * 30 * kLat, -121.9]) }
+        for i in 1...20 { path.append([37.0 + 600 * kLat, -121.9 + Double(i) * 30 * kLng]) }
+        for i in 1...20 { path.append([37.0 + (600 + Double(i) * 30) * kLat, -121.9 + 600 * kLng]) }
+        var t = TripRecord(start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 300), miles: 1.1,
+                           startLat: 37, startLng: -121.9, endLat: 37.01, endLng: -121.89, maxSpeedMph: 30)
+        t.path = path
+        XCTAssertEqual(DriveNotifier.cornerCount(t), 2)
+        XCTAssertTrue(DriveNotifier.savedText(t).body.contains("2 corners"))
     }
 
     func testReadinessListsWhatBlocksRecording() {
