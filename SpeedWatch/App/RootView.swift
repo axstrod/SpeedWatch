@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var look = Appearance.shared
     @AppStorage(MyScenes.onboardedKey) private var onboarded = false
     @State private var showWelcome = false
+    @State private var autoRecordIssues: AutoRecordReadiness?
     @State private var crash = CrashDetector.shared
     @State private var night = NightDrive.shared
     @Environment(\.requestReview) private var requestReview
@@ -65,6 +66,31 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
+        // Auto-record can't work (Location not Always, Motion off...): say so, at most once a day.
+        .task {
+            try? await Task.sleep(for: .seconds(4))
+            let r = await AutoRecordReadiness.current()
+            guard !r.ready, !showWelcome, !showSplash, AutoRecordReadiness.shouldNag() else { return }
+            UserDefaults.standard.set(Date(), forKey: AutoRecordReadiness.nagKey)
+            autoRecordIssues = r
+        }
+        .sheet(item: $autoRecordIssues) { r in
+            NavigationStack {
+                List {
+                    Section {
+                        AutoRecordProblemsView(readiness: r)
+                    } header: {
+                        Text("Drives won't record on their own yet")
+                    } footer: {
+                        Text("You can change how drives record in Garage › Drives.")
+                    }
+                }
+                .navigationTitle("Auto-record")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { autoRecordIssues = nil } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .fullScreenCover(isPresented: $crash.isAlerting) { CrashAlertView() }
         .onChange(of: onboarded) { _, done in if done { showWelcome = false } }
         .onAppear {

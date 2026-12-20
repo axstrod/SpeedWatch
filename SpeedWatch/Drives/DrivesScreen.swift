@@ -10,6 +10,8 @@ struct DrivesScreen: View {
     @State private var period: DriveStats.Period = .week
     @State private var kindFilter: VehicleKind?
     @State private var carLink = CarLink.shared
+    @State private var readiness = AutoRecordReadiness()
+    @Environment(\.scenePhase) private var scenePhase
     private var kindsUsed: [VehicleKind] {
         VehicleKind.allCases.filter { k in history.trips.contains { $0.kind == k } }
     }
@@ -30,6 +32,8 @@ struct DrivesScreen: View {
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
                 }
+                // Something blocks automatic recording: show it first, not at the bottom.
+                if !readiness.ready { autoSection }
                 lifetime
                 recap
                 if !history.trips.isEmpty {
@@ -44,10 +48,15 @@ struct DrivesScreen: View {
                         }
                     }
                 }
-                autoSection
+                if readiness.ready { autoSection }
             }
             .appBackground()
             .navigationTitle("Drives")
+            .task(id: autoDrive?.mode) { readiness = await AutoRecordReadiness.current() }
+            .task(id: carLink.requireCar) { readiness = await AutoRecordReadiness.current() }
+            .onChange(of: scenePhase) { _, p in   // back from Settings
+                if p == .active { Task { readiness = await AutoRecordReadiness.current() } }
+            }
     }
 
     // MARK: Lifetime
@@ -168,6 +177,13 @@ struct DrivesScreen: View {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("autoDetectToggle")
                 if autoDrive.isEnabled {
+                    if readiness.ready {
+                        Label("Ready to record your next drive", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .accessibilityIdentifier("autoRecordReady")
+                    } else {
+                        AutoRecordProblemsView(readiness: readiness)
+                    }
                     Toggle(isOn: Binding(get: { carLink.requireCar }, set: { carLink.requireCar = $0 })) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -182,7 +198,9 @@ struct DrivesScreen: View {
                     .accessibilityIdentifier("autoRequireCar")
                 }
             } footer: {
-                Text(autoDrive.isEnabled && autoDrive.needsAlways
+                Text(autoDrive.isEnabled && !readiness.ready
+                     ? "Fix the items above so drives start and save on their own."
+                     : autoDrive.isEnabled && autoDrive.needsAlways
                      ? "Set Location to \"Always\" in Settings so drives start on their own."
                      : "Starts recording when your phone is in a moving car, stops a few minutes after you park, and logs the drive here with its route. Drive the same trip again with navigation and turn on Ghost to see your last drive in real time. Speed-camera alerts run during these drives too.")
             }

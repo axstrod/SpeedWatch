@@ -66,7 +66,10 @@ final class TripSession {
         if location.auth == .unknown { location.requestWhenInUse() }
     }
 
-    func start(auto: Bool = false) {
+    /// `origin`: where the car sat before an automatic start was noticed (the
+    /// parking spot). It becomes the drive's first point, and the gap to the
+    /// first GPS fix is filled with the road route when the drive saves.
+    func start(auto: Bool = false, origin: CLLocation? = nil) {
         guard !isActive else { return }
         if location.auth == .denied { return }
         autoStarted = auto
@@ -78,6 +81,10 @@ final class TripSession {
         let v = history.vehicle(id: CarLink.shared.connectedVehicleID) ?? history.vehicle(id: history.defaultVehicleID)
         kind = travelMode.cameraAlerts ? (v?.kind ?? .car) : .bicycle
         recorder = TripRecorder(kind: kind, vehicleID: v?.id)
+        if auto, let o = origin, Date().timeIntervalSince(o.timestamp) < 20 * 60, o.horizontalAccuracy >= 0, o.horizontalAccuracy < 200 {
+            recorder.add(.init(lat: o.coordinate.latitude, lng: o.coordinate.longitude,
+                               speed: -1, time: o.timestamp, speedAccuracy: -1, altitude: nil))
+        }
         extraState = ExtraAlertEngine.State()
         hazardState = HazardAlertEngine.State()
         lastEvent = nil

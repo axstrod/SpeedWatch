@@ -52,11 +52,19 @@ final class AutoDriveDetector {
     @ObservationIgnored private var lastInCar: Date?
     @ObservationIgnored private var askedAt: Date?
     @ObservationIgnored private var confirmedAt: Date?
+    /// Where the car was parked (geofence centre) and when we noticed it leave.
+    @ObservationIgnored private var parkedAt: CLLocation?
+    @ObservationIgnored private var departedAt: Date?
+    @ObservationIgnored private var probeFixes: [CLLocation] = []
+    @ObservationIgnored private var wakeTask: UIBackgroundTaskIdentifier = .invalid
 
     init(trip: TripSession) {
         self.trip = trip
         trip.location.onPassiveFix = { [weak self] l in
             MainActor.assumeIsolated { self?.passive(l) }
+        }
+        trip.location.onDeparture = { [weak self] in
+            MainActor.assumeIsolated { self?.departed() }
         }
         // Free for everyone: automatic tracking is never behind a paywall.
         if isEnabled { activate() }
@@ -90,7 +98,9 @@ final class AutoDriveDetector {
     /// Location permission this mode can start drives with right now.
     private var authOK: Bool {
         switch mode {
+        // Without "Always" yet, still record while the app is open rather than nothing.
         case .always: trip.location.auth == .always
+            || (trip.location.auth == .whenInUse && UIApplication.shared.applicationState == .active)
         case .whileOpen: (trip.location.auth == .always || trip.location.auth == .whenInUse)
             && UIApplication.shared.applicationState == .active
         case .never: false
@@ -99,7 +109,10 @@ final class AutoDriveDetector {
 
     private func activate() {
         // Significant-change wake-ups only help with Always (the app is closed otherwise).
-        if mode == .always { trip.location.setSignificantChanges(true) }
+        if mode == .always {
+            trip.location.setSignificantChanges(true)
+            if !trip.isActive, let here = trip.location.lastKnown { armDeparture(at: here) }
+        }
         if CMMotionActivityManager.isActivityAvailable() {
             motion.startActivityUpdates(to: .main) { [weak self] a in
                 guard let a else { return }
@@ -114,6 +127,8 @@ final class AutoDriveDetector {
 
     private func deactivate() {
         trip.location.setSignificantChanges(false)
+        trip.location.stopWatchingDeparture()
+        trip.location.stopProbe()
         motion.stopActivityUpdates()
         timer?.invalidate(); timer = nil
     }
@@ -154,16 +169,69 @@ final class AutoDriveDetector {
         }
     }
 
-    private func passive(_ l: CLLocation) {
+    /// Left the parking geofence: wake GPS briefly and see if this is a drive.
+    private func departed() {
         guard isEnabled, !trip.isActive else { return }
-        if kind != .aircraft, kind != .bicycle, l.speed >= Self.drivingMps { return startIfNeeded(reason: "speed") }
+        departedAt = Date()
+        print("SpeedWatch AUTO left parking spot"); fflush(stdout)
+        wake(reason: "left parking spot")
+    }
+
+    /// Keeps the app running long enough to check motion and GPS after a wake-up.
+    private func wake(reason: String) {
+        guard isEnabled, !trip.isActive, authOK || trip.location.auth == .always else { return }
+        if wakeTask == .invalid {
+            wakeTask = UIApplication.shared.beginBackgroundTask(withName: "drive-check") { [weak self] in
+                MainActor.assumeIsolated { self?.endWake() }
+            }
+        }
+        probeFixes = []
+        trip.location.startProbe(seconds: Self.probeSeconds)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.probeSeconds + 5))
+            guard let self, !self.trip.isActive else { return }
+            self.trip.location.stopProbe()
+            // Not a drive (a walk, a short move): watch the new spot instead.
+            if let here = self.probeFixes.last ?? self.trip.location.lastKnown { self.armDeparture(at: here) }
+            self.endWake()
+        }
+        // Motion history decides it right away when it's sure.
         guard CMMotionActivityManager.isActivityAvailable() else { return }
         motion.queryActivityStarting(from: Date().addingTimeInterval(-300), to: Date(), to: .main) { [weak self] acts, _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                if (acts ?? []).contains(where: { self.moving($0) }) { self.startIfNeeded(reason: "wake") }
+                if (acts ?? []).contains(where: { self.moving($0) }) { self.startIfNeeded(reason: "\(reason), motion") }
             }
         }
+    }
+
+    private func endWake() {
+        guard wakeTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(wakeTask)
+        wakeTask = .invalid
+    }
+
+    static let probeSeconds: TimeInterval = 120
+
+    /// Fixes from significant-change wake-ups and from a departure probe.
+    private func passive(_ l: CLLocation) {
+        guard isEnabled, !trip.isActive else { return }
+        if trip.location.probing {
+            probeFixes.append(l)
+            if DriveEvidence.isDriving(probeFixes, kind: kind) { return startIfNeeded(reason: "gps speed") }
+            return
+        }
+        // A significant change: we've already moved a few hundred metres. Check with GPS.
+        if departedAt == nil || Date().timeIntervalSince(departedAt!) > 600 { departedAt = l.timestamp }
+        if kind != .aircraft, kind != .bicycle, l.speed >= Self.drivingMps { return startIfNeeded(reason: "speed") }
+        wake(reason: "significant change")
+    }
+
+    private func armDeparture(at l: CLLocation) {
+        guard mode == .always else { return }
+        parkedAt = l
+        trip.location.stopWatchingDeparture()
+        trip.location.watchDeparture(from: l)
     }
 
     private func startIfNeeded(reason: String) {
@@ -173,12 +241,30 @@ final class AutoDriveDetector {
             print("SpeedWatch AUTO skipped (\(reason)): car not connected"); fflush(stdout)
             return
         }
-        trip.start(auto: true)
-        if trip.isActive { DriveNotifier.driveStarted(vehicle: trip.history.vehicle(id: CarLink.shared.connectedVehicleID ?? trip.history.defaultVehicleID)) }
+        // The parking spot is the drive's real start; the gap to the first fix gets the road route.
+        // Skip a stale spot (the phone moved far without us noticing).
+        let nearby = parkedAt.flatMap { p in
+            trip.location.lastKnown.map { $0.distance(from: p) < 5_000 } ?? true ? p : nil
+        }
+        let origin = nearby.map {
+            CLLocation(coordinate: $0.coordinate, altitude: 0, horizontalAccuracy: $0.horizontalAccuracy,
+                       verticalAccuracy: -1, timestamp: departedAt ?? Date())
+        }
+        trip.start(auto: true, origin: origin)
+        if trip.isActive {
+            trip.location.stopWatchingDeparture()
+            probeFixes = []
+            endWake()
+            DriveNotifier.driveStarted(vehicle: trip.history.vehicle(id: CarLink.shared.connectedVehicleID ?? trip.history.defaultVehicleID))
+        }
         print("SpeedWatch AUTO trip started (\(reason))"); fflush(stdout)
     }
 
     private func checkParked() {
+        // After a manual drive, or on first setup: watch where the car sits now.
+        if !trip.isActive, mode == .always, parkedAt == nil, !trip.location.probing,
+           let here = trip.location.lastKnown { armDeparture(at: here) }
+        if trip.isActive { parkedAt = nil }
         guard trip.isActive, trip.autoStarted else { return }
         let now = Date()
         let still = now.timeIntervalSince(trip.lastMovedAt)
@@ -213,10 +299,36 @@ final class AutoDriveDetector {
         guard trip.isActive, trip.autoStarted else { return }
         DriveNotifier.clearStillDriving()
         askedAt = nil; confirmedAt = nil
+        let before = trip.history.trips.first
+        let end = trip.location.fix
         trip.stop()
+        // Like Wheelz: a "drive saved" notification with the drive's numbers.
+        if let saved = trip.history.trips.first, saved.id != before?.id || saved.end != before?.end {
+            DriveNotifier.driveSaved(saved)
+        }
+        departedAt = nil
+        if let end { armDeparture(at: end) }
         lastNotDriving = nil
         lastInCar = nil
         print("SpeedWatch AUTO trip stopped"); fflush(stdout)
+    }
+}
+
+/// Is a short burst of GPS fixes a drive (not a walk or a jog)?
+enum DriveEvidence {
+    static func isDriving(_ fixes: [CLLocation], kind: VehicleKind) -> Bool {
+        let threshold: Double = kind == .bicycle ? 4.5 : 6.7   // 10 / 15 mph
+        guard kind != .aircraft else { return false }
+        let good = fixes.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy < 65 }
+        // Two believable speed readings over the threshold.
+        let fast = good.filter { $0.speed >= threshold && ($0.speedAccuracy < 0 || $0.speedAccuracy <= 4) }
+        if fast.count >= 2 { return true }
+        // Or ground covered faster than that, over at least 20 seconds.
+        if let a = good.first, let b = good.last {
+            let dt = b.timestamp.timeIntervalSince(a.timestamp)
+            if dt >= 20, b.distance(from: a) / dt >= threshold { return true }
+        }
+        return false
     }
 }
 

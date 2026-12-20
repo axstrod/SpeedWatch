@@ -21,6 +21,21 @@ enum DriveNotifier {
         Task { await CrewDrives.shared.pingStart() }
     }
 
+    /// "Drive saved" with the numbers, when an automatic drive ends.
+    static func savedText(_ t: TripRecord) -> (title: String, body: String) {
+        let mins = Int((t.duration / 60).rounded())
+        let time = mins >= 60 ? "\(mins / 60)h \(mins % 60)m" : "\(mins) min"
+        var body = String(format: "%.1f mi in %@, top speed %.0f mph", t.miles, time, t.maxSpeedMph)
+        if let r = SpeedRating.of(t) { body += ", rating \(r.letter)" }
+        return ("Drive saved", body + ". It's in Drives.")
+    }
+
+    static func driveSaved(_ t: TripRecord) {
+        let s = savedText(t)
+        post(id: "drive-saved-\(t.id.uuidString)", title: s.title, body: s.body)
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["drive-started"])
+    }
+
     static func friendStarted(handle: String, car: String?) {
         let body = car.flatMap { $0.isEmpty ? nil : "In their \($0)." } ?? "Open SpeedWatch to see your club's board."
         post(id: "crew-\(handle)", title: "\(handle) started driving", body: body)
