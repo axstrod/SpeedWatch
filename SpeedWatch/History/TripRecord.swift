@@ -56,7 +56,7 @@ enum VehicleKind: String, Codable, CaseIterable, Identifiable {
     var roadAlerts: Bool { self == .car || self == .motorcycle }
     /// Faster than this between fixes is treated as a GPS jump.
     var maxPlausibleMps: Double {
-        switch self { case .car, .motorcycle: 70; case .bicycle: 30; case .aircraft: 340 }
+        switch self { case .car, .motorcycle: 85; case .bicycle: 30; case .aircraft: 340 }
     }
     /// The IRS standard mileage rate covers four-wheeled vehicles only (Rev. Proc. 2019-46).
     var standardMileageRate: Bool { self == .car }
@@ -121,8 +121,9 @@ struct TripRecorder {
     }
 
     static let minMiles = 0.1          // shorter "trips" are discarded
-    /// Faster than this between fixes is a GPS jump (70 m/s ≈ 157 mph for road vehicles).
-    var maxPlausibleMps = 70.0
+    /// Faster than this between fixes is a GPS jump (85 m/s ≈ 190 mph for road vehicles, so the
+    /// speed scale reaches Y-rated 186 mph; spikes below that are caught by the speed checks).
+    var maxPlausibleMps = 85.0
     static let pathSpacingM = 30.0
     /// GPS speeds less certain than this (m/s, about 7 mph) never count toward top speed.
     static let maxSpeedAccuracy = 3.0
