@@ -29,6 +29,7 @@ struct TripBanner: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    VoiceButton()
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { showStats.toggle() }

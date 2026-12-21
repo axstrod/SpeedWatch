@@ -35,6 +35,7 @@ final class AlertPlayer: NSObject, AVSpeechSynthesizerDelegate {
     /// `pan` places corner call-outs left (-1) or right (+1) when the spatial
     /// co-driver is on; centred speech uses the plain synthesizer.
     func say(_ text: String, pan: Double = 0) {
+        guard Voice.shared.mode.speaksAlerts else { return }   // "Voice off": haptics only
         // Activate only while speaking: an active ducking session keeps other
         // audio ducked, so it is released again in didFinish.
         try? session.setActive(true)

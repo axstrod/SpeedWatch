@@ -74,3 +74,16 @@ final class AutoRecordTests: XCTestCase {
         XCTAssertGreaterThan(r.miles, 0.3)
     }
 }
+
+/// The speaker button: everything, alerts only (no turn directions), nothing.
+final class VoiceModeTests: XCTestCase {
+    func testCycleAndWhatIsSpoken() {
+        XCTAssertEqual(VoiceMode.all.next, .alertsOnly)
+        XCTAssertEqual(VoiceMode.alertsOnly.next, .off)
+        XCTAssertEqual(VoiceMode.off.next, .all)
+        XCTAssertTrue(VoiceMode.all.speaksTurns && VoiceMode.all.speaksAlerts)
+        XCTAssertFalse(VoiceMode.alertsOnly.speaksTurns)
+        XCTAssertTrue(VoiceMode.alertsOnly.speaksAlerts)
+        XCTAssertFalse(VoiceMode.off.speaksTurns || VoiceMode.off.speaksAlerts)
+    }
+}

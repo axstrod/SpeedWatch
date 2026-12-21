@@ -337,6 +337,7 @@ struct NavigationBottomBar: View {
             }
             .accessibilityElement(children: .combine)
             Spacer()
+            VoiceButton()
             Button(role: .destructive) { nav.end() } label: {
                 Text("Exit").font(.headline).frame(minWidth: 64, minHeight: 44)
             }

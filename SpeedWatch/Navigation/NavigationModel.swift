@@ -302,6 +302,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     private func say(_ text: String) {
         print("SpeedWatch NAV SPEAK \(text)"); fflush(stdout)
+        guard Voice.shared.mode.speaksTurns else { return }   // muted with the speaker button
         trip.speak(text)
     }
 
