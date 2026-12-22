@@ -82,12 +82,19 @@ enum BikeCoachMath {
     static func corners(_ line: [[Double]]) -> [BikeCue] {
         let p = resample(project(line))
         guard p.count > 2 * window + 2 else { return [] }
-        let h: [Double] = (0..<(p.count - 1)).map { i in
-            atan2(p[i + 1].y - p[i].y, p[i + 1].x - p[i].x) * 180 / .pi
+        // Plain steps: Xcode 26 gives up type-checking this as one map expression.
+        var h: [Double] = []
+        h.reserveCapacity(p.count - 1)
+        for k in 1..<p.count {
+            let dx: Double = p[k].x - p[k - 1].x
+            let dy: Double = p[k].y - p[k - 1].y
+            h.append(atan2(dy, dx) * 180.0 / Double.pi)
         }
         let n = h.count - window
         guard n > 0 else { return [] }
-        let d: [Double] = (0..<n).map { wrap(h[$0 + window] - h[$0]) }
+        var d: [Double] = []
+        d.reserveCapacity(n)
+        for k in 0..<n { d.append(wrap(h[k + window] - h[k])) }
         var cues: [BikeCue] = []
         var i = 0
         while i < d.count {
