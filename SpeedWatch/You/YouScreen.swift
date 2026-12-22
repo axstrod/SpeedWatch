@@ -76,8 +76,6 @@ struct YouScreen: View {
                     NavigationLink { HistoryList(history: history) } label: {
                         Label("History (\(history.trips.count))", systemImage: "clock.arrow.circlepath")
                     }
-                    Label("Saved routes arrive with navigation templates", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                        .foregroundStyle(.secondary)
                 }
 
                 Section("Safety and offline") {
@@ -169,6 +167,13 @@ struct YouScreen: View {
                     Link("Privacy policy", destination: LegalLinks.privacy)
                     Link("Community rules and terms", destination: LegalLinks.terms)
                 } header: { Text("Privacy") }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+                Section {
+                    Text(DataCredits.text)
+                    Link("OpenStreetMap copyright and license", destination: DataCredits.osm)
+                } header: { Text("Map and road data") }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }

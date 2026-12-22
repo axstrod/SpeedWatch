@@ -126,13 +126,13 @@ for t in d["trails"]:
     if t["id"] in PUBLISHED: reps.append(dict(source=WEB, **PUBLISHED[t["id"]]))
     if reps: t["reports"] = reps
     else: t.pop("reports", None)
-NOTES = {  # wording agreed with the app owner: not official, tolerated, rarely enforced
+NOTES = {  # wording agreed with the app owner: not official, check the rules
     "Henry Cowell allows bikes only on four fire roads. Riding here is tolerated but not permitted; possible ticket.":
-        "Henry Cowell officially allows bikes only on four fire roads. Riding here is tolerated and rarely enforced.",
+        "Henry Cowell officially allows bikes only on four fire roads. Check the park's rules before you ride.",
     "UCSC bans bikes on singletrack (code 24). Riding is tolerated but not permitted; possible ticket.":
-        "UCSC rules (code 24) don't permit bikes on singletrack. Riding is tolerated and rarely enforced.",
+        "UCSC rules (code 24) don't permit bikes on singletrack. Check the campus rules before you ride.",
     "Wilder Ranch SP: not an official bike trail. Riders have used it for years, but rangers occasionally give tickets (OpenStreetMap note on Jugs).":
-        "Wilder Ranch SP: not an official bike trail. Riders have used it for years and enforcement is rare (an OpenStreetMap note mentions occasional tickets).",
+        "Wilder Ranch SP: not an official bike trail. Check the park's rules before you ride.",
 }
 for t in d["trails"]:
     t["accessNote"] = NOTES.get(t["accessNote"], t["accessNote"])
@@ -175,7 +175,7 @@ for a in d["accessPoints"]:
     a["note"] = AP_NOTES.get(a["id"], a["note"])
 
 # John (2026-12-11): no "closed" trails in the app, call them unsanctioned; no OpenStreetMap tag talk in notes.
-WILDER_UNS = "Wilder Ranch SP: not an official bike trail. Riders have used it for years and enforcement is rare."
+WILDER_UNS = "Wilder Ranch SP: not an official bike trail. Check the park's rules before you ride."
 for t in d["trails"]:
     n = t.get("accessNote", "")
     if t["access"] == "closed":

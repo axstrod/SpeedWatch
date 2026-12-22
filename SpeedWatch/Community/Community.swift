@@ -140,7 +140,13 @@ final class Community {
         if !caption.isEmpty { row["caption"] = String(caption.prefix(500)) }
         if let spotID { row["spot_id"] = spotID }
         if let roadID { row["road_id"] = roadID }
-        _ = try await api.rest("posts", method: "POST", json: row)
+        do {
+            _ = try await api.rest("posts", method: "POST", json: row)
+        } catch {
+            // Refused (the word filter, a limit): don't leave the photo behind.
+            try? await api.deletePhotos([key])
+            throw error
+        }
         print("SpeedWatch COMMUNITY posted \(key)"); fflush(stdout)
     }
 

@@ -227,7 +227,14 @@ final class SpotStore {
                                   "rarity": car.rarity.rawValue, "photo_key": key]
         if !car.years.isEmpty { row["years"] = String(car.years.prefix(20)) }
         if !caption.isEmpty { row["caption"] = String(caption.prefix(300)) }
-        let data = try await community.api.rest("car_spots", method: "POST", json: row, prefer: "return=representation")
+        let data: Data
+        do {
+            data = try await community.api.rest("car_spots", method: "POST", json: row, prefer: "return=representation")
+        } catch {
+            // Refused (the word filter, a limit): clear the photo so a retry can upload it again.
+            try? await community.api.deletePhotos([key])
+            throw error
+        }
         let id = (try? Community.decoder.decode([SpotPost].self, from: data))?.first?.id
         var c = car
         c.sharedID = id

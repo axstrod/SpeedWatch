@@ -276,7 +276,14 @@ final class BuildStore {
             "p_year": orNull(b.year), "p_scene": orNull(b.scene),
             "p_whp": orNull(b.specs.whp), "p_sheet": sheet, "p_photo_key": photoKey,
         ]
-        let data = try await community.api.rest("rpc/share_build", method: "POST", json: args)
+        let data: Data
+        do {
+            data = try await community.api.rest("rpc/share_build", method: "POST", json: args)
+        } catch {
+            // Refused (the word filter, a limit): don't leave the new photo behind.
+            if let key = photoKey as? String { try? await community.api.deletePhotos([key]) }
+            throw error
+        }
         let id = (try? JSONDecoder().decode(UUID.self, from: data))
             ?? UUID(uuidString: String(data: data, encoding: .utf8)?.trimmingCharacters(in: CharacterSet(charactersIn: "\" \n")) ?? "")
         if let old, let rows = (try? JSONSerialization.jsonObject(with: old)) as? [[String: Any]] {

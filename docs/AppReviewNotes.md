@@ -27,7 +27,7 @@ BACKGROUND MODES
 - Fetch: checks for closures on roads the user chose to watch.
 
 USER CONTENT
-Users can post photos, comments, meets, build sheets, trail reviews and road reports. They must agree to rules with no tolerance for objectionable content or abusive users. Posts and comments can be reported and their authors blocked from the menu or by swiping. Content reported by several people is hidden automatically, and we review reports within 24 hours. Contact: support@curvecrew.com
+Users can post photos, comments, meets, build sheets, trail reviews and road reports. They must agree to rules with no tolerance for objectionable content or abusive users. Text is checked by a word filter before it is saved, and slurs, threats and sexual language are refused. Posts and comments can be reported and their authors blocked from the menu or by swiping. Content reported by several people is hidden automatically, and we review reports within 24 hours. Contact: support@curvecrew.com
 
 AI
 Car spotting and Describe your drive can send a photo or question to Claude by Anthropic. The app says what is sent and asks permission the first time. It can be turned off in Garage > person button > Privacy.

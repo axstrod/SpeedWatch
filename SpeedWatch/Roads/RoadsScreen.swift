@@ -343,7 +343,7 @@ struct RoadsScreen: View {
             } header: {
                 Text("\(store.roads.count) roads · sorted by \(sort.rawValue.lowercased())")
             } footer: {
-                Text("Spirited driving, not racing. Conditions change; posted limits govern.")
+                Text("Spirited driving, not racing. Conditions change; posted limits govern. \(DataCredits.short)")
             }
         }
         .listStyle(.plain)

@@ -90,7 +90,7 @@ struct BriefingView: View {
         if !b.hazards.isEmpty {
             Section("Hazards") {
                 Text(b.hazards.joined(separator: " · ")).font(.subheadline)
-                Text("Seeded Dec 8, unverified. Reports will keep these current.").font(.caption2).foregroundStyle(.secondary)
+                Text("Known trouble spots, not live conditions. Check the road yourself.").font(.caption2).foregroundStyle(.secondary)
             }
         }
         Section("Rally points") {
@@ -136,7 +136,6 @@ struct BriefingView: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { CrashDetector.shared.beforeDrive { run.start(); showRun = true } }
             .accessibilityIdentifier("armRun")
-            Text("Free runs used: \(min(RunModel.completedRuns, 3)) of 3").font(.caption2).foregroundStyle(.secondary)
         }
         .padding(.horizontal)
         .padding(.bottom, 8)

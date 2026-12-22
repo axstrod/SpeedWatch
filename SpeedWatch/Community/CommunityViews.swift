@@ -376,7 +376,7 @@ struct AccountView: View {
                 }
             } footer: {
                 if session?.isAnonymous ?? false {
-                    Text("Your account lives on this phone. Add an email so you can sign back in on a new phone. Sign in with Apple comes later.")
+                    Text("Your account lives on this phone. Add an email so you can sign back in on a new phone.")
                 }
             }
             if session == nil || session?.isAnonymous == true { emailSection }

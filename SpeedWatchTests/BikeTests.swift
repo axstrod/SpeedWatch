@@ -31,7 +31,7 @@ final class BikeTests: XCTestCase {
         XCTAssertEqual(t("Ridge Fire Road")?.access, .open)
         XCTAssertEqual(t("Sweetness")?.access, .unsanctioned)
         XCTAssertEqual(t("Star Wars")?.access, .unsanctioned)
-        XCTAssertEqual(BikeTrail.Access.unsanctioned.label, "Unsanctioned: not official, riding tolerated, rarely enforced")
+        XCTAssertEqual(BikeTrail.Access.unsanctioned.label, "Unsanctioned: not officially open to bikes")
         XCTAssertEqual(t("Lower Magic Carpet")?.kind, .segment)
         XCTAssertEqual(t("Rincon Connector Trail")?.kind, .connector)
         XCTAssertEqual(t("U-Con Trail")?.alt, ["University Connector"])
