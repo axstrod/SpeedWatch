@@ -281,7 +281,7 @@ final class BuildStore {
             data = try await community.api.rest("rpc/share_build", method: "POST", json: args)
         } catch {
             // Refused (the word filter, a limit): don't leave the new photo behind.
-            if let key = photoKey as? String { try? await community.api.deletePhotos([key]) }
+            if error is SupabaseError, let key = photoKey as? String { try? await community.api.deletePhotos([key]) }
             throw error
         }
         let id = (try? JSONDecoder().decode(UUID.self, from: data))

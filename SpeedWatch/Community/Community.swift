@@ -144,7 +144,7 @@ final class Community {
             _ = try await api.rest("posts", method: "POST", json: row)
         } catch {
             // Refused (the word filter, a limit): don't leave the photo behind.
-            try? await api.deletePhotos([key])
+            if error is SupabaseError { try? await api.deletePhotos([key]) }
             throw error
         }
         print("SpeedWatch COMMUNITY posted \(key)"); fflush(stdout)

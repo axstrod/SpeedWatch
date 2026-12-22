@@ -232,7 +232,7 @@ final class SpotStore {
             data = try await community.api.rest("car_spots", method: "POST", json: row, prefer: "return=representation")
         } catch {
             // Refused (the word filter, a limit): clear the photo so a retry can upload it again.
-            try? await community.api.deletePhotos([key])
+            if error is SupabaseError { try? await community.api.deletePhotos([key]) }
             throw error
         }
         let id = (try? Community.decoder.decode([SpotPost].self, from: data))?.first?.id
