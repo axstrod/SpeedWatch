@@ -352,6 +352,7 @@ struct AccountView: View {
     @State private var email = ""
     @State private var code = ""
     @State private var codeSent = false
+    @State private var emailTaken = false
     @State private var message: String?
     @State private var confirmDelete = false
     @State private var working = false
@@ -378,24 +379,11 @@ struct AccountView: View {
                     Text("Your account lives on this phone. Add an email so you can sign back in on a new phone. Sign in with Apple comes later.")
                 }
             }
-            if session == nil || session?.isAnonymous == true {
-                Section("Email sign-in") {
-                    TextField("you@example.com", text: $email)
-                        .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    if codeSent {
-                        TextField("Code from the email", text: $code).keyboardType(.numberPad)
-                        Button("Verify code") { run { try await community.api.verifyEmailCode(email, code: code); try await community.loadProfile(); codeSent = false; message = "Signed in." } }
-                            .disabled(code.filter(\.isNumber).count < 6)
-                    } else {
-                        Button("Email me a code") { run { try await community.api.sendEmailCode(email); codeSent = true; message = "Check your email for the code." } }
-                            .disabled(!email.contains("@"))
-                    }
-                }
-            }
+            if session == nil || session?.isAnonymous == true { emailSection }
             if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
             if session != nil {
                 Section {
-                    Button("Sign out") { community.signOut() }
+                    Button("Sign out") { community.signOut(); codeSent = false; code = ""; message = nil }
                     Button("Delete account", role: .destructive) { confirmDelete = true }
                 } footer: {
                     Text("Deleting removes your profile, photos, comments, reactions and reports from the server. Drives and cars stay on this phone.")
@@ -407,8 +395,41 @@ struct AccountView: View {
         .disabled(working)
         .task { try? await community.api.refreshUser(); try? await community.loadProfile() }
         .sheet(isPresented: $pickingHandle) { ProfileSetupSheet(community: community) {} }
+        .alert("This email already has an account", isPresented: $emailTaken) {
+            Button("Sign in to it") { sendCode(toExistingAccount: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("We'll email you a code to sign in. Anything you posted from this phone's temporary account stays with that one and won't move over. Drives and cars stay on this phone.")
+        }
         .confirmationDialog("Delete your account and everything you've posted?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { run { try await community.deleteAccount(); message = "Account deleted." } }
+        }
+    }
+
+    private var emailSection: some View {
+        Section("Email sign-in") {
+            TextField("you@example.com", text: $email)
+                .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+            if codeSent {
+                TextField("Code from the email", text: $code).keyboardType(.numberPad)
+                Button("Verify code") { run { try await community.api.verifyEmailCode(email, code: code); try await community.loadProfile(); codeSent = false; message = "Signed in." } }
+                    .disabled(code.filter(\.isNumber).count < 6)
+                Button("Use a different email or resend") { codeSent = false; code = ""; message = nil }
+            } else {
+                Button("Email me a code") { sendCode() }
+                    .disabled(!email.contains("@"))
+            }
+        }
+    }
+
+    private func sendCode(toExistingAccount: Bool = false) {
+        run {
+            do {
+                try await community.api.sendEmailCode(email, toExistingAccount: toExistingAccount)
+                code = ""; codeSent = true; message = "Check your email for the code."
+            } catch SupabaseError.emailTaken {
+                message = nil; emailTaken = true
+            }
         }
     }
 

@@ -43,6 +43,8 @@ enum SupabaseError: LocalizedError {
     case badResponse
     /// The user said no to sending this to the AI service (AIConsent).
     case aiDeclined
+    /// The email belongs to another account, so it can't be added to this one.
+    case emailTaken
 
     var errorDescription: String? {
         switch self {
@@ -50,7 +52,14 @@ enum SupabaseError: LocalizedError {
         case .notSignedIn: return "Not signed in"
         case .badResponse: return "Unexpected server response"
         case .aiDeclined: return "AI answers are off (You › Privacy)"
+        case .emailTaken: return "This email already has an account"
         }
+    }
+
+    /// The auth server's refusal to add an email that another account uses.
+    var isEmailTaken: Bool {
+        if case .http(let code, let msg) = self { return code == 422 && msg.lowercased().contains("already been registered") }
+        return false
     }
 
     /// The friendliest message in a Supabase error body.
@@ -90,22 +99,38 @@ final class Supabase {
         try store(json)
     }
 
-    /// Emails a 6-digit code. When already signed in anonymously, the email is
-    /// attached to the existing account instead, so posts are kept.
-    func sendEmailCode(_ email: String) async throws {
-        try? await refreshUser()
-        if let s = session, s.isAnonymous {
-            _ = try await request("auth/v1/user?redirect_to=\(Self.redirectParam)", method: "PUT", json: ["email": email],
-                                  token: try await validToken())
-        } else {
-            _ = try await auth("otp?redirect_to=\(Self.redirectParam)", body: ["email": email, "create_user": true])
+    /// What the last emailed code is for, so it's checked the right way.
+    enum EmailCode: String { case signIn = "email", addEmail = "email_change" }
+    @ObservationIgnored private var emailCode: EmailCode?
+
+    /// Emails a sign-in code. When already signed in anonymously, the email is
+    /// added to that account instead, so posts are kept; if the email has its
+    /// own account this throws `.emailTaken`, and `toExistingAccount: true`
+    /// then signs in to that one. The current session stays until the code is
+    /// verified.
+    func sendEmailCode(_ email: String, toExistingAccount: Bool = false) async throws {
+        if !toExistingAccount {
+            try? await refreshUser()
+            if let s = session, s.isAnonymous {
+                do {
+                    _ = try await request("auth/v1/user?redirect_to=\(Self.redirectParam)", method: "PUT", json: ["email": email],
+                                          token: try await validToken())
+                } catch let e as SupabaseError where e.isEmailTaken {
+                    throw SupabaseError.emailTaken
+                }
+                emailCode = .addEmail
+                return
+            }
         }
+        _ = try await auth("otp?redirect_to=\(Self.redirectParam)", body: ["email": email, "create_user": !toExistingAccount])
+        emailCode = .signIn
     }
 
     func verifyEmailCode(_ email: String, code: String) async throws {
-        let type = (session?.isAnonymous ?? false) ? "email_change" : "email"
-        let json = try await auth("verify", body: ["type": type, "email": email, "token": code])
+        let type = emailCode ?? ((session?.isAnonymous ?? false) ? .addEmail : .signIn)
+        let json = try await auth("verify", body: ["type": type.rawValue, "email": email, "token": code])
         if json["access_token"] != nil { try store(json) } else { try await refresh() }
+        emailCode = nil
     }
 
     private static var redirectParam: String {
@@ -157,6 +182,7 @@ final class Supabase {
 
     func signOut() {
         session = nil
+        emailCode = nil
         Keychain.delete(Self.keychainAccount)
     }
 

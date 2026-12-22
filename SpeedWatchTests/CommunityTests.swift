@@ -18,6 +18,36 @@ final class CommunityTests: XCTestCase {
         XCTAssertNil(AuthSession.from(json: ["msg": "nope"]))
     }
 
+    func testEmailTakenIsRecognised() {
+        let body = Data(#"{"code":422,"error_code":"email_exists","msg":"A user with this email address has already been registered"}"#.utf8)
+        XCTAssertTrue(SupabaseError.http(422, SupabaseError.message(from: body)).isEmailTaken)
+        XCTAssertFalse(SupabaseError.http(422, "Unable to validate email address: invalid format").isEmailTaken)
+        XCTAssertFalse(SupabaseError.http(429, "email rate limit exceeded").isEmailTaken)
+        XCTAssertFalse(SupabaseError.notSignedIn.isEmailTaken)
+    }
+
+    /// Reinstall case: a temporary account is signed in and the email already
+    /// has its own account. The code must be sent and checked as a sign-in.
+    func testSigningInToAnExistingAccountFromATemporaryOne() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [AuthStub.self]
+        AuthStub.calls = []
+        let api = Supabase(http: URLSession(configuration: config))
+        defer { api.signOut() }
+        try await api.signInAnonymously()
+        do {
+            try await api.sendEmailCode("j@x.com")
+            XCTFail("expected emailTaken")
+        } catch SupabaseError.emailTaken {}
+        XCTAssertEqual(api.session?.userID, "temp")
+        try await api.sendEmailCode("j@x.com", toExistingAccount: true)
+        XCTAssertEqual(api.session?.userID, "temp", "the temporary session stays until the code is checked")
+        try await api.verifyEmailCode("j@x.com", code: "12345678")
+        XCTAssertEqual(api.session?.userID, "mine")
+        XCTAssertEqual(api.session?.isAnonymous, false)
+        XCTAssertEqual(AuthStub.calls.suffix(2), ["POST otp", "POST verify email"])
+    }
+
     func testJWTSubject() {
         // header.payload.signature with payload {"sub":"abc-123","role":"authenticated"}
         let payload = Data(#"{"sub":"abc-123","role":"authenticated"}"#.utf8).base64EncodedString()
@@ -58,5 +88,52 @@ final class CommunityTests: XCTestCase {
         let fire = try XCTUnwrap(p.tally(me: "00000000-0000-0000-0000-00000000000b").first { $0.emoji == "🔥" })
         XCTAssertEqual(fire.count, 2)
         XCTAssertTrue(fire.mine)
+    }
+}
+
+/// A pretend auth server where j@x.com already belongs to the account "mine".
+private final class AuthStub: URLProtocol {
+    nonisolated(unsafe) static var calls: [String] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let path = request.url!.lastPathComponent
+        let body = Self.body(of: request)
+        let type = body["type"] as? String
+        Self.calls.append([request.httpMethod ?? "", path, type].compactMap { $0 }.joined(separator: " "))
+        func tokens(_ id: String, anonymous: Bool) -> String {
+            #"{"access_token":"a","refresh_token":"r","expires_in":3600,"user":{"id":"\#(id)","email":"\#(anonymous ? "" : "j@x.com")","is_anonymous":\#(anonymous)}}"#
+        }
+        var status = 200
+        var json = "{}"
+        switch (request.httpMethod, path) {
+        case ("POST", "signup"): json = tokens("temp", anonymous: true)
+        case ("GET", "user"): json = #"{"id":"temp","email":"","is_anonymous":true}"#
+        case ("PUT", "user"):
+            status = 422
+            json = #"{"code":422,"error_code":"email_exists","msg":"A user with this email address has already been registered"}"#
+        case ("POST", "verify"):
+            if type == "email" { json = tokens("mine", anonymous: false) } else { status = 403; json = #"{"msg":"Token has expired or is invalid"}"# }
+        default: break
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    /// URLSession hands a protocol the body as a stream.
+    private static func body(of request: URLRequest) -> [String: Any] {
+        var data = request.httpBody ?? Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while case let n = stream.read(&buffer, maxLength: buffer.count), n > 0 { data.append(buffer, count: n) }
+        }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 }
