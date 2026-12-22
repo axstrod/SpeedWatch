@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Weekly | `com.axstrod.CurveCrew.premium.weekly` | auto-renewable, 1 week | $2.99 |
 | Monthly | `com.axstrod.CurveCrew.premium.monthly` | auto-renewable, 1 month | $4.99 |
-| Yearly | `com.axstrod.CurveCrew.premium.yearly` | auto-renewable, 1 year | $49.99 |
+| Yearly | `com.axstrod.CurveCrew.premium.annual` | auto-renewable, 1 year | $49.99 |
 | Lifetime | `com.axstrod.CurveCrew.premium.lifetime` | non-consumable | $99.99 |
 
 All subscriptions are in one group, "CurveCrew Premium", at the same level.

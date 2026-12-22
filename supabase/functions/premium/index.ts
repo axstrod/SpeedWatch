@@ -18,7 +18,7 @@ import * as x509 from "npm:@peculiar/x509@1.12.3";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const BUNDLE_ID = "com.axstrod.CurveCrew";
-const PRODUCTS = ["weekly", "monthly", "yearly", "lifetime"].map((p) => `${BUNDLE_ID}.premium.${p}`);
+const PRODUCTS = ["weekly", "monthly", "annual", "lifetime"].map((p) => `${BUNDLE_ID}.premium.${p}`);
 // Sandbox is TestFlight and App Review. Only testers on our own team's list can make those.
 const ENVIRONMENTS = ["Production", "Sandbox"];
 // SHA-256 of "Apple Root CA - G3", from apple.com/certificateauthority.

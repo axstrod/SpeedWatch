@@ -6,9 +6,10 @@ import XCTest
 @MainActor
 final class PremiumTests: XCTestCase {
     func testProductIDs() {
-        XCTAssertEqual(PremiumPlan.allCases.map(\.id), ["weekly", "monthly", "yearly", "lifetime"].map { "com.axstrod.CurveCrew.premium.\($0)" })
-        XCTAssertEqual(PremiumPlan(productID: "com.axstrod.CurveCrew.premium.yearly"), .yearly)
-        XCTAssertNil(PremiumPlan(productID: "com.other.app.premium.yearly"))
+        XCTAssertEqual(PremiumPlan.allCases.map(\.id), ["weekly", "monthly", "annual", "lifetime"].map { "com.axstrod.CurveCrew.premium.\($0)" })
+        XCTAssertEqual(PremiumPlan.allCases.map(\.title), ["Weekly", "Monthly", "Yearly", "Lifetime"])
+        XCTAssertEqual(PremiumPlan(productID: "com.axstrod.CurveCrew.premium.annual"), .yearly)
+        XCTAssertNil(PremiumPlan(productID: "com.other.app.premium.annual"))
         XCTAssertNil(PremiumPlan(productID: "com.axstrod.CurveCrew.premium.free"))
     }
 

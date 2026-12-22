@@ -10,7 +10,10 @@ enum Premium {
 
 /// The four ways to buy Premium. They all unlock the same things.
 enum PremiumPlan: String, CaseIterable, Identifiable {
-    case weekly, monthly, yearly, lifetime
+    case weekly, monthly
+    /// The product ID ends in "annual"; people see "Yearly".
+    case yearly = "annual"
+    case lifetime
 
     /// Product IDs in App Store Connect (docs/Premium-setup.md)
     /// and in the "premium" Edge Function. Apple never lets an ID be reused.
@@ -22,7 +25,7 @@ enum PremiumPlan: String, CaseIterable, Identifiable {
         self.init(rawValue: String(productID.dropFirst(Self.prefix.count)))
     }
 
-    var title: String { rawValue.capitalized }
+    var title: String { self == .yearly ? "Yearly" : rawValue.capitalized }
     var period: String {
         switch self {
         case .weekly: "a week"
