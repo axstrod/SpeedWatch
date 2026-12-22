@@ -1,16 +1,37 @@
-# App Review notes (draft)
+# App Review notes
 
-CurveCrew warns drivers as they approach San José's 33 fixed speed-safety cameras.
+Paste into App Store Connect > version page > App Review Information > Notes (4,000-byte limit). "Sign-in required" stays off.
 
-**Location use**
-- Location is used only while a trip is active (the user taps Start). Tapping Stop ends location updates, and the blue location indicator disappears.
-- "When In Use" is requested on first launch. "Always" is requested only after the user starts their first trip, and it is used only so spoken alerts keep working with the screen off during that trip.
-- Background location updates are enabled only while a trip is running.
+```text
+NO LOGIN NEEDED
+The app opens without an account. The first time you use a community feature, it creates an account automatically and asks you to pick a handle and agree to the community rules. No email or password is needed. Adding an email (Garage > person button > Account) is optional and only lets a user sign back in on a new phone. The same screen has Delete account.
 
-**Data**
-- No data leaves the device. There are no accounts, analytics, ads or network calls. Camera locations ship inside the app as a bundled file sourced from the City of San José DOT, with road geometry and speed limits from OpenStreetMap.
+WHAT IT DOES
+CurveCrew finds scenic roads in the San Francisco Bay Area, gives directions, speaks an alert before San Jose's 33 fixed speed safety cameras, lists car meets, track days and shows, and records drives. Camera locations are public City of San Jose data. Alerts are there to help drivers slow to the posted limit. The app is not for racing: leaderboards rank smoothness only, never speed or time.
 
-**How to test**
-1. Launch, allow location, tap Start.
-2. In the simulator, use Features > Location > Custom location or a GPX file from `TestDrives/` to drive through a camera, for example Alum Rock Ave near Kentucky Pl.
-3. A spoken "Speed camera ahead" alert plays once per pass in the camera's direction of travel. Driving more than 11 mph over the limit, as on Branham Ln, plays "Slow down" instead.
+HOW TO TEST
+1. Welcome pages: tap through or Skip, then allow location.
+2. Drive tab: tap "Where to?", enter "Alum Rock Ave, San Jose", then tap Preview drive for a 3D preview, or Start for directions. From outside the Bay Area, distances will be long.
+3. Camera list: Garage > person button > Cameras. Spoken alerts need a moving device near a camera in San Jose.
+4. Twisties tab: open "Bay Area roads by mood".
+5. Meets tab: meets and the live map. Check-in only works at the meet.
+6. Bike tab: UC Santa Cruz area trails. Trails not officially open to bikes are labeled.
+
+PREMIUM
+Garage > person button > CurveCrew Premium shows all four products: weekly, monthly and yearly subscriptions in one group, and a lifetime non-consumable. The page has Restore purchases, Terms and Privacy policy. A free user who opens a locked feature, such as "Describe the drive you want" in Twisties, sees the same page.
+OBD-II link (Garage) needs a Bluetooth LE adapter. With Premium, tap "Try the demo adapter" to test it without hardware.
+
+BACKGROUND MODES
+- Location: camera alerts, directions and drive recording continue with the screen off during a drive. "Always" is only needed if the user turns on automatic recording.
+- Audio: spoken alerts and directions during a drive.
+- Fetch: checks for closures on roads the user chose to watch.
+
+USER CONTENT
+Users can post photos, comments, meets, build sheets, trail reviews and road reports. They must agree to rules with no tolerance for objectionable content or abusive users. Posts and comments can be reported and their authors blocked from the menu or by swiping. Content reported by several people is hidden automatically, and we review reports within 24 hours. Contact: support@curvecrew.com
+
+AI
+Car spotting and Describe your drive can send a photo or question to Claude by Anthropic. The app says what is sent and asks permission the first time. It can be turned off in Garage > person button > Privacy.
+
+CRASH ALERT
+Off by default. After a detected crash the user has 30 seconds to cancel, then the app contacts the person they chose, or opens a ready-to-send message if automatic texting is unavailable. It does not call 911 and says so. To see it: Garage > person button > Crash detection and SOS > "Test the alert". The test sends nothing.
+```
