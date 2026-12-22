@@ -73,7 +73,7 @@ jobs:
   # failed is never retried.
   requeue:
     needs: testflight
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.testflight.result == 'cancelled' && needs.testflight.outputs.started == '' }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && needs.testflight.result == 'cancelled' && needs.testflight.outputs.started == '' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write
