@@ -49,7 +49,7 @@ enum DriveNotifier {
     }
 
     static func friendStarted(handle: String, car: String?) {
-        let body = car.flatMap { $0.isEmpty ? nil : "In their \($0)." } ?? "Open SpeedWatch to see your club's board."
+        let body = car.flatMap { $0.isEmpty ? nil : "In their \($0)." } ?? "Open CurveCrew to see your club's board."
         post(id: "crew-\(handle)", title: "\(handle) started driving", body: body)
     }
 

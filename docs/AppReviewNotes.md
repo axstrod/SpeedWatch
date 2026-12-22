@@ -1,6 +1,6 @@
 # App Review notes (draft)
 
-SpeedWatch warns drivers as they approach San José's 33 fixed speed-safety cameras.
+CurveCrew warns drivers as they approach San José's 33 fixed speed-safety cameras.
 
 **Location use**
 - Location is used only while a trip is active (the user taps Start). Tapping Stop ends location updates, and the blue location indicator disappears.

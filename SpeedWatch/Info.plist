@@ -26,12 +26,12 @@
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>SpeedCameraAlerts</key>
-		<string>Precise location lets SpeedWatch tell which side of the road you're on, so it only warns about cameras facing your direction.</string>
+		<string>Precise location lets CurveCrew tell which side of the road you're on, so it only warns about cameras facing your direction.</string>
 	</dict>
 	<key>NSMotionUsageDescription</key>
 	<string>Detects when you start driving so trips are recorded automatically.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a car you spotted so SpeedWatch can name it.</string>
+	<string>Take a photo of a car you spotted so CurveCrew can name it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Saves your edited car photos from the Photo studio to your library.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

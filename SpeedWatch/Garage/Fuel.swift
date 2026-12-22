@@ -126,7 +126,7 @@ struct FuelLogView: View {
                 Text(String(format: "%d fills · %.1f gal · $%.0f total · $%.2f/gal avg", stats.fills, stats.gallons, stats.spent, stats.avgPrice))
                     .font(.caption).foregroundStyle(.secondary)
             } footer: {
-                Text("MPG needs two full-tank fills. Add the odometer for the best numbers; without it we use the drives SpeedWatch recorded for this car.")
+                Text("MPG needs two full-tank fills. Add the odometer for the best numbers; without it we use the drives CurveCrew recorded for this car.")
             }
             Section("Fill-ups") {
                 ForEach(store.entries(for: vehicle.id)) { f in

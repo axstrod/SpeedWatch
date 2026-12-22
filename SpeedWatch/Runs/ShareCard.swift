@@ -97,7 +97,7 @@ struct StoryCard: View {
                 .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Text("SPEEDWATCH").font(.system(size: 13, weight: .heavy)).tracking(3)
+                Text("CURVECREW").font(.system(size: 13, weight: .heavy)).tracking(3)
                 Spacer()
                 Text("Smooth beats fast").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.6))
             }
@@ -123,7 +123,7 @@ enum RunVideoMaker {
 
     @MainActor
     static func make(_ r: RunRecord) async throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("SpeedWatch-\(r.id.uuidString.prefix(8)).mp4")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("CurveCrew-\(r.id.uuidString.prefix(8)).mp4")
         try? FileManager.default.removeItem(at: url)
         let accent = UIColor(Appearance.shared.accent)
         return try await Task.detached(priority: .userInitiated) {
@@ -234,7 +234,7 @@ enum RunVideoMaker {
         text(stats2, at: CGPoint(x: 90, y: H - 265), size: 40, weight: .semibold, color: .white, width: W - 160)
         paragraph(ShareMedia.disclaimer, in: CGRect(x: 90, y: H - 200, width: W - 180, height: 90), size: 28,
                   color: UIColor(white: 1, alpha: 0.6))
-        text("SPEEDWATCH", at: CGPoint(x: 90, y: H - 95), size: 36, weight: .heavy,
+        text("CURVECREW", at: CGPoint(x: 90, y: H - 95), size: 36, weight: .heavy,
              color: UIColor(white: 1, alpha: 0.6), width: W - 160)
     }
 

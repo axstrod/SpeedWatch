@@ -109,7 +109,7 @@ final class Community {
 
     /// Names that could pass as the app or its staff (same rule as the database).
     nonisolated static func reservedHandle(_ h: String) -> Bool {
-        h.lowercased().range(of: "^(speed_?watch.*|admin.*|official.*|support|help|moderators?|mods?|staff|team|security|system|root|null|undefined)$",
+        h.lowercased().range(of: "^(speed_?watch.*|curve_?crew.*|admin.*|official.*|support|help|moderators?|mods?|staff|team|security|system|root|null|undefined)$",
                              options: .regularExpression) != nil
     }
 

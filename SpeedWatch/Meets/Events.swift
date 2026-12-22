@@ -173,7 +173,7 @@ struct EventDetailView: View {
                     Button { AppRouter.shared.drive(to: e.coordinate, name: e.title) } label: {
                         Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                     }
-                    ShareLink(item: "\(e.title), \(e.when()) at \(e.place). On SpeedWatch.") {
+                    ShareLink(item: "\(e.title), \(e.when()) at \(e.place). On CurveCrew.") {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                     if e.mine {

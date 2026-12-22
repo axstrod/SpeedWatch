@@ -2,8 +2,8 @@ import AppIntents
 import CoreLocation
 import Foundation
 
-/// Siri and Shortcuts: "Find me a twisty road in SpeedWatch", "Report police
-/// in SpeedWatch", "What meets are on in SpeedWatch", night drive, start a drive.
+/// Siri and Shortcuts: "Find me a twisty road in CurveCrew", "Report police
+/// in CurveCrew", "What meets are on in CurveCrew", night drive, start a drive.
 
 enum RoadMoodEntity: String, AppEnum {
     case calm, views, twisty, coast, redwoods, flowing, wine, quiet, lights
@@ -62,7 +62,7 @@ enum QuickReport {
     static func send(_ kind: HazardKind) async throws -> some IntentResult & ProvidesDialog {
         let fix = AppModel.shared.trip.location.fix ?? CLLocationManager().location
         guard let fix, -fix.timestamp.timeIntervalSinceNow < 120 else {
-            return .result(dialog: "I couldn't get your location. Open SpeedWatch and try again.")
+            return .result(dialog: "I couldn't get your location. Open CurveCrew and try again.")
         }
         do {
             try await HazardStore.shared.quickReport(kind, at: fix.coordinate)
@@ -115,7 +115,7 @@ struct StartDriveIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         AppRouter.shared.tab = .drive
         AppModel.shared.trip.start()
-        let said = AppModel.shared.trip.isActive ? "Drive started. Camera alerts are on." : "Allow location for SpeedWatch to start a drive."
+        let said = AppModel.shared.trip.isActive ? "Drive started. Camera alerts are on." : "Allow location for CurveCrew to start a drive."
         return .result(dialog: "\(said)")
     }
 }

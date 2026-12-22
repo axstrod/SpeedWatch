@@ -34,7 +34,7 @@ struct PremiumLockedView: View {
             Image(systemName: icon).font(.system(size: 44)).foregroundStyle(Theme.accent)
             Text(feature).font(.title2.bold())
             Text(blurb).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Label("Part of SpeedWatch Premium", systemImage: "crown.fill")
+            Label("Part of CurveCrew Premium", systemImage: "crown.fill")
                 .font(.headline).foregroundStyle(.orange)
             Text("Drive tracking, camera alerts, navigation, your garage, meets and clubs stay free.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)

@@ -15,7 +15,7 @@ enum AIConsent {
     static var decided: Bool { UserDefaults.standard.string(forKey: defaultsKey) != nil }
     static func set(_ allowed: Bool) { UserDefaults.standard.set(allowed ? "yes" : "no", forKey: defaultsKey) }
 
-    nonisolated static let explanation = "To name a car from your photo, or to pick roads for what you describe, SpeedWatch sends the photo (licence plates blurred, location removed) or your question and a list of nearby roads to Claude, an AI model made by Anthropic. Nothing is used to identify you, and SpeedWatch doesn't keep the photo or the question. If you say no, the phone answers on its own."
+    nonisolated static let explanation = "To name a car from your photo, or to pick roads for what you describe, CurveCrew sends the photo (licence plates blurred, location removed) or your question and a list of nearby roads to Claude, an AI model made by Anthropic. Nothing is used to identify you, and CurveCrew doesn't keep the photo or the question. If you say no, the phone answers on its own."
 
     /// True when the call may go ahead. Asks the first time.
     static func ensure(for function: String) async -> Bool {

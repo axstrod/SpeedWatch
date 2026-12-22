@@ -331,7 +331,7 @@ struct ClubDetailView: View {
                     Spacer()
                     Text(club.inviteCode).font(Theme.instrument(18, weight: .bold))
                 }
-                ShareLink(item: "Join \(club.name) on SpeedWatch: Garage › Clubs › Join, code \(club.inviteCode)") {
+                ShareLink(item: "Join \(club.name) on CurveCrew: Garage › Clubs › Join, code \(club.inviteCode)") {
                     Label("Invite people", systemImage: "person.badge.plus")
                 }
                 Button {
@@ -422,7 +422,7 @@ struct ConvoyMapView: View {
                         Text("\(convoy.others.count + 1) in convoy · code \(v.code)").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    ShareLink(item: "Join my SpeedWatch convoy: Garage › Clubs › Join convoy, code \(v.code)") {
+                    ShareLink(item: "Join my CurveCrew convoy: Garage › Clubs › Join convoy, code \(v.code)") {
                         Image(systemName: "person.badge.plus").font(.title3)
                     }
                 }

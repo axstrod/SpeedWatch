@@ -1,8 +1,8 @@
-# SpeedWatch privacy policy
+# CurveCrew privacy policy
 
 _Last updated: December 17, 2026_
 
-SpeedWatch is an iPhone app for drivers and riders in the San Francisco Bay Area. This page says what the app collects, why, and what you can do about it. Contact: [axstrod0723@gmail.com](mailto:axstrod0723@gmail.com).
+CurveCrew is an iPhone app for drivers and riders in the San Francisco Bay Area. This page says what the app collects, why, and what you can do about it. Contact: [axstrod0723@gmail.com](mailto:axstrod0723@gmail.com).
 
 ## What stays on your phone
 
@@ -10,7 +10,7 @@ Your drives, runs, trip history, cars and build sheets, bookmarks, parking spots
 
 ## Location
 
-SpeedWatch uses your location to warn you about speed cameras, school zones and red-light cameras, to give directions, and to record drives and runs. With "Always" permission it can keep doing this with the screen off and detect drives automatically. Location used for these features stays on your phone.
+CurveCrew uses your location to warn you about speed cameras, school zones and red-light cameras, to give directions, and to record drives and runs. With "Always" permission it can keep doing this with the screen off and detect drives automatically. Location used for these features stays on your phone.
 
 Location leaves your phone only when you use a feature that needs it:
 
@@ -35,7 +35,7 @@ If you allow it (asked the first time, changeable in You › Privacy), two featu
 - **Car spotting:** the photo you took (plates blurred, metadata removed).
 - **Road finder:** your question, the time of day, and a list of candidate roads with distances from you (not your exact location).
 
-SpeedWatch does not keep the photo or question after answering. Anthropic processes it to produce the answer under its commercial terms, which do not allow training on this data. If you say no, the phone answers on its own.
+CurveCrew does not keep the photo or question after answering. Anthropic processes it to produce the answer under its commercial terms, which do not allow training on this data. If you say no, the phone answers on its own.
 
 ## Service providers
 
@@ -54,7 +54,7 @@ No advertising, no tracking across apps, no data sales, no analytics SDKs.
 
 ## Children
 
-SpeedWatch is not directed to children under 13 and community features are not intended for them.
+CurveCrew is not directed to children under 13 and community features are not intended for them.
 
 ## Changes
 

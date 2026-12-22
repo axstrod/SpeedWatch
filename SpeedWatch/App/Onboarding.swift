@@ -21,7 +21,7 @@ struct WelcomeSheet: View {
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
             .appBackground()
-            .navigationTitle(page == 0 ? "Welcome to SpeedWatch" : "")
+            .navigationTitle(page == 0 ? "Welcome to CurveCrew" : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if page < last {

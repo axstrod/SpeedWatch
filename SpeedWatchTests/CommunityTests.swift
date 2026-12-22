@@ -39,6 +39,7 @@ final class CommunityTests: XCTestCase {
         XCTAssertFalse(Community.validHandle("jo"))
         XCTAssertFalse(Community.validHandle("john smith"))
         XCTAssertFalse(Community.validHandle("SpeedWatch_Official"))
+        XCTAssertFalse(Community.validHandle("Curve_Crew"))
         XCTAssertFalse(Community.validHandle("Admin"))
         XCTAssertTrue(Community.validHandle("teamredline"))
     }

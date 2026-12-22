@@ -146,7 +146,7 @@ final class HistoryStore {
     /// Writes the CSV to a temporary file for the share sheet.
     func exportFile(year: Int, businessOnly: Bool) -> URL? {
         let text = MileageLog.csv(trips: trips, odometer: odometer, year: year, businessOnly: businessOnly)
-        let name = businessOnly ? "SpeedWatch-mileage-log-\(year).csv" : "SpeedWatch-trips-\(year).csv"
+        let name = businessOnly ? "CurveCrew-mileage-log-\(year).csv" : "CurveCrew-trips-\(year).csv"
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         do { try text.write(to: file, atomically: true, encoding: .utf8); return file } catch { return nil }
     }
