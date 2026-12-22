@@ -24,24 +24,24 @@ struct AutoRecordReadiness: Equatable, Identifiable {
         var p: [Problem] = []
         switch location {
         case .denied, .unknown:
-            p.append(.init(id: "location", title: "Location is off for SpeedWatch",
-                           fix: "Settings › SpeedWatch › Location › Always"))
+            p.append(.init(id: "location", title: "Location is off for CurveCrew",
+                           fix: "Settings › CurveCrew › Location › Always"))
         case .whenInUse where mode == .always:
             p.append(.init(id: "always", title: "Location is set to \"While Using\", so drives can't start with the app closed",
-                           fix: "Settings › SpeedWatch › Location › Always"))
+                           fix: "Settings › CurveCrew › Location › Always"))
         default: break
         }
         if preciseOff {
             p.append(.init(id: "precise", title: "Precise Location is off, so speed and routes are rough",
-                           fix: "Settings › SpeedWatch › Location › Precise Location on"))
+                           fix: "Settings › CurveCrew › Location › Precise Location on"))
         }
         if motion == .denied || motion == .restricted {
             p.append(.init(id: "motion", title: "Motion & Fitness is off, so the phone can't tell it's in a car",
-                           fix: "Settings › SpeedWatch › Motion & Fitness on"))
+                           fix: "Settings › CurveCrew › Motion & Fitness on"))
         }
         if notificationsOff {
             p.append(.init(id: "notify", title: "Notifications are off, so you won't see drive started or saved alerts",
-                           fix: "Settings › SpeedWatch › Notifications › Allow"))
+                           fix: "Settings › CurveCrew › Notifications › Allow"))
         }
         if requireCar && pairedCars == 0 {
             p.append(.init(id: "car", title: "\"Only when my car is connected\" is on but no car stereo is paired, so only CarPlay starts drives",

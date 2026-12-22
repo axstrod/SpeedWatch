@@ -980,6 +980,6 @@ struct SharedBuildView: View {
         if let w = build.whp { t += ", \(w) whp" }
         t += ", \(build.modCount) mods"
         if !build.tunePlatform.isEmpty { t += ", \(build.tunePlatform)" }
-        return t + ". On SpeedWatch."
+        return t + ". On CurveCrew."
     }
 }

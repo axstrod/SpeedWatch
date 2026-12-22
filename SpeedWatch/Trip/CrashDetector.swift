@@ -48,7 +48,7 @@ struct CrashLogic {
 
 /// Crash detection with an automatic SOS text to an emergency contact.
 /// Runs only while a drive is being recorded. After a detected crash the
-/// phone sounds an alarm for 30 seconds; if nobody taps "I'm OK", SpeedWatch
+/// phone sounds an alarm for 30 seconds; if nobody taps "I'm OK", CurveCrew
 /// texts the contact your location. iPhone 14 and later also have Apple's own
 /// Crash Detection, which calls emergency services; this adds the text to a
 /// friend, which matters most on solo runs with no signal for a call.
@@ -106,7 +106,7 @@ final class CrashDetector {
     var isArmed: Bool { isReady && (armedThisDrive ?? rememberedChoice) }
     @ObservationIgnored private var road: String?
 
-    static let disclaimer = "Crash detection can miss a crash or mistake a hard jolt for one. It doesn't call 911 and doesn't replace Apple's Crash Detection or emergency services. Texts go out automatically only when SpeedWatch's texting service is set up and you have signal; otherwise you get a one-tap button to send it yourself."
+    static let disclaimer = "Crash detection can miss a crash or mistake a hard jolt for one. It doesn't call 911 and doesn't replace Apple's Crash Detection or emergency services. Texts go out automatically only when CurveCrew's texting service is set up and you have signal; otherwise you get a one-tap button to send it yourself."
 
     @ObservationIgnored private let motion = CMMotionManager()
     @ObservationIgnored private let queue = OperationQueue()
@@ -219,7 +219,7 @@ final class CrashDetector {
         road = nil
         findRoad()
         notify()
-        let line = "Crash detected. Tap I'm OK to cancel, or SpeedWatch will text \(contactName.isEmpty ? "your emergency contact" : contactName) in \(Self.countdownSeconds) seconds."
+        let line = "Crash detected. Tap I'm OK to cancel, or CurveCrew will text \(contactName.isEmpty ? "your emergency contact" : contactName) in \(Self.countdownSeconds) seconds."
         speech.speak(AVSpeechUtterance(string: line))
         alarm?.invalidate()
         alarm = Timer.scheduledTimer(withTimeInterval: 1.2, repeats: true) { _ in
@@ -248,7 +248,7 @@ final class CrashDetector {
     }
 
     var message: String {
-        var text = "SpeedWatch crash alert: " + Self.fill(template, name: myName, road: road, time: Date())
+        var text = "CurveCrew crash alert: " + Self.fill(template, name: myName, road: road, time: Date())
         if let l = lastFix {
             text += String(format: " Location: https://maps.apple.com/?ll=%.6f,%.6f&q=Crash", l.coordinate.latitude, l.coordinate.longitude)
             text += " (within about \(Units.distance(max(5, l.horizontalAccuracy))))."
@@ -290,13 +290,13 @@ final class CrashDetector {
         switch sent {
         case .none:
             c.title = "Crash detected"
-            c.body = "Open SpeedWatch and tap I'm OK, or your contact gets a text in \(Self.countdownSeconds) seconds."
+            c.body = "Open CurveCrew and tap I'm OK, or your contact gets a text in \(Self.countdownSeconds) seconds."
         case .some(true):
             c.title = "SOS sent"
             c.body = "\(contactName.isEmpty ? "Your contact" : contactName) got a text with your location."
         case .some(false):
             c.title = "SOS not sent"
-            c.body = "Open SpeedWatch to text \(contactName.isEmpty ? "your contact" : contactName) with one tap."
+            c.body = "Open CurveCrew to text \(contactName.isEmpty ? "your contact" : contactName) with one tap."
         }
         c.sound = .default
         c.interruptionLevel = .active
@@ -448,7 +448,7 @@ struct CrashSettingsScreen: View {
                 Button("Test the alert (sends nothing)") { crash.trigger(test: true) }
                     .disabled(!crash.isReady)
             } footer: {
-                Text("The test shows the alert screen and sounds the alarm, but never texts anyone. Real texts go out through SpeedWatch's server; with no signal you get a one-tap Messages button instead. This doesn't replace Apple's Crash Detection, which calls emergency services on iPhone 14 and later.")
+                Text("The test shows the alert screen and sounds the alarm, but never texts anyone. Real texts go out through CurveCrew's server; with no signal you get a one-tap Messages button instead. This doesn't replace Apple's Crash Detection, which calls emergency services on iPhone 14 and later.")
             }
         }
         .navigationTitle("Crash detection")

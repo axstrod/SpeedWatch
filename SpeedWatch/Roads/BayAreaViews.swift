@@ -52,7 +52,7 @@ struct BayAreaRoadsScreen: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 } footer: {
-                    Text("Ratings are SpeedWatch's own, from maps, road data and local knowledge. Conditions change. Posted limits govern.")
+                    Text("Ratings are CurveCrew's own, from maps, road data and local knowledge. Conditions change. Posted limits govern.")
                 }
                 Section {
                     NavigationLink(value: RoadAskDestination()) {

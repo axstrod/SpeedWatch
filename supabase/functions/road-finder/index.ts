@@ -28,8 +28,8 @@ async function ipHash(req: Request): Promise<string | null> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const SYSTEM = `You help drivers in the SpeedWatch app pick Bay Area roads to drive for fun.
-You get the driver's request and a list of candidate roads with SpeedWatch's 1-5 ratings
+const SYSTEM = `You help drivers in the CurveCrew app pick Bay Area roads to drive for fun.
+You get the driver's request and a list of candidate roads with CurveCrew's 1-5 ratings
 (twisty, flow, views, traffic, pedestrians, cyclists, remote), notes, cautions, distance
 from the driver, and live conditions where checked ("Go", "Go with care", "Wait").
 

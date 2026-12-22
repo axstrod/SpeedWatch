@@ -345,7 +345,7 @@ struct RunCard: View {
                     }
                 }
             }
-            Text("SPEEDWATCH").font(Theme.label(.caption2)).tracking(2).foregroundStyle(.secondary)
+            Text("CURVECREW").font(Theme.label(.caption2)).tracking(2).foregroundStyle(.secondary)
         }
         .padding(18)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))

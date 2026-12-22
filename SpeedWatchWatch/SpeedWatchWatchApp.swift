@@ -154,10 +154,10 @@ struct DrivePage: View {
                 Text(c.capitalized).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
             }
             if !model.phoneReachable {
-                Text("Open SpeedWatch on your iPhone").font(.caption2).foregroundStyle(.secondary)
+                Text("Open CurveCrew on your iPhone").font(.caption2).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("SpeedWatch")
+        .navigationTitle("CurveCrew")
     }
 
     private var over: Bool { (model.speedMph ?? 0) > (model.limit ?? 999) }

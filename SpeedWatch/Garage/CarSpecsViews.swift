@@ -67,7 +67,7 @@ struct CarSpecsFields: View {
             Text("Suspension and power")
         } footer: {
             Text(kind == .car
-                 ? "Measure clearance at the lowest point up front (lip or splitter). Leave it blank and SpeedWatch assumes a typical height for the suspension."
+                 ? "Measure clearance at the lowest point up front (lip or splitter). Leave it blank and CurveCrew assumes a typical height for the suspension."
                  : "Power and weight set which roads suit the bike.")
         }
     }
@@ -154,7 +154,7 @@ struct CarRoadsScreen: View {
                     .accessibilityIdentifier("carRoadRow")
                 }
             } footer: {
-                Text("Matched on SpeedWatch's road ratings, cautions and measured corners. Check the road yourself: surfaces change. Posted limits govern.")
+                Text("Matched on CurveCrew's road ratings, cautions and measured corners. Check the road yourself: surfaces change. Posted limits govern.")
             }
         }
         .appBackground()

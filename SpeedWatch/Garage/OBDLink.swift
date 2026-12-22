@@ -198,7 +198,7 @@ extension OBDLink: CBCentralManagerDelegate, CBPeripheralDelegate {
         let on = c.state == .poweredOn
         MainActor.assumeIsolated {
             if on, state == .scanning { c.scanForPeripherals(withServices: nil) }
-            if !on, state == .scanning { state = .failed("Bluetooth is off or not allowed for SpeedWatch.") }
+            if !on, state == .scanning { state = .failed("Bluetooth is off or not allowed for CurveCrew.") }
         }
     }
 

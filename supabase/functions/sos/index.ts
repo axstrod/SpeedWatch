@@ -44,7 +44,8 @@ Deno.serve(async (req) => {
     return json(400, { message: "need a US or Canada phone number and a message" });
   }
   // The app always sends its own crash alert; anything else isn't an SOS.
-  if (!message.startsWith("SpeedWatch crash alert:")) return json(400, { message: "not a crash alert" });
+  // Both names: builds from before the rename still say SpeedWatch.
+  if (!/^(CurveCrew|SpeedWatch) crash alert:/.test(message)) return json(400, { message: "not a crash alert" });
 
   const ipRaw = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "").trim();
   const ipHash = ipRaw ? await sha(ipRaw) : null;

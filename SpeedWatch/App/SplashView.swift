@@ -34,7 +34,7 @@ struct SplashView: View {
             }
             VStack(spacing: 6) {
                 Spacer()
-                Text("SPEEDWATCH")
+                Text("CURVECREW")
                     .font(.system(size: 30, weight: .heavy, design: .rounded).width(.expanded))
                     .tracking(4)
                     .foregroundStyle(.white)
@@ -49,7 +49,7 @@ struct SplashView: View {
         .contentShape(Rectangle())
         .onTapGesture { onDone() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("SpeedWatch")
+        .accessibilityLabel("CurveCrew")
         .task {
             if reduceMotion {
                 showName = true; sweep = 1

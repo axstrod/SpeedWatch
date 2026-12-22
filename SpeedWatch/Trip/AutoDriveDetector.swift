@@ -9,7 +9,7 @@ import UIKit
 enum AutoRecordMode: String, CaseIterable, Identifiable {
     /// Every drive, even with the app closed (needs "Always" location).
     case always
-    /// Drives start on their own only while SpeedWatch is open (needs only "While Using").
+    /// Drives start on their own only while CurveCrew is open (needs only "While Using").
     case whileOpen
     /// Only when you tap Start.
     case never
@@ -19,8 +19,8 @@ enum AutoRecordMode: String, CaseIterable, Identifiable {
     }
     var detail: String {
         switch self {
-        case .always: "Every drive is logged, even when SpeedWatch is closed. Needs Location set to Always."
-        case .whileOpen: "Drives start on their own while SpeedWatch is open, and keep recording if you lock the phone."
+        case .always: "Every drive is logged, even when CurveCrew is closed. Needs Location set to Always."
+        case .whileOpen: "Drives start on their own while CurveCrew is open, and keep recording if you lock the phone."
         case .never: "Nothing records until you tap Start."
         }
     }

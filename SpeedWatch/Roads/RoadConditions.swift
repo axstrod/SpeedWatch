@@ -247,7 +247,7 @@ actor ConditionsService {
     private func request(_ url: URL) -> URLRequest {
         var r = URLRequest(url: url)
         r.timeoutInterval = 12
-        r.setValue("SpeedWatch iOS app", forHTTPHeaderField: "User-Agent")   // NWS asks every client for one
+        r.setValue("CurveCrew iOS app", forHTTPHeaderField: "User-Agent")   // NWS asks every client for one
         r.setValue("application/geo+json", forHTTPHeaderField: "Accept")
         return r
     }

@@ -16,9 +16,9 @@ jobs:
   build:
     # The survey branch only re-traces roads; it doesn't need a full build.
     if: github.ref != 'refs/heads/claude/survey' && !contains(github.event.head_commit.message, '[trails]') && !contains(github.event.head_commit.message, '[bounds]') && !contains(github.event.head_commit.message, '[elev]') && !contains(github.event.head_commit.message, '[isin]') && !contains(github.event.head_commit.message, '[extra]') && !contains(github.event.head_commit.message, '[milp]') && !contains(github.event.head_commit.message, '[milpelev]') && !contains(github.event.head_commit.message, '[bayarea]') && !contains(github.event.head_commit.message, '[meetsgeo]') && !contains(github.event.head_commit.message, '[ccfeed]')
-    # Arm (macos-15) runners: on 2026-12-20 the Intel ones kept stalling in the
-    # simulator steps. Switch back to macos-15-intel if arm jobs sit queued.
-    runs-on: macos-15
+    # Intel: on 2026-12-22 GitHub had no arm Macs to give (jobs cancelled after
+    # 15 minutes in the queue). Arm (macos-15) is faster when it is available.
+    runs-on: macos-15-intel
     timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
