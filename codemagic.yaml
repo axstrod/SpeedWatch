@@ -1,0 +1,19 @@
+# Backup for .github/workflows/testflight.yml when GitHub has no free Macs.
+# Runs only when started by hand (no triggers), to stay inside the 250 free
+# minutes a month. The variables are secrets in the "appstore" group.
+workflows:
+  testflight:
+    name: CurveCrew TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+      groups:
+        - appstore
+    scripts:
+      - name: Build the app
+        script: tools/ci/testflight.sh archive
+      - name: Sign and upload to TestFlight
+        script: tools/ci/testflight.sh upload
+    artifacts:
+      - archive.log
