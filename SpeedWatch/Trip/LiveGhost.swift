@@ -158,6 +158,7 @@ final class GhostSession {
 /// The Ghost switch, with the date of the drive it replays.
 struct GhostToggle: View {
     @State private var ghost = GhostSession.shared
+    @State private var showPaywall = false
     var compact = false
 
     var body: some View {
@@ -177,8 +178,12 @@ struct GhostToggle: View {
                 .tint(.cyan)
                 .accessibilityIdentifier("ghostToggle")
             } else {
-                Label("Ghost: replay your last drive here (Premium)", systemImage: "crown.fill")
-                    .font(.caption).foregroundStyle(.orange)
+                Button { showPaywall = true } label: {
+                    Label("Ghost: replay your last drive here (Premium)", systemImage: "crown.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $showPaywall) { PaywallSheet(feature: .ghost) }
             }
         }
     }

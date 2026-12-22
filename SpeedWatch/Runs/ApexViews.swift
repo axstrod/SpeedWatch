@@ -56,17 +56,13 @@ struct ApexScreen: View {
     private var recentNotes: [CornerCoachNote] { runs.records.prefix(5).flatMap { $0.coaching ?? [] } }
 
     var body: some View {
+        PremiumGate(.apex) { screen }
+    }
+
+    private var screen: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
-                if !store.isUnlocked {
-                    Label("Your free Apex runs are used. Premium keeps the coach, combos and bests going.", systemImage: "crown.fill")
-                        .font(.subheadline).foregroundStyle(.orange)
-                        .padding().frame(maxWidth: .infinity, alignment: .leading).dashPanel()
-                } else if !Premium.isActive {
-                    Label("Premium preview: \(max(0, ApexStore.trialRuns - p.runs)) free Apex runs left", systemImage: "crown")
-                        .font(.footnote).foregroundStyle(.orange)
-                }
                 Toggle(isOn: $voice) {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -189,7 +185,7 @@ struct ApexCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text("Apex").font(.title3.bold())
-                    if !Premium.isActive { Image(systemName: "crown.fill").font(.caption).foregroundStyle(.orange) }
+                    PremiumCrown().font(.caption)
                 }
                 Text("\(store.profile.level.name) · \(store.profile.xp) XP · \(store.profile.badges.count) badges").font(.subheadline).foregroundStyle(.secondary)
                 ProgressView(value: store.profile.levelProgress).tint(.orange)

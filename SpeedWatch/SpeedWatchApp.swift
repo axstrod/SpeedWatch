@@ -10,6 +10,7 @@ struct SpeedWatchApp: App {
         fflush(stdout)   // stdout is block-buffered when redirected (CI reads it from a file)
         WatchBridge.shared.activate()
         NotificationRouter.shared.install()   // "Still in traffic?" buttons
+        PremiumStore.shared.start()
         _ = AppModel.shared   // starts drive auto-detection on background relaunches too
     }
 
@@ -21,6 +22,7 @@ struct SpeedWatchApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .active {
+                Task { await PremiumStore.shared.refresh() }
                 Task { await RoadWatch.shared.check() }
                 AppModel.shared.autoDrive.appBecameActive()
                 Task { await CrewDrives.shared.poll() }

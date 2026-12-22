@@ -227,7 +227,7 @@ struct CoachPanel: View {
 
     var body: some View {
         NavigationLink {
-            PremiumGate("Cornering coach", blurb: "Replay every corner of this run: braking point, throttle and line.", icon: "gauge.with.dots.needle.67percent") {
+            PremiumGate(.coach) {
                 ScrollView { CoachDashboard(notes: notes, title: title).padding() }
                     .appBackground()
             }
@@ -235,12 +235,16 @@ struct CoachPanel: View {
                 .navigationBarTitleDisplayMode(.inline)
         } label: {
             HStack(spacing: 14) {
-                CoachRing(percent: CornerCoach.cleanPercent(notes), size: 72)
+                if Premium.isActive {
+                    CoachRing(percent: CornerCoach.cleanPercent(notes), size: 72)
+                } else {
+                    PremiumCrown().font(.largeTitle).frame(width: 72, height: 72)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Cornering coach", systemImage: "gauge.with.dots.needle.67percent").font(.headline)
-                    Text(CornerCoach.headline(notes) ?? "").font(.subheadline).foregroundStyle(.secondary)
+                    Text(Premium.isActive ? CornerCoach.headline(notes) ?? "" : "All \(notes.count) corners of this run are graded and ready.").font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
-                    Text("Tap to replay every corner").font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Text(Premium.isActive ? "Tap to replay every corner" : "See them with Premium").font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").foregroundStyle(.secondary)
@@ -258,11 +262,11 @@ struct CoachGarageCard: View {
     var runs: RunStore = .shared
 
     var body: some View {
-        let recent = runs.records.filter { !($0.coaching ?? []).isEmpty }.prefix(10).flatMap { $0.coaching ?? [] }
+        let recent: [CornerCoachNote] = !Premium.isActive ? [] : runs.records.filter { !($0.coaching ?? []).isEmpty }.prefix(10).flatMap { $0.coaching ?? [] }
         HStack(spacing: 16) {
             CoachRing(percent: CornerCoach.cleanPercent(recent), size: 84)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Cornering coach").font(.title3.bold())
+                HStack { Text("Cornering coach").font(.title3.bold()); PremiumCrown().font(.caption) }
                 if recent.isEmpty {
                     Text("Drive a run from The Twisties and every corner gets graded.").font(.subheadline).foregroundStyle(.secondary)
                 } else {

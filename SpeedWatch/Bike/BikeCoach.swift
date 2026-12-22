@@ -183,8 +183,7 @@ final class BikeCoach {
     private(set) var lastCue: String?
     private(set) var jumpSpots: [BikeJumpSpot]
 
-    /// Bike plans or the app-wide premium preview.
-    var available: Bool { availableOverride ?? (BikePass.shared.tier != .none || Premium.isActive) }
+    var available: Bool { availableOverride ?? Premium.isActive }
     /// Tests set this instead of a real plan.
     @ObservationIgnored var availableOverride: Bool?
     var active: Bool { enabled && available }
@@ -383,7 +382,7 @@ struct BikeCoachSettings: View {
             if coach.available {
                 Text("Hit Record and the coach figures out which trail you're on, then calls the turns, switchbacks and steep drops before you get there. Jumps get learned: catch air with the phone on you and it calls that jump on your next lap. Playing music? The voice just dips it for a second. Voice off = calls show on screen and the phone buzzes instead. Both switches are also on the record bar.")
             } else {
-                Text("Part of Trail Pass and All Access. Calls the turns, switchbacks, steep drops and jumps on the trail you're riding.")
+                Text("Part of Premium. Calls the turns, switchbacks, steep drops and jumps on the trail you're riding.")
             }
         }
     }

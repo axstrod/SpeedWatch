@@ -6,7 +6,9 @@
 // Deploy: Supabase dashboard > Edge Functions > Deploy a new function >
 // "road-finder", paste this file. Then Edge Functions > Secrets: add
 //   ANTHROPIC_API_KEY  (from console.anthropic.com > API keys)
-// Needs migration 0011_abuse_limits.sql (reserve_ai). Limits in any 24 hours:
+// Needs migration 0016_premium.sql (reserve_road_ai). Premium only: accounts
+// without a checked purchase get 402. Each purchase gets 60 AI answers in any
+// 30 days (the app picks roads on the phone after that). Limits in any 24 hours:
 // 40 questions per account, 80 per network, 500 for everyone together (the
 // real cap on the Anthropic bill), reserved BEFORE Claude is called so
 // requests sent together can't slip past. Accounts need a handle first.
@@ -17,7 +19,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const LIMITS = { user: 40, ip: 80, everyone: 500 };
+const LIMITS = { month: 60, user: 40, ip: 80, everyone: 500 };
 // What one question may send to Claude (keeps each call small and cheap).
 const MAX_CANDIDATES_JSON = 60_000;
 
@@ -86,16 +88,18 @@ Deno.serve(async (req) => {
   if (candidatesJSON.length > MAX_CANDIDATES_JSON) return json(413, { message: "too many road details" });
   const ids = new Set(candidates.map((c) => String(c.id)));
 
-  const { data: slot, error: slotErr } = await admin.rpc("reserve_ai", {
-    p_kind: "road", p_user: userId, p_ip_hash: await ipHash(req),
+  const { data: slot, error: slotErr } = await admin.rpc("reserve_road_ai", {
+    p_user: userId, p_ip_hash: await ipHash(req), p_month_limit: LIMITS.month,
     p_user_limit: LIMITS.user, p_ip_limit: LIMITS.ip, p_global_limit: LIMITS.everyone,
   });
   if (slotErr || !slot) {
-    console.error("road-finder: reserve_ai failed (is migration 0011 in?)", slotErr);
+    console.error("road-finder: reserve_road_ai failed (is migration 0016 in?)", slotErr);
     return json(503, { message: "road finder isn't available right now" });
   }
   if (!slot.ok) {
     const why: Record<string, [number, string]> = {
+      premium: [402, "Premium needed"],
+      month: [429, "monthly limit reached"],
       handle: [403, "pick a handle first"],
       account: [429, "daily limit reached"],
       network: [429, "daily limit reached on this network"],

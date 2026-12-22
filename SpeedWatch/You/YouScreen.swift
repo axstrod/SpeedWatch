@@ -8,7 +8,6 @@ struct YouScreen: View {
     var cameras: CameraStore = .shared
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
     @State private var showAppearance = false
-    @AppStorage("premiumPreview") private var premiumPreview = false
     @AppStorage(SpatialVoice.defaultsKey) private var spatialCoDriver = true
     @AppStorage(MyScenes.key) private var scenesRaw = ""
     @AppStorage(DriveLiveActivity.defaultsKey) private var liveActivity = true
@@ -48,6 +47,19 @@ struct YouScreen: View {
                         stat("\(history.trips.count)", "drives")
                         stat("\(streak)", "day streak")
                     }
+                }
+
+                Section {
+                    NavigationLink { PaywallView() } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("CurveCrew Premium")
+                                Text(premiumStatus)
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "crown.fill").foregroundStyle(.orange) }
+                    }
+                    .accessibilityIdentifier("youPremium")
                 }
 
                 Section("Community") {
@@ -136,12 +148,6 @@ struct YouScreen: View {
                         } icon: { Image(systemName: "ear.and.waveform") }
                     }
                     .accessibilityIdentifier("spatialCoDriver")
-                    if !Premium.launchFree {
-                        Toggle(isOn: $premiumPreview) {
-                            Label("Premium preview (testing)", systemImage: "crown")
-                        }
-                        .accessibilityIdentifier("premiumPreview")
-                    }
                 }
 
                 Section {
@@ -155,6 +161,7 @@ struct YouScreen: View {
                     Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one.")
                     Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
                     Text("Your account is created when you first post or check in. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
+                    Text("Buying Premium doesn't need an account. If you have one, the server keeps which plan you bought and when it ends, so AI answers work. Payment details stay with Apple.")
                     Text("Location is used while you record or navigate, for automatic drive detection if you turn it on, and to confirm you're at a meet when you check in. Meet check-ins share only that you're there, never your live position.")
                     Text("Leaderboards get your handle and smoothness score for built-in routes, never times, speeds or positions. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when it ends.")
                     Link("Manage or cancel subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
@@ -173,6 +180,11 @@ struct YouScreen: View {
         #if DEBUG
         .task { if UserDefaults.standard.bool(forKey: "SWAppearance") { showAppearance = true } }
         #endif
+    }
+
+    private var premiumStatus: String {
+        guard let plan = PremiumStore.shared.plan else { return "Coaches, trip planner, AI road finder, OBD-II and more" }
+        return plan == .lifetime ? "Yours for life" : "\(plan.title) plan"
     }
 
     private var streak: Int {

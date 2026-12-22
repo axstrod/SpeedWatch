@@ -1,0 +1,52 @@
+import StoreKit
+import StoreKitTest
+import XCTest
+@testable import SpeedWatch
+
+@MainActor
+final class PremiumTests: XCTestCase {
+    func testProductIDs() {
+        XCTAssertEqual(PremiumPlan.allCases.map(\.id), ["weekly", "monthly", "yearly", "lifetime"].map { "com.axstrod.CurveCrew.premium.\($0)" })
+        XCTAssertEqual(PremiumPlan(productID: "com.axstrod.CurveCrew.premium.yearly"), .yearly)
+        XCTAssertNil(PremiumPlan(productID: "com.other.app.premium.yearly"))
+        XCTAssertNil(PremiumPlan(productID: "com.axstrod.CurveCrew.premium.free"))
+    }
+
+    func testBestPlanAndSavings() {
+        XCTAssertNil(PremiumStore.best([]))
+        XCTAssertEqual(PremiumStore.best([.monthly, .lifetime]), .lifetime)
+        let yearly = Decimal(string: "49.99")!, monthly = Decimal(string: "4.99")!
+        XCTAssertEqual(PremiumStore.savings(yearly: yearly, monthly: monthly), 16)
+        XCTAssertNil(PremiumStore.savings(yearly: 60, monthly: monthly), "no saving, no badge")
+    }
+
+    /// Free, then subscribed, then refunded, against Apple's local test store.
+    func testBuyingUnlocksAndRefundLocks() async throws {
+        guard let session = try? SKTestSession(configurationFileNamed: "CurveCrew") else {
+            throw XCTSkip("the local test store isn't available here")
+        }
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        defer { session.clearTransactions() }
+        let store = PremiumStore()
+        await store.refresh()
+        XCTAssertFalse(store.isActive, "free users start locked")
+
+        await store.loadProducts()
+        // Some simulators can't reach the local test store at all; that says nothing about the app.
+        guard store.products.count == 4 else { throw XCTSkip("no StoreKit test products on this simulator") }
+        await store.buy(.monthly)
+        XCTAssertNil(store.notice)
+        XCTAssertEqual(store.plan, .monthly)
+        XCTAssertTrue(store.isActive)
+
+        let bought = try XCTUnwrap(session.allTransactions().first)
+        try session.refundTransaction(identifier: bought.identifier)
+        for _ in 0..<20 where store.isActive {
+            try await Task.sleep(for: .milliseconds(250))
+            await store.refresh()
+        }
+        XCTAssertFalse(store.isActive, "a refund locks Premium again")
+    }
+}

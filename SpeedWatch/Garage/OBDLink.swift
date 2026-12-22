@@ -106,6 +106,11 @@ final class OBDLink: NSObject {
         rpm = nil; throttle = nil; boostPsi = nil; coolantF = nil; speedMph = nil
     }
 
+    /// Premium lapsed or was refunded: stop reading the car.
+    func premiumEnded() {
+        if !Premium.isActive, state != .off { disconnect() }
+    }
+
     /// Simulated adapter for screenshots and trying the screen without hardware.
     func startDemo() {
         disconnect()
@@ -126,7 +131,7 @@ final class OBDLink: NSObject {
 
     // MARK: Run recording: [seconds, rpm, throttle %, boost psi]
 
-    func beginRecording() { recording = isReady ? [] : nil; recordStart = Date() }
+    func beginRecording() { recording = isReady && Premium.isActive ? [] : nil; recordStart = Date() }
     func endRecording() -> [[Double]]? {
         defer { recording = nil }
         guard let r = recording, r.count > 4 else { return nil }

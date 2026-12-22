@@ -149,7 +149,6 @@ struct ApexBadge: Identifiable {
 @Observable
 final class ApexStore {
     static let shared = ApexStore()
-    static let trialRuns = 3
     private(set) var profile: ApexProfile
     private let key = "apexProfile"
 
@@ -157,8 +156,7 @@ final class ApexStore {
         profile = (UserDefaults.standard.data(forKey: key)).flatMap { try? JSONDecoder().decode(ApexProfile.self, from: $0) } ?? ApexProfile()
     }
 
-    /// Premium, or one of the first free runs.
-    var isUnlocked: Bool { Premium.isActive || profile.runs < Self.trialRuns }
+    var isUnlocked: Bool { Premium.isActive }
 
     func finish(route: String, session: ApexSession, hairpinsClean: Int) -> ApexProfile.Outcome {
         let o = profile.finish(route: route, session: session, hairpinsClean: hairpinsClean)

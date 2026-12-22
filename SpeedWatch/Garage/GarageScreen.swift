@@ -58,19 +58,21 @@ struct GarageScreen: View {
                         }
                     }
                     .accessibilityIdentifier("garageClubs")
-                    NavigationLink { PremiumGate("OBD-II link", blurb: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives.", icon: "engine.combustion") { OBDScreen() } } label: {
+                    NavigationLink { PremiumGate(.obd) { OBDScreen() } } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "gauge.with.dots.needle.67percent").font(.title2).foregroundStyle(Theme.accent)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("OBD-II link").font(.headline)
                                 Text("RPM, throttle and boost from a Bluetooth adapter, on every run.").font(.caption).foregroundStyle(.secondary)
                             }
+                            Spacer()
+                            PremiumCrown()
                         }
                     }
                     .accessibilityIdentifier("garageOBD")
                     NavigationLink { ApexScreen() } label: { ApexCard() }
                         .accessibilityIdentifier("garageApex")
-                    NavigationLink { PremiumGate("Cornering coach", blurb: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs.", icon: "gauge.with.dots.needle.67percent") { CornerCoachIntro() } } label: { CoachGarageCard() }
+                    NavigationLink { PremiumGate(.coach) { CornerCoachIntro() } } label: { CoachGarageCard() }
                         .accessibilityIdentifier("garageCoach")
                     NavigationLink { OffroadScreen() } label: {
                         HStack(spacing: 12) {
@@ -106,11 +108,11 @@ struct GarageScreen: View {
                 }
             }
             .sheet(isPresented: $router.showYou) { YouScreen() }
-            .navigationDestination(isPresented: $showCoach) { PremiumGate("Cornering coach", blurb: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs.", icon: "gauge.with.dots.needle.67percent") { CornerCoachIntro() } }
+            .navigationDestination(isPresented: $showCoach) { PremiumGate(.coach) { CornerCoachIntro() } }
             .navigationDestination(isPresented: $showApex) { ApexScreen() }
             .navigationDestination(isPresented: Binding(get: { showDebug != nil }, set: { if !$0 { showDebug = nil } })) {
                 switch showDebug {
-                case "obd": PremiumGate("OBD-II link", blurb: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives.", icon: "engine.combustion") { OBDScreen() }
+                case "obd": PremiumGate(.obd) { OBDScreen() }
                 case "badges": ChallengesScreen()
                 case "clubs": ClubsScreen()
                 case "crash": CrashSettingsScreen()

@@ -36,7 +36,7 @@ struct BikeScreen: View {
                         Color.clear
                     }
                 case .list: BikeListView(store: store)
-                case .rankings: PremiumGate("Trail rankings", blurb: "Every trail ranked: easiest, hardest, best flow, best views and more.", icon: "list.number") { BikeRankingsView(store: store) }
+                case .rankings: PremiumGate(.bikes) { BikeRankingsView(store: store) }
                 case .info: BikeInfoView(store: store)
                 }
             }
@@ -47,7 +47,6 @@ struct BikeScreen: View {
                 if BikePass.shared.isUnlocked(t) { BikeTrailDetail(trail: t, store: store) } else { BikeLockedView(trail: t) }
             }
             .sheet(item: $recorder.finished) { ride in RideReviewSheet(ride: ride) }
-            .onAppear { BikePass.shared.weeklyDrop(trails: store.network.trails) }
             #if DEBUG
             .onAppear(perform: applyDebug)
             #endif
@@ -59,7 +58,6 @@ struct BikeScreen: View {
     #if DEBUG
     private func applyDebug() {
         let d = UserDefaults.standard
-        if let p = d.string(forKey: "SWBikePass"), let tier = BikePass.Tier(rawValue: p) { BikePass.shared.setTier(tier) }
         if let v = d.string(forKey: "SWBikeView"), let m = Mode.allCases.first(where: { $0.rawValue.lowercased() == v || ($0 == .list && v == "list") }) {
             mode = m
         }
@@ -222,7 +220,7 @@ struct BikeTrailCard: View {
             }
             AccessBadge(access: trail.access)
             if !BikePass.shared.isUnlocked(trail) {
-                Text("Local knowledge. Unlock with Trail Pass or All Access.").font(.caption).foregroundStyle(.orange)
+                Text("Local knowledge. Part of Premium.").font(.caption).foregroundStyle(.orange)
             } else {
             HStack(spacing: 14) {
                 stat("Distance", String(format: "%.2f mi", trail.lengthMi))
@@ -380,7 +378,6 @@ struct BikeRow: View {
                 HStack(spacing: 4) {
                     if !BikePass.shared.isUnlocked(trail) { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.orange) }
                     Text(BikePass.shared.name(trail))
-                    if BikePass.shared.newThisWeek == trail.id { Text("NEW").font(.caption2.weight(.heavy)).foregroundStyle(.orange) }
                 }
                 Text("\(trail.kind.title) · \(String(format: "%.2f mi", trail.lengthMi)) · \(trail.access.title)")
                     .font(.caption).foregroundStyle(.secondary)
@@ -479,7 +476,6 @@ struct BikeInfoView: View {
                     }
                 }
             }
-            BikePassPicker()
             BikeCoachSettings()
             Section("Your rides") {
                 if log.rides.isEmpty {
@@ -488,7 +484,7 @@ struct BikeInfoView: View {
                 ForEach(log.rides.prefix(20)) { r in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.startedAt, format: .dateTime.month().day().hour().minute()).font(.subheadline.weight(.semibold))
-                        Text(String(format: "%.2f mi", r.distanceM / 1609.34) + (r.trailIDs.isEmpty ? "" : " · " + r.trailIDs.compactMap { store.trail($0)?.name }.prefix(4).joined(separator: ", ")) + (r.uploadedID != nil ? " · shared" : ""))
+                        Text(String(format: "%.2f mi", r.distanceM / 1609.34) + (r.trailIDs.isEmpty ? "" : " · " + r.trailIDs.compactMap { store.trail($0) }.map { BikePass.shared.name($0) }.prefix(4).joined(separator: ", ")) + (r.uploadedID != nil ? " · shared" : ""))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .swipeActions { Button("Delete", role: .destructive) { log.delete(r) } }

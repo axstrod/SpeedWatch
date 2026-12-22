@@ -11,7 +11,6 @@ import SwiftUI
 @Observable
 final class RoadAsk {
     static let shared = RoadAsk()
-    static let freeQuestions = 3
 
     struct Pick: Identifiable, Hashable {
         var roadID: String
@@ -36,10 +35,6 @@ final class RoadAsk {
     private(set) var status = ""
     var catalog: BayAreaRoads = .shared
 
-    static var used: Int { UserDefaults.standard.integer(forKey: "roadAskUses") }
-    static var questionsLeft: Int { max(0, freeQuestions - used) }
-    static var unlocked: Bool { Premium.isActive || questionsLeft > 0 }
-
     static let examples = [
         "Fast, windy roads with minimal traffic and few pedestrians at night",
         "Calm coastal drive with my parents this Sunday",
@@ -51,8 +46,7 @@ final class RoadAsk {
 
     func send(_ raw: String, origin: CLLocationCoordinate2D?) async {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !busy, Self.unlocked else { return }
-        if !Premium.isActive { UserDefaults.standard.set(Self.used + 1, forKey: "roadAskUses") }
+        guard !text.isEmpty, !busy, Premium.isActive else { return }
         messages.append(Message(role: .user, text: text))
         busy = true
         defer { busy = false; status = "" }
@@ -131,7 +125,7 @@ final class RoadAsk {
             "question": text, "history": history, "local_time": fmt.string(from: now), "dark_now": dark,
             "understood": q.understood, "candidates": cands,
         ]
-        let data = try await Supabase.shared.function("road-finder", json: body)
+        let data = try await callRoadFinder(body)
         struct R: Decodable { struct P: Decodable { var id: String; var why: String }; var reply: String; var picks: [P] }
         let r = try JSONDecoder().decode(R.self, from: data)
         let picks = r.picks.compactMap { p -> Pick? in
@@ -140,6 +134,17 @@ final class RoadAsk {
         }
         guard !picks.isEmpty || !r.reply.isEmpty else { throw URLError(.cannotParseResponse) }
         return Message(role: .answer, text: r.reply, picks: picks)
+    }
+
+    /// 402 = the server hasn't seen this purchase for this account yet (bought
+    /// before signing in, or renewed): show it the purchase, then ask once more.
+    private func callRoadFinder(_ body: [String: Any]) async throws -> Data {
+        do {
+            return try await Supabase.shared.function("road-finder", json: body)
+        } catch let e as SupabaseError {
+            guard case .http(402, _) = e, await PremiumStore.shared.sync(force: true) else { throw e }
+            return try await Supabase.shared.function("road-finder", json: body)
+        }
     }
 
     // MARK: On-phone answer
@@ -163,8 +168,11 @@ final class RoadAsk {
             note = "Matched on your phone. AI answers are off; turn them on in You › Privacy."
         } else if case .http(403, _)? = error as? SupabaseError {
             note = "Matched on your phone. Pick a handle in You › Account to get full AI answers."
-        } else if case .http(429, _)? = error as? SupabaseError {
-            note = "Matched on your phone: today's AI question limit is used up."
+        } else if case .http(402, _)? = error as? SupabaseError {
+            note = "Matched on your phone. The server couldn't confirm your Premium yet; try again in a minute."
+        } else if case .http(429, let why)? = error as? SupabaseError {
+            note = why.contains("month") ? "Matched on your phone: your 60 AI answers for the last 30 days are used up."
+                                         : "Matched on your phone: today's AI question limit is used up."
         } else {
             note = "Matched on your phone (no connection to the AI right now)."
         }
@@ -249,11 +257,6 @@ struct RoadAskScreen: View {
                 }
                 .buttonStyle(.plain)
             }
-            if !Premium.isActive {
-                Label(RoadAsk.questionsLeft > 0 ? "Premium preview: \(RoadAsk.questionsLeft) of \(RoadAsk.freeQuestions) free questions left"
-                                                : "Free questions used. Premium keeps it going.",
-                      systemImage: "crown").font(.footnote).foregroundStyle(Theme.accent)
-            }
         }
     }
 
@@ -268,19 +271,18 @@ struct RoadAskScreen: View {
 
     private var inputBar: some View {
         HStack(spacing: 8) {
-            TextField(RoadAsk.unlocked ? "What are you in the mood for?" : "Premium needed for more questions", text: $draft, axis: .vertical)
+            TextField("What are you in the mood for?", text: $draft, axis: .vertical)
                 .lineLimit(1...4)
                 .focused($focused)
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 18))
-                .disabled(!RoadAsk.unlocked)
                 .submitLabel(.send)
                 .onSubmit(send)
                 .accessibilityIdentifier("roadAskField")
             Button(action: send) {
                 Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
             }
-            .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || model.busy || !RoadAsk.unlocked)
+            .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || model.busy)
             .accessibilityLabel("Send")
         }
         .padding(.horizontal).padding(.vertical, 8)

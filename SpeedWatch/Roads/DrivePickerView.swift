@@ -27,11 +27,6 @@ struct DrivePickerView: View {
                                 .accessibilityIdentifier("driveType-\(t.rawValue)")
                         }
                     }
-                    if !Premium.isActive {
-                        Label(Premium.trialLeft > 0 ? "Premium preview: \(Premium.trialLeft) of \(Premium.trialPicks) free picks left" : "Free picks used. Premium shows every match.",
-                              systemImage: "crown")
-                            .font(.footnote).foregroundStyle(Theme.accent)
-                    }
                 }
                 .padding()
             }
@@ -95,8 +90,6 @@ struct DriveResults: View {
     let onRoute: (CLLocationCoordinate2D, String) -> Void
     @AppStorage("drivePickerRadius") private var radius = 30.0
     @State private var focus: DriveEntry?
-    @State private var unlocked = Premium.unlocked
-    @State private var counted = false
     @State private var position: MapCameraPosition = .automatic
 
     private var results: [DriveEntry] { catalog.recommendations(type, from: origin, maxMi: radius) }
@@ -106,17 +99,15 @@ struct DriveResults: View {
             Section {
                 Map(position: $position) {
                     UserAnnotation()
-                    ForEach(Array(results.enumerated()), id: \.element.id) { i, d in
+                    ForEach(results) { d in
                         let line = catalog.line(d)
                         if line.count > 1 {
                             MapPolyline(coordinates: line)
                                 .stroke((focus == nil || focus == d) ? Theme.accent : Color.gray.opacity(0.5),
                                         style: StrokeStyle(lineWidth: focus == d ? 6 : 4, lineCap: .round))
                         }
-                        if unlocked || i == 0 {
-                            ForEach(d.pullouts) { p in
-                                Marker(p.name, systemImage: "parkingsign", coordinate: p.coordinate).tint(.blue)
-                            }
+                        ForEach(d.pullouts) { p in
+                            Marker(p.name, systemImage: "parkingsign", coordinate: p.coordinate).tint(.blue)
                         }
                     }
                 }
@@ -136,21 +127,9 @@ struct DriveResults: View {
             }
             ForEach(Array(results.enumerated()), id: \.element.id) { i, d in
                 Section {
-                    if unlocked || i == 0 {
-                        DriveCard(entry: d, shape: catalog.stats[d.id], distanceMi: catalog.distanceMi(d, from: origin),
-                                  rank: i + 1, onFocus: { focus = d; frame(d) },
-                                  onRoute: { c, n in onRoute(c, n) }, start: catalog.start(d), line: catalog.line(d))
-                    } else {
-                        LockedRow(name: d.name)
-                    }
-                }
-            }
-            if !unlocked && results.count > 1 {
-                Section {
-                    Label("Premium shows all \(results.count) matches with pull-offs and routing.", systemImage: "crown.fill")
-                        .foregroundStyle(Theme.accent)
-                    Text("Turn on Premium preview in You › Settings to try it. Purchases arrive with accounts.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    DriveCard(entry: d, shape: catalog.stats[d.id], distanceMi: catalog.distanceMi(d, from: origin),
+                              rank: i + 1, onFocus: { focus = d; frame(d) },
+                              onRoute: { c, n in onRoute(c, n) }, start: catalog.start(d), line: catalog.line(d))
                 }
             }
             Section {
@@ -165,9 +144,6 @@ struct DriveResults: View {
         .appBackground()
         .navigationTitle(type.title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            if !counted { counted = true; Premium.usePick() }
-        }
     }
 
     private func frame(_ d: DriveEntry) {
@@ -180,20 +156,6 @@ struct DriveResults: View {
             position = .region(MKCoordinateRegion(center: .init(latitude: (lats.max()! + lats.min()!) / 2,
                                                                 longitude: (lngs.max()! + lngs.min()!) / 2), span: span))
         }
-    }
-}
-
-private struct LockedRow: View {
-    let name: String
-    var body: some View {
-        HStack {
-            Image(systemName: "lock.fill").foregroundStyle(Theme.accent)
-            Text(name).font(.headline).redacted(reason: .placeholder)
-            Spacer()
-            Text("Premium").font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Locked premium match")
     }
 }
 

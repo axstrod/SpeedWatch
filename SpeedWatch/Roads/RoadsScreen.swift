@@ -81,17 +81,21 @@ struct RoadsScreen: View {
             .navigationDestination(for: SavedRoute.self) { r in BriefingView(route: r) }
             .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
             .navigationDestination(for: GoldenHourDestination.self) { _ in GoldenHourScreen() }
-            .navigationDestination(for: TripsDestination.self) { _ in PremiumGate("Road trip planner", blurb: "Plan trips across California on its best driving roads, with stops, legs and seasonal closures.", icon: "map") { TripsScreen() } }
+            .navigationDestination(for: TripsDestination.self) { _ in PremiumGate(.trips) { TripsScreen() } }
             .navigationDestination(for: BayAreaDestination.self) { _ in BayAreaRoadsScreen(origin: origin) }
             .navigationDestination(for: AreaRoadDestination.self) { d in
                 if let r = BayAreaRoads.shared.road(d.id) { AreaRoadDetail(road: r, origin: origin) }
             }
-            .navigationDestination(for: RoadAskDestination.self) { _ in RoadAskScreen(origin: origin) }
+            .navigationDestination(for: RoadAskDestination.self) { _ in PremiumGate(.ask) { RoadAskScreen(origin: origin) } }
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
             }
             .sheet(isPresented: $showPicker) {
-                DrivePickerView(origin: origin) { c, name in AppRouter.shared.drive(to: c, name: name) }
+                if Premium.isActive {
+                    DrivePickerView(origin: origin) { c, name in AppRouter.shared.drive(to: c, name: name) }
+                } else {
+                    PaywallSheet(feature: .picker)
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -244,7 +248,7 @@ struct RoadsScreen: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if !Premium.launchFree { Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium") }
+                        PremiumCrown()
                     }
                 }
                 .accessibilityIdentifier("roadsAsk")
@@ -257,7 +261,7 @@ struct RoadsScreen: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if !Premium.launchFree { Image(systemName: "crown.fill").foregroundStyle(Theme.accent).accessibilityLabel("Premium") }
+                        PremiumCrown()
                     }
                     .padding(12)
                     .dashPanel(radius: 14)
@@ -274,6 +278,8 @@ struct RoadsScreen: View {
                             Text("Anywhere in California: stops, twisty detours, gas and food along the way.")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                        Spacer()
+                        PremiumCrown()
                     }
                 }
                 .accessibilityIdentifier("roadsTrips")

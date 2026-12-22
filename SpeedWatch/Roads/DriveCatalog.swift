@@ -180,22 +180,3 @@ final class DriveCatalog {
 
     func start(_ d: DriveEntry) -> CLLocationCoordinate2D? { line(d).first ?? d.pullouts.first?.coordinate }
 }
-
-/// Premium soft gate (brief: one flag, nothing hard-blocked yet). Until
-/// subscriptions exist (they need the backend for receipt checks), "premium"
-/// is a preview switch plus a 3-use trial of the drive picker.
-enum Premium {
-    /// App Store v1 launches free: every Premium feature is on for everyone
-    /// and the paywall labels are hidden. Set to false when real subscriptions
-    /// (StoreKit + server receipt checks) ship in an update.
-    static let launchFree = true
-    static let trialPicks = 3
-    static var isActive: Bool { launchFree || UserDefaults.standard.bool(forKey: "premiumPreview") }
-    static var picksUsed: Int { UserDefaults.standard.integer(forKey: "drivePickerUses") }
-    static var trialLeft: Int { max(0, trialPicks - picksUsed) }
-    static var unlocked: Bool { isActive || trialLeft > 0 }
-    static func usePick() {
-        guard !isActive else { return }
-        UserDefaults.standard.set(picksUsed + 1, forKey: "drivePickerUses")
-    }
-}

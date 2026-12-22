@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// First launch: four short pages. What the app does, what Premium is (and
-/// that it's free right now), why it asks for location, then your scene.
+/// First launch: four short pages. What the app does, what Premium adds,
+/// why it asks for location, then your scene.
 struct WelcomeSheet: View {
     @AppStorage(MyScenes.key) private var raw = ""
     @AppStorage(MyScenes.onboardedKey) private var onboarded = false
@@ -81,23 +81,11 @@ struct WelcomeSheet: View {
                 Image(systemName: "crown.fill").font(.title).foregroundStyle(.orange)
                 Text("Premium").font(.title2.bold())
             }
-            if Premium.launchFree {
-                Text("Free while we launch. Every Premium feature is unlocked for everyone right now, no account or payment needed. When subscriptions start, you'll be asked first. Nothing renews on its own.")
-                    .font(.subheadline)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-            } else {
-                Text("The core app is free. Premium adds the tools below.").font(.subheadline)
-            }
+            Text("The core app is free. Premium adds the tools below, and you can get it any time in You. Nothing is charged unless you buy it.")
+                .font(.subheadline)
             Text("What Premium adds").font(.headline)
-            row("text.bubble", "Describe your drive", "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions.")
-            row("gauge.with.needle", "Apex coach", "Corner-by-corner coaching, ghost runs and smoothness scores on measured roads.")
-            row("gauge.with.dots.needle.67percent", "Cornering coach", "Every corner graded: braking point, throttle and line, with trends across your runs.")
-            row("engine.combustion", "OBD-II link", "Live RPM, throttle, boost and coolant from your car on runs and drives.")
-            row("map", "Road trip planner", "Trips across California on its best driving roads, with stops and seasonal closures.")
-            row("bicycle", "Locals-only trails and rankings", "The full UCSC trail network, trail rankings and ride coaching.")
-            Text("Free for everyone, always: drive tracking (automatic or manual) with full stats and history, unlimited cars in your garage, your own car photos, camera alerts, navigation, police and cyclist reports, meets, clubs, car spotting and the road list. No trial that turns into a charge, and no ads.")
+            ForEach(PremiumFeature.allCases) { f in row(f.icon, f.title, f.blurb) }
+            Text("Free for everyone, always: drive tracking (automatic or manual) with full stats and history, unlimited cars in your garage, your own car photos, camera alerts, navigation, police and cyclist reports, meets, clubs, car spotting and the road list. No ads.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
