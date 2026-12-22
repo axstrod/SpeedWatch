@@ -45,8 +45,8 @@ enum AIConsent {
     }
 }
 
-/// Published policy pages (the repository is public, so GitHub serves them).
+/// Published policy pages (source in website/).
 enum LegalLinks {
-    static let privacy = URL(string: "https://github.com/axstrod/speedwatch/blob/main/docs/legal/privacy-policy.md")!
-    static let terms = URL(string: "https://github.com/axstrod/speedwatch/blob/main/docs/legal/community-rules.md")!
+    static let privacy = URL(string: "https://curvecrew.com/privacy")!
+    static let terms = URL(string: "https://curvecrew.com/terms")!
 }
