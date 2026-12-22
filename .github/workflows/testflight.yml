@@ -17,7 +17,7 @@ on:
       runner:
         description: Mac to build on (switch if jobs sit queued)
         type: choice
-        options: [macos-26-intel, macos-26]
+        options: [macos-26-intel, macos-26, macos-15]
         default: macos-26-intel
   push:
     branches: ['claude/**']
@@ -32,13 +32,21 @@ permissions:
 
 jobs:
   testflight:
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    # A test push asks for every kind of Mac, because GitHub sometimes runs out
+    # of one; an upload uses exactly one.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.runner && format('["{0}"]', inputs.runner) || '["macos-26-intel","macos-26","macos-15"]') }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
-      - name: Xcode version
-        run: xcodebuild -version
+      - name: Select the newest Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
 
       - name: Archive (unsigned; signed at export)
         run: |
