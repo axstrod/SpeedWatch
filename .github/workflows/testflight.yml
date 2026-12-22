@@ -19,6 +19,10 @@ on:
         type: choice
         options: [macos-26-intel, macos-26, macos-15]
         default: macos-26-intel
+      attempt:
+        description: Leave at 1 (counts automatic retries when no Mac is free)
+        type: string
+        default: '1'
   push:
     branches: ['claude/**']
     paths: ['.github/workflows/testflight.yml', 'SpeedWatch.xcodeproj/**', 'SpeedWatch/Info.plist']
@@ -39,8 +43,12 @@ jobs:
       matrix:
         runner: ${{ fromJSON(inputs.runner && format('["{0}"]', inputs.runner) || '["macos-26-intel","macos-26","macos-15"]') }}
     runs-on: ${{ matrix.runner }}
+    outputs:
+      started: ${{ steps.started.outputs.yes }}
     timeout-minutes: 90
     steps:
+      - id: started
+        run: echo "yes=1" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
 
       - name: Select the newest Xcode 26
@@ -96,3 +104,28 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+
+  # GitHub drops a job after ~15 minutes if it has no Mac to give. Get back in
+  # line on the next type of Mac, up to 24 times. A build that started and
+  # failed is never retried.
+  requeue:
+    needs: testflight
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.testflight.result == 'cancelled' && needs.testflight.outputs.started == '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNNER_TYPE: ${{ inputs.runner }}
+          ATTEMPT: ${{ inputs.attempt }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          [ "$ATTEMPT" -lt 24 ] || { echo "::error::No Mac after 24 tries"; exit 1; }
+          case "$RUNNER_TYPE" in
+            macos-26-intel) next=macos-26 ;;
+            macos-26) next=macos-15 ;;
+            *) next=macos-26-intel ;;
+          esac
+          gh workflow run testflight.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f upload="$UPLOAD" -f runner="$next" -f attempt="$((ATTEMPT + 1))"
