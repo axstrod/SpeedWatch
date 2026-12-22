@@ -411,7 +411,7 @@ struct AccountView: View {
             TextField("you@example.com", text: $email)
                 .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
             if codeSent {
-                TextField("Code from the email", text: $code).keyboardType(.numberPad)
+                TextField("Code from the email", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
                 Button("Verify code") { run { try await community.api.verifyEmailCode(email, code: code); try await community.loadProfile(); codeSent = false; message = "Signed in." } }
                     .disabled(code.filter(\.isNumber).count < 6)
                 Button("Use a different email or resend") { codeSent = false; code = ""; message = nil }
