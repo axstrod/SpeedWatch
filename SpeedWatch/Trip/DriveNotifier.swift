@@ -98,10 +98,27 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         DriveNotifier.registerCategories()
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let action = response.actionIdentifier
-        let isCheck = response.notification.request.content.categoryIdentifier == DriveNotifier.stillCategory
-        await MainActor.run {
+    // Keep the completion-handler versions of these two. With the `async` versions
+    // Swift calls iOS's completion handler on a background thread, and UIKit then
+    // crashes the app ("Call must be made on main thread") on every notification tap.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        handle(action: response.actionIdentifier,
+               category: response.notification.request.content.categoryIdentifier,
+               completion: completionHandler)
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let options: UNNotificationPresentationOptions =
+            notification.request.identifier == "crash" ? [] : [.banner, .list, .sound]
+        DispatchQueue.main.async { completionHandler(options) }
+    }
+
+    /// Acts on a tap, then calls `completion`, always on the main thread.
+    func handle(action: String, category: String, completion: @escaping () -> Void) {
+        let isCheck = category == DriveNotifier.stillCategory
+        DispatchQueue.main.async {
             switch action {
             case DriveNotifier.keepAction: AppModel.shared.autoDrive.confirmStillDriving()
             case DriveNotifier.endAction: AppModel.shared.autoDrive.endAutoDrive()
@@ -109,10 +126,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
                 AppModel.shared.autoDrive.confirmStillDriving()   // opening it from the banner means you're still there
             default: break
             }
+            completion()
         }
-    }
-
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        notification.request.identifier == "crash" ? [] : [.banner, .list, .sound]
     }
 }
