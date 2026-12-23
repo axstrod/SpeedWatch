@@ -11,12 +11,14 @@ enum BaseMap: String, CaseIterable, Identifiable {
     var icon: String {
         switch self { case .standard: "map"; case .satellite: "globe.americas"; case .hybrid: "square.2.layers.3d" }
     }
-    /// POIs stay suppressed so the camera pins own the screen.
-    var style: MapStyle {
-        switch self {
-        case .standard: .standard(elevation: .flat, pointsOfInterest: .excludingAll)
+    /// Place names only once zoomed in, so the camera pins own the city view.
+    /// Satellite is plain imagery: Apple draws no labels on it at all.
+    func style(placeNames: Bool) -> MapStyle {
+        let places: PointOfInterestCategories = placeNames ? .all : .excludingAll
+        return switch self {
+        case .standard: .standard(elevation: .flat, pointsOfInterest: places)
         case .satellite: .imagery(elevation: .flat)
-        case .hybrid: .hybrid(elevation: .flat, pointsOfInterest: .excludingAll)
+        case .hybrid: .hybrid(elevation: .flat, pointsOfInterest: places)
         }
     }
 }
@@ -112,9 +114,12 @@ struct MapScreen: View {
         }
     }
 
+    /// Neighbourhood scale: close enough for school pins and place names.
+    private var isZoomedIn: Bool { (mapRegion?.span.latitudeDelta ?? .infinity) < 0.08 }
+
     /// Schools inside the current view (with margin), so only a few dozen views exist at once.
     private var schoolsInView: [School] {
-        guard let r = mapRegion, r.span.latitudeDelta < 0.08 else { return [] }
+        guard isZoomedIn, let r = mapRegion else { return [] }
         let dLat = r.span.latitudeDelta * 0.75, dLng = r.span.longitudeDelta * 0.75
         return extras.schools.filter {
             abs($0.lat - r.center.latitude) < dLat && abs($0.lng - r.center.longitude) < dLng
@@ -144,7 +149,7 @@ struct MapScreen: View {
             mapRegion = ctx.region
             mapHeading = ctx.camera.heading
         }
-        .mapStyle(NightDrive.shared.isActive && baseMap == .standard ? NightDrive.mapStyle : baseMap.style)
+        .mapStyle(NightDrive.shared.isActive && baseMap == .standard ? NightDrive.mapStyle : baseMap.style(placeNames: isZoomedIn))
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -459,6 +464,9 @@ struct MapScreen: View {
                   systemImage: trip.isActive ? "stop.fill" : defaultKind.icon)
                 .font(.headline.width(.condensed))
                 .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 12)      // wide fonts (serif) would touch the capsule's edge
                 .frame(minWidth: 96, minHeight: 50)
                 .foregroundStyle(trip.isActive ? .white : .black)
                 .background(trip.isActive ? Color.red : Theme.accent, in: Capsule())
