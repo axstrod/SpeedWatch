@@ -1,0 +1,44 @@
+name: App Store screenshots
+
+# Takes the store pictures in a simulator at a neutral location. Runs when the
+# script changes.
+on:
+  push:
+    paths:
+      - 'tools/ci/appstore-shots.sh'
+      - '.github/workflows/appstore-shots.yml'
+
+concurrency:
+  group: appstore-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    # Either kind of Mac can be out of stock for hours, so ask for both.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+      - name: Take the pictures
+        timeout-minutes: 50
+        run: tools/ci/appstore-shots.sh
+      - name: Print the pictures
+        if: ${{ !cancelled() }}
+        run: |
+          for f in shots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png); [ "$n" = warmup ] && continue
+            sips -s format jpeg -s formatOptions 92 "$f" --out "shots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "shots/$n.jpg"; echo "::endgroup::"
+          done

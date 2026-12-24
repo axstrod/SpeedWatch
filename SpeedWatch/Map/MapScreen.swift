@@ -294,7 +294,8 @@ struct MapScreen: View {
 
     #if DEBUG
     /// CI hooks: `-SWAutoTrip YES` starts a trip (for the simulated drive), `-SWShowHistory`,
-    /// `-SWFlyoverTo lat,lng [-SWFlyoverMode driver]`, `-SWNavigateTo lat,lng`.
+    /// `-SWFlyoverTo lat,lng [-SWFlyoverMode driver]`, `-SWNavigateTo lat,lng`,
+    /// `-SWPlanTo "place name"` (route choices, no guidance).
     /// `-SWMapAt lat,lng` opens zoomed in there, close enough for place names.
     /// (Camera hooks `-SWDistrict` / `-SWSelect` live on the Cameras screen.)
     private func applyDebugLaunchArguments() {
@@ -313,6 +314,9 @@ struct MapScreen: View {
                 if let m = defaults.string(forKey: "SWFlyoverMode").flatMap(FlyoverPlayer.Mode.init(rawValue:)) { flyover?.setMode(m) }
                 print("SpeedWatch FLYOVER started \(flyover.map { Int($0.path.total) } ?? -1) m"); fflush(stdout)
             }
+        }
+        if let place = defaults.string(forKey: "SWPlanTo") {
+            Task { await nav.debugSearch(place) }
         }
         if let dest = defaults.string(forKey: "SWNavigateTo") {
             Task { await nav.debugNavigate(to: dest) }

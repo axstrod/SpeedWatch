@@ -369,6 +369,14 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         start()
     }
 
+    /// Screenshot hook: search for a place by name and show the routes to it.
+    func debugSearch(_ place: String) async {
+        for _ in 0..<40 where trip.location.fix == nil { try? await Task.sleep(for: .milliseconds(500)) }
+        beginSearch()
+        query = place
+        await submit()
+    }
+
     /// CI hook: plan a route from the current location (no guidance).
     func debugPlan(to spec: String) async {
         let parts = spec.split(separator: ",").compactMap { Double($0) }
