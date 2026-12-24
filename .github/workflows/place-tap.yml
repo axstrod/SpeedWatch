@@ -1,0 +1,60 @@
+name: Map taps
+
+# Quick check that places and camera pins on the Drive map answer a tap.
+# The full suite in ios-build.yml runs these too, but takes over an hour.
+on:
+  push:
+    paths:
+      - 'SpeedWatch/Map/**'
+      - 'SpeedWatch/Cameras/CameraLayer.swift'
+      - 'SpeedWatchUITests/PlaceTapUITests.swift'
+      - '.github/workflows/place-tap.yml'
+
+concurrency:
+  group: place-tap-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  taps:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+      - name: Build
+        run: |
+          (tools/ci/fresh-sim.sh > sim.log 2>&1 &)      # boots while the app builds
+          xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme SpeedWatch \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -15 | sed 's/^/::error title=Compile::/'; exit 1; }
+      - name: Tap tests
+        timeout-minutes: 25
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; print([d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v][0])')
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
+          xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch || true
+          xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
+          mkdir -p uishots
+          status=0
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
+            -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
+            -parallel-testing-enabled NO -only-testing:SpeedWatchUITests/PlaceTapUITests > test.log 2>&1 || status=$?
+          grep -E "error:|Test Case .*(passed|failed)|Executed" test.log | sort -u || true
+          grep -E "error:" test.log | sort -u | head -8 | sed 's/^/::error title=Taps::/' || true
+          exit $status
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done
