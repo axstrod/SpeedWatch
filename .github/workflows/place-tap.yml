@@ -19,7 +19,12 @@ permissions:
 
 jobs:
   taps:
-    runs-on: macos-15-intel
+    # Either kind of Mac can be out of stock for hours, so ask for both.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
