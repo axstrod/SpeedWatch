@@ -32,8 +32,10 @@ section{padding-block:clamp(48px,7vw,92px)}
 .tint{background:var(--tint)}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
 .pair p{margin-top:16px;max-width:34em}
-.shots{display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:22px;max-width:520px;justify-self:end}
-.shots .phone:last-child{margin-top:44px}
+.pair .phone{width:min(330px,100%);justify-self:center}.cut{padding-bottom:0}.cut .pair{align-items:end}.cut .pair>div:first-child{padding-bottom:clamp(48px,7vw,92px);align-self:center}.cut .phone{border-bottom:0;border-radius:38px 38px 0 0;box-shadow:none}
+.cut .phone{max-height:560px}
+.pair>h2{align-self:start;font-size:clamp(32px,4vw,48px)}.pair>h2+div>p:first-child{margin-top:0}
+.night{background:var(--plum);color:#fff}
 .care{background:#ffd9c7;color:#33163a}
 .care a{color:#8c2411}
 .care ul{list-style:none;margin:30px 0 26px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:18px 48px}
@@ -57,7 +59,7 @@ details p{padding-bottom:18px}
 .mail{display:inline-flex;align-items:center;min-height:48px;background:var(--plum);border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:600;padding:8px 22px;border-radius:99px;margin:16px 0 4px;overflow-wrap:anywhere}
 footer{background:var(--plum);color:#eadff5;font-size:15px;padding-block:36px}
 footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px}
-@media(max-width:860px){.rows{grid-template-columns:1fr 1fr}.pair,.doc{grid-template-columns:minmax(0,1fr);gap:36px}.shots{justify-self:start}.toc{position:static;grid-template-columns:1fr 1fr;column-gap:24px}}
+@media(max-width:860px){.rows{grid-template-columns:1fr 1fr}.pair,.doc{grid-template-columns:minmax(0,1fr);gap:36px}.cut .pair>div:first-child{padding-bottom:0}.toc{position:static;grid-template-columns:1fr 1fr;column-gap:24px}}
 @media(max-width:640px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .phone{justify-self:center;max-height:360px;width:240px}.rows,.care ul{grid-template-columns:1fr}header .wrap{padding-bottom:4px}nav{gap:0 18px}}
 @media print{header,footer,.toc{display:none}.doc{display:block}.top{background:none;color:#000}.top p{color:#000}}
 .lead{margin-top:14px;max-width:46em}.fine{margin-top:14px;font-size:15px;color:var(--soft)}
