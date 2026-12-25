@@ -23,7 +23,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .ask: "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions. Up to 60 AI answers every 30 days; after that your phone picks the roads."
-        case .coach: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs."
+        case .coach: "Every corner graded on any mountain road or backroad you drive: braking point, throttle and line, with trends over time."
         case .apex: "Combos, levels, personal bests and tips for smooth, clean corners on measured roads."
         case .obd: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives."
         case .trips: "Plan trips across California on its best driving roads, with stops, legs and seasonal closures."

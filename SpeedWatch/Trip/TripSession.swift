@@ -14,6 +14,10 @@ final class TripSession {
     @ObservationIgnored private var hazardState = HazardAlertEngine.State()
     @ObservationIgnored private var hazardRefresh: Task<Void, Never>?
     @ObservationIgnored private var recorder = TripRecorder()
+    /// Grades the corners of any backroad on this drive when it ends.
+    @ObservationIgnored private var coach = DriveCoach()
+    /// A run is on: it grades its own corners, so the drive's coach sits out.
+    @ObservationIgnored var runInProgress = false
     @ObservationIgnored private let player = AlertPlayer()
     @ObservationIgnored private var state = AlertEngine.State()
     @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Trip")
@@ -85,6 +89,7 @@ final class TripSession {
             recorder.add(.init(lat: o.coordinate.latitude, lng: o.coordinate.longitude,
                                speed: -1, time: o.timestamp, speedAccuracy: -1, altitude: nil))
         }
+        coach = DriveCoach()
         extraState = ExtraAlertEngine.State()
         hazardState = HazardAlertEngine.State()
         lastEvent = nil
@@ -110,10 +115,17 @@ final class TripSession {
     }
 
     func stop() {
-        if isActive, travelMode.recordsHistory, let record = recorder.finish() { history.add(record) }
+        if isActive, travelMode.recordsHistory, let record = recorder.finish() {
+            history.add(record)
+            // A drive joined to the one before it keeps the earlier drive's id.
+            if kind == .car || kind == .motorcycle, let id = history.trips.first?.id {
+                CoachedRoadStore.shared.driveEnded(coach, tripID: id)
+            }
+        }
         if isActive { Task { await CrewDrives.shared.pingEnd(); await CrewDrives.shared.uploadWeek() } }
         travelMode = .car
         recorder = TripRecorder()
+        coach = DriveCoach()
         DriveLiveActivity.shared.end()
         DriveLiveActivity.shared.title = "Driving"
         CrashDetector.shared.tripStopped()
@@ -140,6 +152,7 @@ final class TripSession {
         onFix?(l)
         onRunFix?(l)
         CrashDetector.shared.fix(l)
+        if !runInProgress { coach.add(l) }
         if lastMovedPoint.map({ l.distance(from: $0) > 25 }) ?? true {
             lastMovedPoint = l; lastMovedAt = l.timestamp
         }

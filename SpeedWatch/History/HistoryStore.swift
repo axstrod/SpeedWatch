@@ -87,6 +87,7 @@ final class HistoryStore {
 
     func delete(_ ids: Set<UUID>) {
         trips.removeAll { ids.contains($0.id) }
+        CoachedRoadStore.shared.delete(trips: ids)
         save()
     }
 

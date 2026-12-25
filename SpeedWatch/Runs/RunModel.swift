@@ -288,6 +288,7 @@ final class RunModel {
         finished = nil
         DriveLiveActivity.shared.title = "\(route.name) run"
         DriveLiveActivity.shared.next = cues.first { $0.isCorner || $0.isJunction }?.label
+        trip.runInProgress = true
         if !trip.isActive { trip.start() }
         motion.start()
         OBDLink.shared.beginRecording()
@@ -422,6 +423,7 @@ final class RunModel {
         timer?.invalidate(); timer = nil
         let before = trip.history.trips.first?.id
         trip.stop()
+        trip.runInProgress = false
         let t = trip.history.trips.first.flatMap { $0.id != before ? $0 : nil }
         let missed = guide?.missedTurns ?? 0
         let over = t?.overLimitAlerts ?? 0
@@ -469,6 +471,7 @@ final class RunModel {
         timer?.invalidate(); timer = nil
         motion.stop()
         if isActive { trip.stop() }
+        trip.runInProgress = false
         phase = .idle
         guide = nil; detour = nil; detourTarget = nil
         finished = nil

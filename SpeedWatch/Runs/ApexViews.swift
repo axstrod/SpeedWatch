@@ -53,7 +53,7 @@ struct ApexScreen: View {
     @AppStorage(ApexSession.resetsComboKey) private var speedResets = true
 
     private var p: ApexProfile { store.profile }
-    private var recentNotes: [CornerCoachNote] { runs.records.prefix(5).flatMap { $0.coaching ?? [] } }
+    private var recentNotes: [CornerCoachNote] { CoachSession.all(runs: runs.records, roads: CoachedRoadStore.shared.records).prefix(5).flatMap(\.notes) }
 
     var body: some View {
         PremiumGate(.apex) { screen }

@@ -257,18 +257,62 @@ struct CoachPanel: View {
     }
 }
 
+/// Drive details: the coach's take on each backroad of that drive.
+struct TripCoachSection: View {
+    let tripID: UUID
+    var store: CoachedRoadStore = .shared
+
+    var body: some View {
+        let roads = store.roads(trip: tripID)
+        if !roads.isEmpty {
+            Section("Cornering coach") {
+                ForEach(roads) { r in
+                    NavigationLink {
+                        PremiumGate(.coach) {
+                            ScrollView { CoachDashboard(notes: r.notes, title: r.title).padding() }
+                                .appBackground()
+                        }
+                        .navigationTitle("Cornering coach")
+                        .navigationBarTitleDisplayMode(.inline)
+                    } label: { row(r) }
+                    .accessibilityIdentifier("tripCoach")
+                }
+            }
+            .task { await store.nameMissing() }
+        }
+    }
+
+    private func row(_ r: CoachedRoad) -> some View {
+        HStack(spacing: 12) {
+            if Premium.isActive {
+                CoachRing(percent: CornerCoach.cleanPercent(r.notes), size: 52)
+            } else {
+                PremiumCrown().font(.title2).frame(width: 52, height: 52)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.title).font(.headline)
+                Text(String(format: "%d corners · %.1f mi", r.notes.count, r.miles))
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(Premium.isActive ? CornerCoach.headline(r.notes) ?? "" : "Graded and ready. See them with Premium.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 /// Garage card: your cornering at a glance.
 struct CoachGarageCard: View {
     var runs: RunStore = .shared
+    var roads: CoachedRoadStore = .shared
 
     var body: some View {
-        let recent: [CornerCoachNote] = !Premium.isActive ? [] : runs.records.filter { !($0.coaching ?? []).isEmpty }.prefix(10).flatMap { $0.coaching ?? [] }
+        let recent: [CornerCoachNote] = !Premium.isActive ? [] : CoachSession.all(runs: runs.records, roads: roads.records).prefix(10).flatMap(\.notes)
         HStack(spacing: 16) {
             CoachRing(percent: CornerCoach.cleanPercent(recent), size: 84)
             VStack(alignment: .leading, spacing: 6) {
                 HStack { Text("Cornering coach").font(.title3.bold()); PremiumCrown().font(.caption) }
                 if recent.isEmpty {
-                    Text("Drive a run from The Twisties and every corner gets graded.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Drive any mountain road or backroad and every corner gets graded.").font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     HStack(spacing: 12) {
                         mini(recent.filter { $0.verdict == .lateBrake }.count, "late brake", .orange)
@@ -289,17 +333,19 @@ struct CoachGarageCard: View {
     }
 }
 
-/// Garage > Cornering coach: latest run in full, trends across recent runs.
+/// Garage > Cornering coach: the latest run or backroad in full, trends across recent ones.
 struct CornerCoachIntro: View {
     var runs: RunStore = .shared
+    var roads: CoachedRoadStore = .shared
     @State private var pick = 0
 
-    private var coached: [RunRecord] {
-        var r = runs.records.filter { !($0.coaching ?? []).isEmpty }
+    private var coached: [CoachSession] {
         #if DEBUG
-        if r.isEmpty, UserDefaults.standard.bool(forKey: "SWCoachDemo") { r = [CoachDemo.record()] }
+        if UserDefaults.standard.bool(forKey: "SWCoachDemo") {
+            return CoachSession.all(runs: [CoachDemo.record()], roads: [])
+        }
         #endif
-        return r
+        return CoachSession.all(runs: runs.records, roads: roads.records)
     }
 
     var body: some View {
@@ -307,22 +353,22 @@ struct CornerCoachIntro: View {
             VStack(alignment: .leading, spacing: 18) {
                 if coached.isEmpty {
                     ContentUnavailableView {
-                        Label("No runs yet", systemImage: "road.lanes.curved.right")
+                        Label("No corners yet", systemImage: "road.lanes.curved.right")
                     } description: {
-                        Text("Drive a run from The Twisties. The coach reads your speed through every corner: brake before turn-in, power after the apex. No lap times. Posted limits govern.")
+                        Text("Drive any mountain road or backroad, with or without a route, while your drive is recording. The coach finds the winding parts and reads your speed through every corner: brake before turn-in, power after the apex. No lap times. Posted limits govern.")
                     }
                 } else {
                     if coached.count > 1 {
-                        Picker("Run", selection: $pick) {
+                        Picker("Drive", selection: $pick) {
                             ForEach(Array(coached.prefix(10).enumerated()), id: \.offset) { i, r in
-                                Text("\(r.routeName) · \(r.start.formatted(date: .abbreviated, time: .omitted))").tag(i)
+                                Text("\(r.name) · \(r.start.formatted(date: .abbreviated, time: .omitted))").tag(i)
                             }
                         }
                         .pickerStyle(.menu)
                         trend
                     }
                     let r = coached[min(pick, coached.count - 1)]
-                    CoachDashboard(notes: r.coaching ?? [], title: "\(r.routeName) · \(r.start.formatted(date: .abbreviated, time: .shortened))")
+                    CoachDashboard(notes: r.notes, title: "\(r.name) · \(r.start.formatted(date: .abbreviated, time: .shortened))")
                         .id(r.id)
                 }
             }
@@ -330,15 +376,16 @@ struct CornerCoachIntro: View {
         }
         .appBackground()
         .navigationTitle("Cornering coach")
+        .task { await roads.nameMissing() }
     }
 
-    /// Clean-corner % per run, oldest to newest.
+    /// Clean-corner % per run or backroad, oldest to newest.
     private var trend: some View {
-        let pts = Array(coached.prefix(10).reversed().enumerated()).map { ($0.offset + 1, CornerCoach.cleanPercent($0.element.coaching ?? [])) }
+        let pts = Array(coached.prefix(10).reversed().enumerated()).map { ($0.offset + 1, CornerCoach.cleanPercent($0.element.notes)) }
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Clean corners, last \(pts.count) runs").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Clean corners, last \(pts.count) drives").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Chart(pts, id: \.0) { p in
-                BarMark(x: .value("Run", p.0), y: .value("Clean %", p.1))
+                BarMark(x: .value("Drive", p.0), y: .value("Clean %", p.1))
                     .foregroundStyle(p.1 >= 70 ? Color.green : p.1 >= 40 ? .yellow : .orange)
                     .cornerRadius(4)
             }
