@@ -121,7 +121,7 @@ enum RoadNamer {
 
     static func name(for corners: [CLLocationCoordinate2D]) async -> String? {
         guard !corners.isEmpty else { return nil }
-        if let known = known(corners, in: catalog()) { return known }
+        if let own = known(corners, in: catalog()) { return own }
         // First, middle and last corner: a stretch can cover more than one road.
         let geocoder = CLGeocoder()
         var names: [String] = []
@@ -139,9 +139,11 @@ enum RoadNamer {
     }
 
     private static func catalog() -> [(name: String, line: [CLLocationCoordinate2D])] {
-        RoadStore.shared.roads.compactMap { r in r.geometry.map { (r.name, $0.coordinates) } }
-            + LocalRoads.milpitas.roads.map { ($0.name, LocalRoads.milpitas.line($0)) }
-            + BayAreaRoads.shared.roads.map { ($0.name, BayAreaRoads.shared.line($0)) }
+        var out: [(name: String, line: [CLLocationCoordinate2D])] = []
+        for r in RoadStore.shared.roads { if let g = r.geometry { out.append((name: r.name, line: g.coordinates)) } }
+        for r in LocalRoads.milpitas.roads { out.append((name: r.name, line: LocalRoads.milpitas.line(r))) }
+        for r in BayAreaRoads.shared.roads { out.append((name: r.name, line: BayAreaRoads.shared.line(r))) }
+        return out
     }
 
     /// The measured road most of these corners are on (at least 7 in 10).
