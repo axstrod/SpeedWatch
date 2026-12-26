@@ -272,6 +272,7 @@ def listing(path):
 
     def review():
         # The contact name and phone are John's to type in; they never pass through here.
+        # Apple refuses to change saved notes until all four contact fields are filled in.
         fields = {"notes": want["reviewNotes"], "demoAccountRequired": False}
         try:
             old = get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data")
@@ -286,6 +287,10 @@ def listing(path):
                 "type": "appStoreReviewDetails", "attributes": fields,
                 "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
     step("reviewer notes", review)
+    live = get(f"/v1/appStoreVersionLocalizations/{loc['id']}")["data"]["attributes"]
+    notes = get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail")["data"]["attributes"]["notes"]
+    print("Read back:", ", ".join(f"{k} {'matches' if live[k] == want[k] else 'DIFFERS'}" for k in text),
+          "reviewer notes", "match" if notes == want["reviewNotes"] else "DIFFER")
     now = get(f"/v1/appInfos/{info['id']}")["data"]["attributes"]
     print("Apple's age rating is now", now.get("appStoreAgeRating"))
     if problems:
