@@ -34,6 +34,7 @@ section{padding-block:clamp(48px,7vw,92px)}
 .pair p{margin-top:16px;max-width:34em}
 .pair .phone{width:min(330px,100%);justify-self:center}.cut{padding-bottom:0}.cut .pair{align-items:end}.cut .pair>div:first-child{padding-bottom:clamp(48px,7vw,92px);align-self:center}.cut .phone{border-bottom:0;border-radius:38px 38px 0 0;box-shadow:none}
 .cut .phone{max-height:560px}
+.pair>h2{align-self:start;font-size:clamp(32px,4vw,48px)}.pair>h2+div>p:first-child{margin-top:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:end}.two .phone{width:100%}.two .phone:last-child{max-height:480px}
 .flip>.phone{order:-1}
 .night{background:var(--plum);color:#fff}
