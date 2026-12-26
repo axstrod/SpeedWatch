@@ -1,27 +1,14 @@
-import StoreKitTest
 import XCTest
 
 /// Garage > You > CurveCrew Premium, down to the end, Restore purchases, and
 /// the app must still be there. Run against a Release build, like TestFlight's
-/// (tools/ci/premium-tests.sh). No -SW arguments: those turn Premium on.
+/// (tools/ci/premium-tests.sh). Apple's local test store isn't reachable from UI
+/// tests, so PremiumPageTests covers the page with plans on it. No -SW arguments: those turn Premium on.
 final class PremiumPageUITests: XCTestCase {
     private let app = XCUIApplication()
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    private var store: SKTestSession?
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { store?.clearTransactions() }
-
-    /// Apple's local test store. Without it the page shows "Can't reach the App Store".
-    private func startStore() throws -> SKTestSession {
-        guard let path = ProcessInfo.processInfo.environment["STOREKIT_CONFIG"] else { throw XCTSkip("no StoreKit file given") }
-        let s = try SKTestSession(contentsOf: URL(fileURLWithPath: path))
-        s.resetToDefaultState()
-        s.disableDialogs = true
-        s.clearTransactions()
-        store = s
-        return s
-    }
 
     private func snapshot(_ name: String) {
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
@@ -89,28 +76,5 @@ final class PremiumPageUITests: XCTestCase {
     func test2_NoStoreCustomLook() {
         openPremium(look)
         scrollAndRestore("look", expect: none)
-    }
-
-    func test3_FreeWithPlans() throws {
-        _ = try startStore()
-        openPremium(look)
-        guard app.buttons["buyPremium"].waitForExistence(timeout: 20) else { throw XCTSkip("the test store did not reach the app") }
-        scrollAndRestore("free", expect: none)
-    }
-
-    func test4_SubscribedThenEnded() async throws {
-        let s = try startStore()
-        do { _ = try await s.buyProduct(identifier: "com.axstrod.CurveCrew.premium.annual") } catch { throw XCTSkip("can't buy here: \(error)") }
-        await MainActor.run { openPremium(look) }
-        let owned = await MainActor.run { app.staticTexts["You have Premium"].waitForExistence(timeout: 20) }
-        guard owned else { throw XCTSkip("the test store did not reach the app") }
-        await MainActor.run { scrollAndRestore("subscribed", expect: "Your Premium is on") }
-        try s.expireSubscription(productIdentifier: "com.axstrod.CurveCrew.premium.annual")
-        await MainActor.run {
-            app.buttons["restorePremium"].tap()
-            RunLoop.current.run(until: Date().addingTimeInterval(8))
-            alive("when the plan ended")
-            snapshot("ended")
-        }
     }
 }

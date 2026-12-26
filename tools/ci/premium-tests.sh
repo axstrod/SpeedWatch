@@ -7,16 +7,9 @@ set -uo pipefail
 xcodebuild -version
 SCHEMES=SpeedWatch.xcodeproj/xcshareddata/xcschemes
 trap 'rm -f "$SCHEMES/ReleaseUI.xcscheme"' EXIT
-# The normal scheme, minus the unit tests (they need a Debug build), set to Release.
-python3 - "$SCHEMES" <<'PY'
-import re, sys
-d = sys.argv[1]
-s = open(f"{d}/SpeedWatch.xcscheme").read()
-s = re.sub(r"<TestableReference(?:(?!</TestableReference>).)*SpeedWatchTests\.xctest.*?</TestableReference>", "", s, count=1, flags=re.S)
-assert "SpeedWatchUITests.xctest" in s and "SpeedWatchTests.xctest" not in s
-s = s.replace('<TestAction buildConfiguration = "Debug"', '<TestAction buildConfiguration = "Release"')
-open(f"{d}/ReleaseUI.xcscheme", "w").write(s)
-PY
+# The normal scheme, with its tests set to run against a Release build.
+sed 's/<TestAction buildConfiguration = "Debug"/<TestAction buildConfiguration = "Release"/' \
+  "$SCHEMES/SpeedWatch.xcscheme" > "$SCHEMES/ReleaseUI.xcscheme"
 SIMS=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)["devices"]
@@ -34,6 +27,7 @@ mkdir -p uishots crashes
 touch crashes/.start
 xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme ReleaseUI -configuration Release \
   -destination "generic/platform=iOS Simulator" -derivedDataPath build-release ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" \
+  ENABLE_TESTABILITY=YES 'EXCLUDED_SOURCE_FILE_NAMES=*Tests.swift' 'INCLUDED_SOURCE_FILE_NAMES=Premium*Tests.swift' \
   >> premium.log 2>&1 || {
     grep -E "error:" premium.log | sort -u | head -15 | sed 's/^/::error title=Compile::/'; tail -30 premium.log; exit 1; }
 status=0
@@ -44,9 +38,10 @@ while read -r UDID NAME; do
   xcrun simctl bootstatus "$UDID" -b >/dev/null
   xcrun simctl install "$UDID" build-release/Build/Products/Release-iphonesimulator/SpeedWatch.app
   xcrun simctl privacy "$UDID" grant location com.axstrod.SpeedWatch || true
-  TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" TEST_RUNNER_STOREKIT_CONFIG="$PWD/SpeedWatchTests/CurveCrew.storekit" \
+  TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" \
   xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme ReleaseUI -configuration Release \
     -destination "id=$UDID" -derivedDataPath build-release -parallel-testing-enabled NO \
+    -only-testing:SpeedWatchTests/PremiumTests -only-testing:SpeedWatchTests/PremiumPageTests \
     -only-testing:SpeedWatchUITests/PremiumPageUITests \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 420 \
     < /dev/null > run.log 2>&1 || status=1

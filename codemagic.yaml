@@ -33,3 +33,17 @@ workflows:
       - unit.log
       - taps.log
       - uishots/*.png
+
+  premium:
+    name: CurveCrew Premium page
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: 26.4
+    scripts:
+      - name: Scroll the Premium page and restore, in a Release build
+        script: tools/ci/premium-tests.sh
+    artifacts:
+      - premium.log
+      - crashes/*.ips
+      - uishots/*.png
