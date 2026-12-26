@@ -20,15 +20,15 @@ permissions:
 
 jobs:
   premium:
-    # Any kind of Mac can be out of stock for hours, so ask for several.
+    # The Intel Macs are the ones that are usually free.
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26, macos-26-intel]
+        runner: [macos-26-intel]
         # 26.4 is what Codemagic builds TestFlight with.
         xcode: ['26.4', newest]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode ${{ matrix.xcode }}
@@ -41,6 +41,8 @@ jobs:
           sudo xcode-select -s "$XC"
           swift --version
       - name: Premium page tests
+        env:
+          NEED_STORE: 1
         run: tools/ci/premium-tests.sh
       - name: Screenshots
         if: ${{ !cancelled() }}

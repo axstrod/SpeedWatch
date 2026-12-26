@@ -1,7 +1,9 @@
 #!/bin/bash
 # Opens the Premium page, scrolls to the end and taps Restore purchases, in a
 # Release build (the kind TestFlight and the App Store get), on the newest
-# iPhone simulator of every installed iOS version from 26 up (or the newest).
+# iPhone simulator of every installed major iOS version. Apple's local test
+# store doesn't load in the iOS 26 simulators, so with NEED_STORE=1 it installs
+# iOS 18 too, and fails if the page was never tested with plans on it.
 # Screenshots go to uishots/, the log to premium.log, crash reports to crashes/.
 set -uo pipefail
 xcodebuild -version
@@ -10,6 +12,12 @@ trap 'rm -f "$SCHEMES/ReleaseUI.xcscheme"' EXIT
 # The normal scheme, with its tests set to run against a Release build.
 sed 's/<TestAction buildConfiguration = "Debug"/<TestAction buildConfiguration = "Release"/' \
   "$SCHEMES/SpeedWatch.xcscheme" > "$SCHEMES/ReleaseUI.xcscheme"
+if [ -n "${NEED_STORE:-}" ] && ! xcrun simctl list runtimes | grep -q "iOS 18"; then
+  xcodebuild -downloadPlatform iOS -buildVersion 18.6 2>&1 | tail -2
+  RT=$(xcrun simctl list runtimes | grep -o "com.apple.CoreSimulator.SimRuntime.iOS-18[-0-9]*" | tail -1)
+  xcrun simctl list devices available "iOS 18" 2>/dev/null | grep -q iPhone ||
+    xcrun simctl create "iPhone 16 Pro" com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "$RT"
+fi
 SIMS=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)["devices"]
@@ -17,7 +25,7 @@ v = lambda k: [int(x) for x in k.split("iOS-")[1].split("-")]
 ios = sorted((k for k in d if "iOS-" in k and any(p["name"].startswith("iPhone") for p in d[k])), key=v)
 newest = {}
 for k in ios: newest[v(k)[0]] = k
-for k in [newest[m] for m in sorted(newest) if m >= 26] or ios[-1:]:
+for k in [newest[m] for m in sorted(newest)]:
     dev = next((p for p in d[k] if p["name"] == "iPhone 17 Pro"), None) or next(p for p in d[k] if p["name"].startswith("iPhone"))
     print(dev["udid"], "iOS", ".".join(map(str, v(k))), dev["name"])
 ')
@@ -49,6 +57,9 @@ while read -r UDID NAME; do
   cat run.log >> premium.log
   xcrun simctl shutdown "$UDID" || true
 done <<< "$SIMS"
+if [ -n "${NEED_STORE:-}" ] && ! grep -q "PremiumPageTests testScrollAndRestore\]' passed" premium.log; then
+  echo "::error::the page was never tested with plans on it"; status=1
+fi
 find ~/Library/Logs/DiagnosticReports -name "SpeedWatch*" -newer crashes/.start -exec cp {} crashes/ \; 2>/dev/null
 for f in crashes/*.ips; do
   [ -f "$f" ] || continue
