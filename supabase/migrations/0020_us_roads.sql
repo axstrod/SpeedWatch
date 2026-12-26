@@ -10,7 +10,7 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('usroads', 'usroads', false, 5242880)
 on conflict (id) do update set public = false;
 
--- What exists: filled by tools/usroads/upload.py with the service key.
+-- What exists: filled by set_road_squares() below.
 create table if not exists public.road_square_files (
   name text primary key check (name ~ '^-?[0-9]{1,2}_-?[0-9]{1,3}$'),
   hash text not null,
@@ -91,3 +91,44 @@ grant execute on function public.has_road_square(text) to authenticated;
 drop policy if exists "usroads: only squares you were given" on storage.objects;
 create policy "usroads: only squares you were given" on storage.objects for select to authenticated
   using (bucket_id = 'usroads' and public.has_road_square(name));
+
+-- ---------------------------------------------------------------- putting files in
+-- One account may replace the road files. Its sign-in is kept in the project's
+-- private files, so nobody handles the database's secret key. Remove its row to
+-- lock the files.
+create table if not exists public.road_uploaders (user_id uuid primary key references auth.users (id) on delete cascade);
+alter table public.road_uploaders enable row level security;
+insert into public.road_uploaders select id from auth.users where id = '910570b0-da29-4a2b-b64c-b88b5a405d43' on conflict do nothing;
+
+create or replace function public.is_road_uploader() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from road_uploaders where user_id = auth.uid())
+$$;
+revoke all on function public.is_road_uploader() from public, anon;
+grant execute on function public.is_road_uploader() to authenticated;
+
+drop policy if exists "usroads: uploader reads" on storage.objects;
+create policy "usroads: uploader reads" on storage.objects for select to authenticated
+  using (bucket_id = 'usroads' and public.is_road_uploader());
+drop policy if exists "usroads: uploader adds" on storage.objects;
+create policy "usroads: uploader adds" on storage.objects for insert to authenticated
+  with check (bucket_id = 'usroads' and public.is_road_uploader());
+drop policy if exists "usroads: uploader replaces" on storage.objects;
+create policy "usroads: uploader replaces" on storage.objects for update to authenticated
+  using (bucket_id = 'usroads' and public.is_road_uploader())
+  with check (bucket_id = 'usroads' and public.is_road_uploader());
+
+-- Says which squares exist, once their files are in: {"34_-118": [120, "hash"]}.
+create or replace function public.set_road_squares(p_tiles jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_road_uploader() then raise exception 'not allowed' using errcode = '42501'; end if;
+  insert into road_square_files (name, roads, hash)
+    select key, (value ->> 0)::int, value ->> 1 from jsonb_each(p_tiles)
+    on conflict (name) do update set roads = excluded.roads, hash = excluded.hash, updated_at = now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.set_road_squares(jsonb) from public, anon;
+grant execute on function public.set_road_squares(jsonb) to authenticated;
