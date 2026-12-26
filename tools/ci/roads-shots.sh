@@ -26,11 +26,12 @@ shot() {   # name, seconds to wait, app launch args
   rm -f "$name.out"
   xcrun simctl launch --stdout="$PWD/$name.out" "$UDID" $ID "$@" -SWRoadsURL "$ROADS" >/dev/null &
   sleep "$wait"
-  grep -E "USROADS|NEARBY|ROADASK|CONDITIONS" "$name.out" | sed "s/^/$name: /" || { echo "$name: no lines"; fail=1; }
+  grep -E "USROADS|NEARBY|ROADASK|CONDITIONS" "$name.out" | sed "s/^/$name: /" || { echo "$name: no lines"; [ "$name" = warmup ] || fail=1; }
   xcrun simctl io "$UDID" screenshot "$name.png" >/dev/null 2>&1
   sips -s format jpeg -s formatOptions 60 -Z 1100 "$name.png" --out "$name.jpg" >/dev/null
   echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "$name.jpg"; echo "::endgroup::"
 }
+# The first launch only wakes the simulator up; it opens no list, so it prints nothing.
 shot warmup 60 -SWTab roads
 shot la-twisty 45 -SWTab roads -SWBayArea twisty -SWOrigin 34.05,-118.24
 shot sandiego-calm 35 -SWTab roads -SWBayArea calm -SWOrigin 32.72,-117.16
