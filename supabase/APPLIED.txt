@@ -1,0 +1,20 @@
+# Migrations already run on the live database (the first 17 by hand in the SQL
+# editor). tools/ops/db.py refuses to run anything listed here. After it runs a
+# new one, add the file name in the same branch.
+0001_init.sql
+0002_community.sql
+0003_reserved_handles.sql
+0004_meets.sql
+0005_events_hazards.sql
+0006_bike_community.sql
+0007_leaderboards_sos.sql
+0008_clubs_convoy.sql
+0009_road_ai.sql
+0010_car_culture.sql
+0011_abuse_limits.sql
+0012_launch_hardening.sql
+0013_meet_types_reports.sql
+0014_crew_drives.sql
+0015_curvecrew_handles.sql
+0016_premium.sql
+0017_content_filter.sql

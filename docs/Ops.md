@@ -1,0 +1,36 @@
+# Release chores without anyone clicking
+
+`tools/ops/run.sh <task> [argument] [content branch]` starts the Ops workflow on a Linux machine, waits, and prints the result. Set `REF=<branch>` to use the tools from a branch other than main.
+
+| Task | What it does |
+| --- | --- |
+| `asc-status` | Version, builds, products, prices and pictures in App Store Connect (read only) |
+| `asc-crashes` | TestFlight crash reports with logs (read only). Only crashes a tester chose to share are there. |
+| `asc-select-build 20261226.245` | Puts a build on the version being prepared |
+| `asc-manual-release` | The app waits for a person after Apple approves it |
+| `build-start testflight <branch>` | Starts a Codemagic build. Uses the 250 free Mac minutes a month. |
+| `build-list`, `build-show <id>`, `build-cancel <id>` | Codemagic builds and minutes used |
+| `site-deploy "" <branch>` | Puts that branch's `website/` on curvecrew.com |
+| `db-status` | Tables, functions and Edge Functions on Supabase (read only) |
+| `db-migrate 0018_name.sql <branch>` | Runs one new migration, all or nothing |
+| `db-function premium <branch>` | Deploys an Edge Function and keeps its Verify JWT setting |
+
+## Needs John's yes each time
+
+Submitting to Apple, releasing the app, changing prices, and database changes that can lose data. The first three have no command here. `db.py` refuses the last kind.
+
+## Secrets (GitHub > Settings > Secrets and variables > Actions)
+
+- Apple: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`
+- Codemagic: `CODEMAGIC_API_TOKEN`
+- Cloudflare: `CLOUDFLARE_API_TOKEN` (Workers edit only), `CLOUDFLARE_ACCOUNT_ID`
+- Supabase: `SUPABASE_ACCESS_TOKEN`. The database password isn't needed.
+
+## Private output
+
+The repository is public, so its logs are too. `private.sh` encrypts each report with `report-cert.pem`; the matching key is in the project's private files (`CurveCrew-ops/report-key.pem`), never in the repository. `run.sh` decrypts. The workflow has no pull request trigger, so forks can't reach the secrets. Arguments are visible in the public log, so never pass anything private in one.
+
+## What Apple only allows on its website
+
+- The first submission with subscriptions ([Apple's note](https://developer.apple.com/documentation/appstoreconnectapi/submitting-subscriptions-and-subscription-groups-for-app-review))
+- The App Privacy answers (version 4.6.1 of the API has nothing for them)
