@@ -66,6 +66,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
+        .modifier(DriveSummaryHost(splash: showSplash))   // tapped "Drive saved" notification
         // Auto-record can't work (Location not Always, Motion off...): say so, at most once a day.
         .task {
             try? await Task.sleep(for: .seconds(4))
@@ -104,6 +105,7 @@ struct RootView: View {
                 try? await Task.sleep(for: .seconds(4))
                 let nav = AppModel.shared.nav.phase
                 let busy = AppModel.shared.trip.isActive || nav == .navigating || showWelcome || crash.isAlerting
+                    || DriveSummaryPresenter.shared.isShowing
                 if ReviewPrompt.takeTurn(savedDrives: AppModel.shared.trip.history.trips.count, busy: busy) {
                     requestReview()
                 }

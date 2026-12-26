@@ -42,9 +42,17 @@ enum DriveNotifier {
         return CornerFinder.corners(in: coords).count
     }
 
-    static func driveSaved(_ t: TripRecord) {
+    static let savedPrefix = "drive-saved-"
+
+    /// The drive a "Drive saved" notification is about (nil for any other notification).
+    static func savedDriveID(_ notificationID: String) -> UUID? {
+        guard notificationID.hasPrefix(savedPrefix) else { return nil }
+        return UUID(uuidString: String(notificationID.dropFirst(savedPrefix.count)))
+    }
+
+    static func driveSaved(_ t: TripRecord, after delay: TimeInterval? = nil) {
         let s = savedText(t)
-        post(id: "drive-saved-\(t.id.uuidString)", title: s.title, body: s.body)
+        post(id: savedPrefix + t.id.uuidString, title: s.title, body: s.body, after: delay)
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["drive-started"])
     }
 
@@ -53,14 +61,16 @@ enum DriveNotifier {
         post(id: "crew-\(handle)", title: "\(handle) started driving", body: body)
     }
 
-    static func post(id: String, title: String, body: String, category: String? = nil, sound: Bool = false) {
+    static func post(id: String, title: String, body: String, category: String? = nil, sound: Bool = false,
+                     after delay: TimeInterval? = nil) {
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
         c.sound = sound ? .default : nil
         if let category { c.categoryIdentifier = category }
         if category != nil { c.interruptionLevel = .timeSensitive }
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+        let trigger = delay.map { UNTimeIntervalNotificationTrigger(timeInterval: $0, repeats: false) }
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: trigger))
     }
 
     // MARK: "Still in traffic?"
@@ -89,6 +99,26 @@ enum DriveNotifier {
     }
 }
 
+#if DEBUG
+extension DriveNotifier {
+    /// UI-test hook: `-SWSavedDriveIn seconds` saves a sample drive and sends its real notification after that long.
+    @MainActor
+    static func debugSavedDrive() {
+        let delay = UserDefaults.standard.double(forKey: "SWSavedDriveIn")
+        guard delay > 0 else { return }
+        let end = Date().addingTimeInterval(-3600), start = end.addingTimeInterval(-1500)
+        let trip = TripRecord(start: start, end: end, miles: 12.3, startLat: 37.3382, startLng: -121.8863,
+                              endLat: 37.3000, endLng: -121.8400, maxSpeedMph: 61,
+                              path: [[37.3382, -121.8863, 0], [37.3200, -121.8700, 700], [37.3000, -121.8400, 1500]],
+                              movingSeconds: 1320, stoppedSeconds: 180, repairedGaps: 0)
+        AppModel.shared.trip.history.add(trip)
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in
+            driveSaved(trip, after: delay)
+        }
+    }
+}
+#endif
+
 /// Handles taps on notification buttons, and shows SpeedWatch banners while the app is open.
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
@@ -105,6 +135,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         handle(action: response.actionIdentifier,
                category: response.notification.request.content.categoryIdentifier,
+               notificationID: response.notification.request.identifier,
                completion: completionHandler)
     }
 
@@ -116,7 +147,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Acts on a tap, then calls `completion`, always on the main thread.
-    func handle(action: String, category: String, completion: @escaping () -> Void) {
+    func handle(action: String, category: String, notificationID: String = "", completion: @escaping () -> Void) {
         let isCheck = category == DriveNotifier.stillCategory
         DispatchQueue.main.async {
             switch action {
@@ -124,6 +155,8 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
             case DriveNotifier.endAction: AppModel.shared.autoDrive.endAutoDrive()
             case UNNotificationDefaultActionIdentifier where isCheck:
                 AppModel.shared.autoDrive.confirmStillDriving()   // opening it from the banner means you're still there
+            case UNNotificationDefaultActionIdentifier:
+                if let id = DriveNotifier.savedDriveID(notificationID) { DriveSummaryPresenter.shared.open(id) }
             default: break
             }
             completion()

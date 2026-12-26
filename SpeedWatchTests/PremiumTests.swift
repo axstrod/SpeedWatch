@@ -42,6 +42,12 @@ final class PremiumTests: XCTestCase {
         XCTAssertEqual(store.plan, .monthly)
         XCTAssertTrue(store.isActive)
 
+        // A reinstalled app starts with nothing and gets it back.
+        let reinstalled = PremiumStore()
+        await reinstalled.restore()
+        XCTAssertEqual(reinstalled.plan, .monthly)
+        XCTAssertEqual(reinstalled.notice, .restored)
+
         let bought = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: bought.identifier)
         for _ in 0..<20 where store.isActive {
@@ -49,5 +55,8 @@ final class PremiumTests: XCTestCase {
             await store.refresh()
         }
         XCTAssertFalse(store.isActive, "a refund locks Premium again")
+        await store.restore()
+        XCTAssertEqual(store.notice, .nothingToRestore)
+        XCTAssertFalse(store.isBuying)
     }
 }

@@ -48,7 +48,7 @@ enum PremiumPlan: String, CaseIterable, Identifiable {
 final class PremiumStore {
     static let shared = PremiumStore()
 
-    enum Notice: Equatable { case pending, failed(String), nothingToRestore }
+    enum Notice: Equatable { case pending, failed(String), restored, nothingToRestore }
 
     /// What this Apple Account owns now. A lifetime purchase wins over a subscription.
     private(set) var plan: PremiumPlan?
@@ -146,19 +146,16 @@ final class PremiumStore {
         }
     }
 
+    /// Reads what this Apple Account owns. iOS keeps that list up to date by
+    /// itself, on new phones too. Don't call AppStore.sync() here: it opens
+    /// Apple's sign-in, and the TestFlight app crashed there (2026-12-25).
     func restore() async {
         guard !isBuying else { return }
         isBuying = true
         notice = nil
         defer { isBuying = false }
-        do {
-            try await AppStore.sync()   // asks for the Apple Account password
-            await refresh()
-            if plan == nil { notice = .nothingToRestore }
-        } catch StoreKitError.userCancelled {
-        } catch {
-            notice = .failed(error.localizedDescription)
-        }
+        await refresh()
+        notice = plan == nil ? .nothingToRestore : .restored
     }
 
     /// Shows the server our Apple-signed purchases, once per account and receipt.
