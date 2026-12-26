@@ -5,12 +5,13 @@
   asc.py crashes                      read only: TestFlight crash reports with their logs
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
+  asc.py free-download                make the app free to download; product prices don't change
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
   asc.py screenshots <folder>         replace the large-iPhone pictures with the folder's PNGs
 
 Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. There is deliberately no command that
-submits to Apple, releases the app or changes a price: those are John's to decide.
+submits to Apple, releases the app or changes a product's price: those are John's to decide.
 """
 import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -326,6 +327,20 @@ def us_only():
     countries(app)
 
 
+def free_download():
+    app = app_id()
+    points = get(f"/v1/apps/{app}/appPricePoints", filter__territory="USA", limit=200)["data"]
+    [zero] = [p["id"] for p in points if float(p["attributes"]["customerPrice"]) == 0]
+    call("POST", "/v1/appPriceSchedules", {
+        "data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": app}},
+            "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
+        "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None, "endDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": zero}}}}]})
+    countries(app)
+
+
 def product_countries(path, kind):
     found = get(path).get("data")
     if not found:
@@ -426,7 +441,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+COMMANDS = {"free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
             "manual-release": manual_release, "screenshots": screenshots}
 
 if __name__ == "__main__":
