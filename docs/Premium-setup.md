@@ -11,6 +11,6 @@ All subscriptions are in one group, "CurveCrew Premium", at the same level.
 
 - App: `SpeedWatch/Premium/`. StoreKit decides; there is no local flag. Entry points use `PremiumGate(.feature)`.
 - Debug builds started with `-SW…` arguments have Premium on; `-SWPremium NO` shows the free version.
-- Server: migration `0016_premium.sql`, Edge Functions `premium` (Verify JWT off) and `road-finder` (Premium only, 60 AI answers per purchase in 30 days).
+- Server: migration `0016_premium.sql`, Edge Functions `premium` (Verify JWT off) and `road-finder` (Premium only, 60 AI answers per purchase in 30 days; no handle needed since `0018_premium_no_handle.sql`).
 - App Store Server Notifications V2, production and sandbox: `https://fmfqddazhjuqrdtvhekk.supabase.co/functions/v1/premium`
 - TestFlight purchases are free and renew fast. Sideloaded copies (com.axstrod.SpeedWatch) can't buy, so they get the free version.
