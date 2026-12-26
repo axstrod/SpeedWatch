@@ -119,6 +119,7 @@ struct PaywallView: View {
         .task {
             await store.loadProducts()
             if store.isActive, pick != .lifetime { pick = store.plan ?? pick }
+            await store.checkFreeVersionSwitch()
         }
         .accessibilityIdentifier("premiumLocked")
     }
@@ -145,6 +146,12 @@ struct PaywallView: View {
                         .font(.subheadline)
                 }
                 Button("Manage or cancel subscription") { managing = true }.buttonStyle(.bordered)
+            }
+            if store.canShowFreeVersion {
+                Button("Show the free version") { pick = .yearly; store.showFreeVersion() }.buttonStyle(.bordered)
+                    .accessibilityIdentifier("showFreeVersion")
+                Text("Only admins with a test purchase see this. Restore purchases brings Premium back.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding().frame(maxWidth: .infinity, alignment: .leading).dashPanel()

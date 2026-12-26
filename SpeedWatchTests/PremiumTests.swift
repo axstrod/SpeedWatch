@@ -48,6 +48,19 @@ final class PremiumTests: XCTestCase {
         XCTAssertEqual(reinstalled.plan, .monthly)
         XCTAssertEqual(reinstalled.notice, .restored)
 
+        // Only an admin can look at the free version, and Restore ends that.
+        store.showFreeVersion()
+        XCTAssertTrue(store.isActive, "not an admin")
+        store.canShowFreeVersion = true
+        store.showFreeVersion()
+        XCTAssertFalse(store.isActive)
+        XCTAssertNil(store.plan)
+        await store.refresh()
+        XCTAssertFalse(store.isActive, "coming back to the app doesn't end it")
+        await store.restore()
+        XCTAssertEqual(store.plan, .monthly)
+        XCTAssertEqual(store.notice, .restored)
+
         let bought = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: bought.identifier)
         for _ in 0..<20 where store.isActive {

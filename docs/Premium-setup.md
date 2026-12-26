@@ -15,3 +15,4 @@ All subscriptions are in one group, "CurveCrew Premium", at the same level.
 - App Store Server Notifications V2, production and sandbox: `https://fmfqddazhjuqrdtvhekk.supabase.co/functions/v1/premium`
 - TestFlight purchases are free and renew fast. Sideloaded copies (com.axstrod.SpeedWatch) can't buy, so they get the free version.
 - Roads by mood: free users get the same five roads per mood as curvecrew.com (`bayarea.preview.json`, keep it equal to the website's list); all roads, sorting, areas and "Best roads for this car" are Premium (`PremiumGate(.moods)`).
+- Testing the free version with a test purchase: signed in as an admin (`public.admins`), the plans page has "Show the free version". It only turns Premium off; Restore purchases or reopening the app brings it back. Nobody else sees it, App Review included.

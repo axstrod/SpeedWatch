@@ -51,7 +51,14 @@ final class PremiumStore {
     enum Notice: Equatable { case pending, failed(String), restored, nothingToRestore }
 
     /// What this Apple Account owns now. A lifetime purchase wins over a subscription.
-    private(set) var plan: PremiumPlan?
+    var plan: PremiumPlan? { showingFreeVersion ? nil : owned }
+    private(set) var owned: PremiumPlan?
+    /// Admins testing with free test purchases can look at the free version,
+    /// because a TestFlight lifetime purchase never ends. It can only turn
+    /// Premium off, and Restore purchases or reopening the app brings it back.
+    private(set) var showingFreeVersion = false
+    var canShowFreeVersion = false
+    @ObservationIgnored private var isTestPurchase = false
     /// Also paying for a subscription (so it can be cancelled after buying lifetime).
     private(set) var hasSubscription = false
     private(set) var products: [PremiumPlan: Product] = [:]
@@ -94,21 +101,38 @@ final class PremiumStore {
 
     /// Re-reads what's owned. Runs at launch, on every return to the app and after purchases.
     func refresh() async {
-        var owned: Set<PremiumPlan> = []
+        var plans: Set<PremiumPlan> = []
+        var sandbox = false
         var jws: [String] = []
         // Apple's own list: leaves out expired and refunded ones, keeps the billing grace period.
         for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil,
                   let p = PremiumPlan(productID: t.productID) else { continue }
-            owned.insert(p)
+            plans.insert(p)
+            if t.environment != .production { sandbox = true }
             jws.append(result.jwsRepresentation)
         }
-        let best = Self.best(owned)
-        if plan != best { plan = best }
-        hasSubscription = owned.contains { $0.renews }
+        let best = Self.best(plans)
+        if owned != best { owned = best }
+        hasSubscription = plans.contains { $0.renews }
+        isTestPurchase = sandbox
         signed = jws.sorted()
         if best == nil { OBDLink.shared.premiumEnded() }
         await sync()
+    }
+
+    /// Asks the server whether this account is an admin, only for test purchases.
+    func checkFreeVersionSwitch() async {
+        guard owned != nil, isTestPurchase, Supabase.shared.isSignedIn else { canShowFreeVersion = false; return }
+        let data = try? await Supabase.shared.rest("rpc/is_admin", method: "POST", json: [String: String]())
+        canShowFreeVersion = data.flatMap { try? JSONDecoder().decode(Bool.self, from: $0) } ?? false
+    }
+
+    func showFreeVersion() {
+        guard canShowFreeVersion, isTestPurchase else { return }
+        notice = nil
+        showingFreeVersion = true
+        OBDLink.shared.premiumEnded()
     }
 
     nonisolated static func best(_ owned: Set<PremiumPlan>) -> PremiumPlan? {
@@ -135,6 +159,7 @@ final class PremiumStore {
                     notice = .failed("Apple couldn't verify this purchase. Try Restore purchases.")
                     return
                 }
+                showingFreeVersion = false
                 await refresh()
                 await t.finish()
             case .pending: notice = .pending
@@ -155,6 +180,7 @@ final class PremiumStore {
         notice = nil
         defer { isBuying = false }
         await refresh()
+        showingFreeVersion = false
         notice = plan == nil ? .nothingToRestore : .restored
     }
 
