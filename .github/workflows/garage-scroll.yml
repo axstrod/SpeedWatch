@@ -10,7 +10,6 @@ on:
       - 'SpeedWatchUITests/GarageScrollUITests.swift'
       - 'SpeedWatchUITests/YouPageUITests.swift'
       - 'tools/ci/garage-*'
-      - 'tools/ci/set-stack.py'
       - '.github/workflows/garage-scroll.yml'
 
 concurrency:
@@ -21,25 +20,31 @@ permissions:
   contents: read
 
 jobs:
-  scroll:
-    # Either kind of Mac can be out of stock for hours, so ask for both.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+  # Built with the Xcode that TestFlight builds use, then run on the newest iOS.
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Select the Xcode that TestFlight builds use
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: STEP=build ARCH=arm64 tools/ci/garage-tests.sh
+      - run: tar czf products.tgz build-garage/Build/Products
+      - uses: actions/upload-artifact@v4
+        with: { name: products, path: products.tgz, retention-days: 1 }
+
+  scroll:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: products }
+      - name: Open and scroll You and Garage
         run: |
-          XC=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
-          for v in 26.4.0 26.4; do
-            if [ -d "/Applications/Xcode_$v.app" ]; then XC="/Applications/Xcode_$v.app"; break; fi
-          done
-          sudo xcode-select -s "$XC"
-      - name: Open and scroll Garage and You
-        run: tools/ci/garage-tests.sh
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          tar xzf products.tgz
+          STEP=test tools/ci/garage-tests.sh
       - name: Screenshots
         if: ${{ !cancelled() }}
         run: |
