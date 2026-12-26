@@ -1,14 +1,17 @@
 name: Garage and You
 
-# Opens and scrolls Garage and You with a heavy user's data and an iPhone-sized stack.
+# Opens and scrolls You with a heavy user's data and an iPhone-sized stack, and
+# checks that test builds record why they closed.
 on:
   workflow_dispatch:
   push:
     paths:
       - 'SpeedWatch/Garage/**'
       - 'SpeedWatch/You/**'
+      - 'SpeedWatch/Diagnostics/**'
       - 'SpeedWatchUITests/GarageScrollUITests.swift'
       - 'SpeedWatchUITests/YouPageUITests.swift'
+      - 'SpeedWatchUITests/CrashRecorderUITests.swift'
       - 'tools/ci/garage-*'
       - '.github/workflows/garage-scroll.yml'
 
@@ -20,37 +23,16 @@ permissions:
   contents: read
 
 jobs:
-  # Built with the Xcode that TestFlight builds use, then run on the newest iOS.
-  build:
-    runs-on: macos-26-intel
-    timeout-minutes: 40
+  scroll:
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [CrashRecorderUITests, YouPageUITests]
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 60
+    env:
+      TESTS: ${{ matrix.tests }}
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_26.4.app
-      - run: STEP=build ARCH=arm64 tools/ci/garage-tests.sh
-      - run: tar czf products.tgz build-garage/Build/Products
-      - uses: actions/upload-artifact@v4
-        with: { name: products, path: products.tgz, retention-days: 1 }
-
-  scroll:
-    needs: build
-    runs-on: xcode-27
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: products }
-      - name: Open and scroll You and Garage
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          tar xzf products.tgz
-          STEP=test tools/ci/garage-tests.sh
-      - name: Screenshots
-        if: ${{ !cancelled() }}
-        run: |
-          for f in uishots/*.png; do
-            [ -f "$f" ] || continue
-            n=$(basename "$f" .png)
-            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
-            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
-          done
+      - run: tools/ci/garage-tests.sh

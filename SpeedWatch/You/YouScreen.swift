@@ -42,6 +42,7 @@ struct YouScreen: View {
                         }
                     }
                     .accessibilityIdentifier("youScene")
+                    .crashNote("You row youScene")
                     HStack {
                         stat(String(format: "%.0f", history.trips.reduce(0) { $0 + $1.miles }), "miles")
                         stat("\(history.trips.count)", "drives")
@@ -60,6 +61,7 @@ struct YouScreen: View {
                         } icon: { Image(systemName: "crown.fill").foregroundStyle(.orange) }
                     }
                     .accessibilityIdentifier("youPremium")
+                    .crashNote("You row youPremium")
                 }
 
                 Section("Community") {
@@ -67,14 +69,15 @@ struct YouScreen: View {
                         Label("Account", systemImage: "person.badge.key")
                     }
                     .accessibilityIdentifier("youAccount")
+                    .crashNote("You row youAccount")
                 }
 
                 Section("Driving") {
                     NavigationLink { DrivesScreen(history: history) } label: {
-                        Label("Drive stats", systemImage: "chart.bar.xaxis")
+                        Label("Drive stats", systemImage: "chart.bar.xaxis").crashNote("You row stats")
                     }
                     NavigationLink { HistoryList(history: history) } label: {
-                        Label("History (\(history.trips.count))", systemImage: "clock.arrow.circlepath")
+                        Label("History (\(history.trips.count))", systemImage: "clock.arrow.circlepath").crashNote("You row history")
                     }
                 }
 
@@ -83,8 +86,9 @@ struct YouScreen: View {
                         Label("Crash detection and SOS", systemImage: "car.side.rear.and.collision.and.car.side.front")
                     }
                     .accessibilityIdentifier("youCrash")
+                    .crashNote("You row youCrash")
                     NavigationLink { OfflineMapsScreen() } label: {
-                        Label("Offline maps", systemImage: "map")
+                        Label("Offline maps", systemImage: "map").crashNote("You row offline")
                     }
                     Toggle(isOn: $postScores) {
                         Label {
@@ -93,22 +97,24 @@ struct YouScreen: View {
                                 Text("Only your handle and smoothness score. Never times, speeds or where you are.")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
-                        } icon: { Image(systemName: "list.number") }
+                        } icon: { Image(systemName: "list.number").crashNote("You row leaderboard") }
                     }
                 }
 
                 Section("Saved") {
                     NavigationLink { BookmarksList(bookmarks: bookmarks) } label: {
-                        Label("Bookmarks (\(bookmarks.records.count))", systemImage: "star")
+                        Label("Bookmarks (\(bookmarks.records.count))", systemImage: "star").crashNote("You row bookmarks")
                     }
                     NavigationLink { CamerasScreen(store: cameras) } label: {
                         Label("Cameras (\(cameras.cameras.count))", systemImage: "camera")
                     }
                     .accessibilityIdentifier("youCameras")
+                    .crashNote("You row youCameras")
                     NavigationLink { WatchedRoadsView() } label: {
                         Label("Watched roads (\(RoadWatch.shared.roads.count))", systemImage: "bell.badge")
                     }
                     .accessibilityIdentifier("youWatchedRoads")
+                    .crashNote("You row youWatchedRoads")
                 }
 
                 Section("Settings") {
@@ -116,16 +122,19 @@ struct YouScreen: View {
                         Label("Appearance: colours, background, font", systemImage: "paintpalette")
                     }
                     .accessibilityIdentifier("youAppearance")
+                    .crashNote("You row youAppearance")
                     Picker(selection: $displayMode) {
                         ForEach(DisplayMode.allCases) { Text($0.title).tag($0) }
                     } label: {
                         Label("Display", systemImage: "moon")
                     }
                     .accessibilityIdentifier("displayMode")
+                    .crashNote("You row displayMode")
                     NavigationLink { NightDriveSettings() } label: {
                         Label("Night drive: \(NightDrive.shared.mode.title.lowercased())", systemImage: "moon.stars")
                     }
                     .accessibilityIdentifier("youNightDrive")
+                    .crashNote("You row youNightDrive")
                     Toggle(isOn: $liveActivity) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -136,6 +145,7 @@ struct YouScreen: View {
                         } icon: { Image(systemName: "platter.filled.top.iphone") }
                     }
                     .accessibilityIdentifier("liveActivityToggle")
+                    .crashNote("You row liveActivityToggle")
                     Toggle(isOn: $spatialCoDriver) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -146,6 +156,7 @@ struct YouScreen: View {
                         } icon: { Image(systemName: "ear.and.waveform") }
                     }
                     .accessibilityIdentifier("spatialCoDriver")
+                    .crashNote("You row spatialCoDriver")
                 }
 
                 Section {
@@ -156,6 +167,7 @@ struct YouScreen: View {
                         }
                     }
                     .accessibilityIdentifier("aiConsent")
+                    .crashNote("You row aiConsent")
                     Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one.")
                     Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
                     Text("Your account is created when you first post or check in. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
@@ -164,14 +176,14 @@ struct YouScreen: View {
                     Text("Leaderboards get your handle and smoothness score for built-in routes, never times, speeds or positions. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when it ends.")
                     Link("Manage or cancel subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
                     Link("Ask Apple for a refund", destination: URL(string: "https://reportaproblem.apple.com")!)
-                    Link("Privacy policy", destination: LegalLinks.privacy)
+                    Link("Privacy policy", destination: LegalLinks.privacy).crashNote("You row privacy link")
                     Link("Community rules and terms", destination: LegalLinks.terms)
                 } header: { Text("Privacy") }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
                 Section {
-                    Text(DataCredits.text)
+                    Text(DataCredits.text).crashNote("You row credits")
                     Link("OpenStreetMap copyright and license", destination: DataCredits.osm)
                 } header: { Text("Map and road data") }
                 .font(.footnote)

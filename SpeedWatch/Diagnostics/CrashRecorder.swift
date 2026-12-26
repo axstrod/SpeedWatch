@@ -1,0 +1,217 @@
+import SwiftUI
+
+extension View {
+    /// Notes that this part of a screen appeared, for the crash report in test
+    /// builds. Does nothing in normal builds.
+    @ViewBuilder func crashNote(_ name: String) -> some View {
+        #if CRASH_REPORT
+        onAppear { CrashRecorder.shared.note(name) }
+        #else
+        self
+        #endif
+    }
+
+    /// Asks to copy the report if the last session ended by itself. Test builds only.
+    @ViewBuilder func crashReportPrompt() -> some View {
+        #if CRASH_REPORT
+        modifier(CrashReportPrompt())
+        #else
+        self
+        #endif
+    }
+}
+
+#if CRASH_REPORT
+import Darwin
+import MetricKit
+import os
+import UIKit
+
+// The signal handler may only touch memory that already exists, so everything
+// it needs is set up in advance.
+private var crashFD: Int32 = -1
+private var frames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: 256)
+private var signalText = UnsafeMutablePointer<CChar>.allocate(capacity: 64)
+
+private func handleSignal(_ sig: Int32) {
+    let digits = UnsafeMutablePointer<CChar>(signalText)
+    digits[7] = CChar(48 + sig / 10); digits[8] = CChar(48 + sig % 10)
+    write(crashFD, signalText, 10)
+    backtrace_symbols_fd(frames, backtrace(frames, 256), crashFD)
+    fsync(crashFD)
+    signal(sig, SIG_DFL)
+    raise(sig)
+}
+
+/// Finds out why the app closed by itself: crashes (signal, exception and
+/// call stack), hangs, and iOS ending it for memory, which leaves no crash.
+/// Only in builds made with CRASH_REPORT, never in the App Store one. The report
+/// stays on the phone until the tester copies it. It has no location in it.
+final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
+    static let shared = CrashRecorder()
+    private let dir: URL
+    private let queue = DispatchQueue(label: "crash-recorder")
+    private var timer: DispatchSourceTimer?
+    // Used on `queue` only.
+    private var notes: [String] = []
+    private var lastMainBeat = Date()
+    private var active = false
+    private var memory: [String] = []
+    /// What the last session left behind, if it ended by itself.
+    private(set) var previous: String?
+
+    private func url(_ n: String) -> URL { dir.appendingPathComponent(n) }
+
+    private override init() {
+        dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("crash-recorder", isDirectory: true)
+        super.init()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    }
+
+    @MainActor func start() {
+        let read = { (n: String) in (try? String(contentsOf: self.url(n), encoding: .utf8)) ?? "" }
+        let crash = read("crash.txt"), state = read("state.txt"), exception = read("exception.txt"), stderrText = read("stderr.txt")
+        if !crash.isEmpty || !exception.isEmpty || state.hasPrefix("ACTIVE") {
+            let kind = !crash.isEmpty || !exception.isEmpty ? "CRASH" : "ENDED WITHOUT A CRASH (memory, hang, or closed by hand)"
+            let text = [kind, state, exception, crash, "stderr: " + String(stderrText.suffix(1500))].joined(separator: "\n---\n")
+            try? text.write(to: url("previous.txt"), atomically: true, encoding: .utf8)
+            try? FileManager.default.removeItem(at: url("metrickit.txt"))
+        }
+        let saved = read("previous.txt")
+        previous = saved.isEmpty ? nil : saved
+        for n in ["crash.txt", "state.txt", "exception.txt", "stderr.txt"] { try? FileManager.default.removeItem(at: url(n)) }
+
+        let info = Bundle.main.infoDictionary
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        let header = "build \(build) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion) \(Self.machine)"
+
+        // Swift's own "Fatal error: …" line goes to stderr.
+        freopen(url("stderr.txt").path, "w", stderr)
+        setvbuf(stderr, nil, _IONBF, 0)
+        crashFD = open(url("crash.txt").path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        strcpy(signalText, "signal 00\n")
+        _ = backtrace(frames, 256)   // loads what it needs now, not in the handler
+        NSSetUncaughtExceptionHandler { e in
+            let t = "\(e.name.rawValue): \(e.reason ?? "")\n" + e.callStackSymbols.joined(separator: "\n")
+            try? t.write(to: CrashRecorder.shared.url("exception.txt"), atomically: false, encoding: .utf8)
+        }
+        // Its own stack, so running out of stack is recorded too.
+        let size = 256 * 1024
+        var alt = stack_t(ss_sp: UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 16), ss_size: size, ss_flags: 0)
+        sigaltstack(&alt, nil)
+        for s in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE, SIGSYS] {
+            var a = sigaction()
+            a.__sigaction_u.__sa_handler = handleSignal
+            a.sa_flags = SA_ONSTACK
+            sigaction(s, &a, nil)
+        }
+
+        MXMetricManager.shared.add(self)
+        let c = NotificationCenter.default
+        c.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [self] _ in queue.async { self.active = true; self.save(header) } }
+        c.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [self] _ in queue.sync { self.active = false; self.save(header) } }
+        c.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [self] _ in note("MEMORY WARNING") }
+        let t = DispatchSource.makeTimerSource(queue: queue)
+        t.schedule(deadline: .now() + 1, repeating: 0.5)
+        t.setEventHandler { [self] in
+            save(header)
+            DispatchQueue.main.async { self.queue.async { self.lastMainBeat = Date() } }
+        }
+        t.resume()
+        timer = t
+    }
+
+    func note(_ s: String) {
+        let at = Date()
+        queue.async {
+            self.notes.append("\(Self.clock.string(from: at)) \(s)")
+            self.notes = self.notes.suffix(60)
+        }
+    }
+
+    private func save(_ header: String) {
+        memory.append("\(Self.footprintMB)/\(os_proc_available_memory() / 1_048_576)")
+        memory = memory.suffix(40)
+        let frozen = Date().timeIntervalSince(lastMainBeat)
+        let text = """
+        \(active ? "ACTIVE" : "inactive") \(header) at \(Self.clock.string(from: Date()))
+        main thread last answered \(String(format: "%.1f", frozen)) s ago
+        MB used/left, twice a second: \(memory.joined(separator: " "))
+        seen: \(notes.joined(separator: " | "))
+        """
+        try? text.write(to: url("state.txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// Apple's own crash details, handed over at the next launch.
+    func didReceive(_ payloads: [MXDiagnosticPayload]) {
+        let text = payloads.map { String(decoding: $0.jsonRepresentation(), as: UTF8.self) }.joined(separator: "\n")
+        try? text.write(to: url("metrickit.txt"), atomically: true, encoding: .utf8)
+    }
+    func didReceive(_ payloads: [MXMetricPayload]) {}
+
+    var report: String {
+        let mx = (try? String(contentsOf: url("metrickit.txt"), encoding: .utf8)) ?? "none yet"
+        return "CurveCrew test report\n\(previous ?? "")\n---\nApple: \(mx.prefix(20_000))"
+    }
+
+    func clear() {
+        previous = nil
+        for n in ["previous.txt", "metrickit.txt"] { try? FileManager.default.removeItem(at: url(n)) }
+    }
+
+    private static let clock: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"; return f }()
+
+    private static var machine: String {
+        var u = utsname(); uname(&u)
+        return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+
+    private static var footprintMB: Int {
+        var i = task_vm_info_data_t()
+        var n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let r = withUnsafeMutablePointer(to: &i) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) }
+        }
+        return r == KERN_SUCCESS ? Int(i.phys_footprint / 1_048_576) : -1
+    }
+
+    /// `-crashTest exception|trap|stack|kill`: proves in CI that each kind is recorded.
+    @MainActor func crashOnPurpose() {
+        guard let kind = UserDefaults.standard.string(forKey: "crashTest") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(4, UserDefaults.standard.double(forKey: "crashAfter"))) {
+            switch kind {
+            case "exception": NSException(name: .init("TestException"), reason: "on purpose", userInfo: nil).raise()
+            case "trap": fatalError("trap on purpose")
+            case "stack": print(Self.deep(1))
+            case "kill": kill(getpid(), SIGKILL)   // like iOS ending the app for memory
+            default: break
+            }
+        }
+    }
+    @inline(never) private static func deep(_ n: Int) -> Int { n < 0 ? 0 : 1 + deep(n &+ 1) * (n % 3 + 1) }
+}
+
+private struct CrashReportPrompt: ViewModifier {
+    @State private var asking = false
+    func body(content: Content) -> some View {
+        content
+            .task {
+                try? await Task.sleep(for: .seconds(2.5))   // after the splash; gives Apple's details time to arrive
+                asking = CrashRecorder.shared.previous != nil
+            }
+            .alert("CurveCrew closed by itself last time", isPresented: $asking) {
+                Button("Copy report") {
+                    let report = CrashRecorder.shared.report
+                    UIPasteboard.general.string = report
+                    #if targetEnvironment(simulator)   // tests can't read the clipboard without a prompt
+                    try? report.write(toFile: "/tmp/curvecrew-report.txt", atomically: true, encoding: .utf8)
+                    #endif
+                    CrashRecorder.shared.clear()
+                }
+                Button("Not now", role: .cancel) {}
+            } message: {
+                Text("Copy the report, then paste it to Claude. It has no location in it. This is only in test builds.")
+            }
+    }
+}
+#endif

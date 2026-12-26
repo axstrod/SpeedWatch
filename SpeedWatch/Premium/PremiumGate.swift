@@ -121,6 +121,7 @@ struct PaywallView: View {
             if store.isActive, pick != .lifetime { pick = store.plan ?? pick }
         }
         .accessibilityIdentifier("premiumLocked")
+        .crashNote("Premium page")
     }
 
     private var header: some View {

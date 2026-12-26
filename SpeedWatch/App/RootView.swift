@@ -38,6 +38,9 @@ struct RootView: View {
                 .tag(Tab.garage)
         }
         .onChange(of: router.tab) { _, t in
+            #if CRASH_REPORT
+            CrashRecorder.shared.note("tab \(t)")
+            #endif
             // You lives behind Garage's person button now.
             if t == .you { router.tab = .garage; router.showYou = true }
         }

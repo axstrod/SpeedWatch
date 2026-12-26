@@ -19,9 +19,9 @@ if [ "$STEP" != test ]; then
 # DEBUG only turns on the -SW launch arguments (Premium without a purchase); the code is still optimized.
 xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme ReleaseUI -configuration Release \
   -destination "generic/platform=iOS Simulator" -derivedDataPath build-garage ONLY_ACTIVE_ARCH=NO ARCHS="${ARCH:-$(uname -m)}" \
-  ENABLE_TESTABILITY=YES SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG \
+  ENABLE_TESTABILITY=YES SWIFT_ACTIVE_COMPILATION_CONDITIONS='DEBUG CRASH_REPORT' \
   'OTHER_LDFLAGS=$(inherited) $(STACK_FLAG_$(TARGET_NAME))' STACK_FLAG_SpeedWatch=-Wl,-stack_size,0x100000 \
-  'EXCLUDED_SOURCE_FILE_NAMES=*Tests.swift' 'INCLUDED_SOURCE_FILE_NAMES=GarageScrollUITests.swift YouPageUITests.swift PremiumTests.swift' \
+  'EXCLUDED_SOURCE_FILE_NAMES=*Tests.swift' 'INCLUDED_SOURCE_FILE_NAMES=CrashRecorderUITests.swift GarageScrollUITests.swift YouPageUITests.swift PremiumTests.swift' \
   > garage.log 2>&1 || {
     grep -E "error:" garage.log | sort -u | head -15 | sed 's/^/::error title=Compile::/'; tail -30 garage.log; exit 1; }
 fi
@@ -71,6 +71,7 @@ for t in ${TESTS:-YouPageUITests GarageScrollUITests}; do
     -destination "id=$UDID" -parallel-testing-enabled NO -only-testing:"SpeedWatchUITests/$t" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
     < /dev/null > run.log 2>&1 || { status=1; tail -15 run.log; }
+  sed -n "/^REPORT /,/^REPORT END/p" run.log | cut -c1-220 | grep -v "^$" | head -260
   grep -E "Test Case .*(passed|failed)|error:|Executed [0-9]+ test" run.log | sort -u | cut -c1-400
   cat run.log >> garage.log
 done
