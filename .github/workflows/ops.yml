@@ -11,7 +11,7 @@ on:
         required: true
         options: [asc-status, asc-crashes, asc-select-build, asc-manual-release,
                   build-list, build-start, build-show, build-cancel,
-                  site-status, site-deploy, keys, db-status, db-migrate, db-function]
+                  site-status, site-deploy, db-status, db-migrate, db-function]
       argument:
         description: Build number, workflow, file or function name, depending on the task
         type: string
@@ -64,13 +64,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - env:
+          BUILD: ${{ secrets.BUILD }}
           CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           TASK: ${{ inputs.task }}
           ARGUMENT: ${{ inputs.argument }}
           BRANCH: ${{ inputs.content }}
         run: |
           [ "$TASK" != build-start ] || [ -n "$BRANCH" ] || { echo "Say which branch to build"; exit 1; }
-          tools/ops/private.sh python3 tools/ops/codemagic.py "${TASK#build-}" ${ARGUMENT:+"$ARGUMENT"} ${BRANCH:+"$BRANCH"}
+          tools/ops/private.sh python3 tools/ops/withkeys.py CODEMAGIC_API_TOKEN -- python3 tools/ops/codemagic.py "${TASK#build-}" ${ARGUMENT:+"$ARGUMENT"} ${BRANCH:+"$BRANCH"}
 
   website:
     if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'site-')
@@ -83,14 +84,15 @@ jobs:
           ref: ${{ inputs.content || github.ref }}
           path: content
       - env:
+          BUILD: ${{ secrets.BUILD }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
           TASK: ${{ inputs.task }}
         run: |
           case "$TASK" in
-            site-status) tools/ops/private.sh python3 tools/ops/website.py status ;;
-            site-deploy) tools/ops/private.sh tools/ops/deploy.sh site "$PWD/content" ;;
+            site-status) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- python3 tools/ops/website.py status ;;
+            site-deploy) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- tools/ops/deploy.sh site "$PWD/content" ;;
           esac
 
   database:
@@ -104,6 +106,7 @@ jobs:
           ref: ${{ inputs.content || github.ref }}
           path: content
       - env:
+          BUILD: ${{ secrets.BUILD }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           TASK: ${{ inputs.task }}
           ARGUMENT: ${{ inputs.argument }}
@@ -113,25 +116,4 @@ jobs:
             db-migrate) set -- python3 tools/ops/db.py migrate content/supabase "$ARGUMENT" ;;
             db-function) set -- tools/ops/deploy.sh function "$PWD/content" "$ARGUMENT" ;;
           esac
-          tools/ops/private.sh "$@"
-
-  # Says which keys exist, never what they are.
-  keys:
-    if: github.event_name == 'workflow_dispatch' && inputs.task == 'keys'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - if: always()
-        env:
-          BUILD: ${{ secrets.BUILD }}
-        run: tools/ops/private.sh python3 tools/ops/bundle.py
-      - env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 != '' }}
-          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN != '' }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
-          BUILD: ${{ secrets.BUILD != '' }}
-        run: |
-          for k in ASC_KEY_P8 CODEMAGIC_API_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_ACCESS_TOKEN BUILD; do echo "KEYS $k ${!k}"; done
+          tools/ops/private.sh python3 tools/ops/withkeys.py SUPABASE_ACCESS_TOKEN -- "$@"

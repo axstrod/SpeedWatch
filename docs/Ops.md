@@ -12,7 +12,6 @@
 | `build-list`, `build-show <id>`, `build-cancel <id>` | Codemagic builds and minutes used |
 | `site-status` | The Cloudflare Worker, its settings and domains (read only) |
 | `site-deploy "" <branch>` | Puts that branch's `website/` on curvecrew.com |
-| `keys` | Which keys GitHub has, never their contents |
 | `db-status` | Tables, functions and Edge Functions on Supabase (read only) |
 | `db-migrate 0018_name.sql <branch>` | Runs one new migration, all or nothing |
 | `db-function premium <branch>` | Deploys an Edge Function and keeps its Verify JWT setting |
@@ -24,6 +23,7 @@ Submitting to Apple, releasing the app, changing prices, and database changes th
 ## Secrets (GitHub > Settings > Secrets and variables > Actions)
 
 - Apple: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`
+- `BUILD`: one secret holding the Codemagic, Cloudflare and Supabase keys below, one `NAME: value` per line. `withkeys.py` hands each task only the keys it needs. A separate secret with the exact name wins.
 - Codemagic: `CODEMAGIC_API_TOKEN`
 - Cloudflare: `CLOUDFLARE_API_TOKEN` (Workers edit only), `CLOUDFLARE_ACCOUNT_ID`
 - Supabase: `SUPABASE_ACCESS_TOKEN`. The database password isn't needed.
