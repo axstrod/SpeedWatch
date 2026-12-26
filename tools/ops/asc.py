@@ -8,6 +8,7 @@
   asc.py free-download                make the app free to download; product prices don't change
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
+  asc.py auto-release                 put the version on sale as soon as Apple approves it
   asc.py screenshots <folder>         replace the large-iPhone pictures with the folder's PNGs
 
 Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. There is deliberately no command that
@@ -419,10 +420,10 @@ def countries(app):
     attempt("app price", price)
 
 
-def manual_release():
+def release_type(kind):
     v = editable_version(app_id())
     call("PATCH", f"/v1/appStoreVersions/{v['id']}", {"data": {
-        "type": "appStoreVersions", "id": v["id"], "attributes": {"releaseType": "MANUAL"}}})
+        "type": "appStoreVersions", "id": v["id"], "attributes": {"releaseType": kind}}})
     print("Release type:", get(f"/v1/appStoreVersions/{v['id']}")["data"]["attributes"]["releaseType"])
 
 
@@ -520,7 +521,8 @@ def screenshots(folder):
 
 
 COMMANDS = {"plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
-            "manual-release": manual_release, "screenshots": screenshots}
+            "manual-release": lambda: release_type("MANUAL"),
+            "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
