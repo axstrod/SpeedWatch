@@ -91,10 +91,11 @@ jobs:
           have={f.split('/b_')[1][:-8].replace('_',' ') for f in glob.glob('blocks/**/b_*.json.gz',recursive=True)}
           print('missing blocks:',[b for b in want if b not in have])" '${{ needs.plan.outputs.blocks }}' | tee -a summary.txt
           tar czf us-roads.tar.gz tiles
+          tar cf blocks.tar blocks
       - name: Publish the files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view us-roads >/dev/null 2>&1 || gh release create us-roads --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "US road finder data" --notes "Backroads found and measured from open map data. Roads © OpenStreetMap contributors, Open Database License 1.0, via Overture Maps Foundation. Elevation: USGS 3DEP. Ground cover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data."
-          gh release upload us-roads us-roads.tar.gz summary.txt --clobber
+          gh release upload us-roads us-roads.tar.gz blocks.tar summary.txt --clobber
