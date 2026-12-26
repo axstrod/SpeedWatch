@@ -53,3 +53,7 @@ jobs:
             sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
             echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
           done
+          # Full size, for App Store Connect.
+          if [ -f uishots/premium-plans.png ]; then
+            echo "::group::FULLSIZE premium-plans (base64 png)"; base64 -i uishots/premium-plans.png; echo "::endgroup::"
+          fi
