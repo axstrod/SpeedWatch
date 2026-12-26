@@ -1,0 +1,48 @@
+name: Garage scroll
+
+# Scrolls Garage with a heavy user's data and an iPhone-sized stack.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Garage/**'
+      - 'SpeedWatchUITests/GarageScrollUITests.swift'
+      - 'tools/ci/garage-*'
+      - '.github/workflows/garage-scroll.yml'
+
+concurrency:
+  group: garage-scroll-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scroll:
+    # Either kind of Mac can be out of stock for hours, so ask for both.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the Xcode that TestFlight builds use
+        run: |
+          XC=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          for v in 26.4.0 26.4; do
+            if [ -d "/Applications/Xcode_$v.app" ]; then XC="/Applications/Xcode_$v.app"; break; fi
+          done
+          sudo xcode-select -s "$XC"
+      - name: Scroll Garage
+        run: tools/ci/garage-tests.sh
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done
