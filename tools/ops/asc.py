@@ -4,6 +4,7 @@
   asc.py status                       read only: version, build, products, prices, pictures
   asc.py crashes                      read only: TestFlight crash reports with their logs
   asc.py select-build <build number>  put a processed build on the version being prepared
+  asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py manual-release               make the version wait for a person after approval
   asc.py screenshots <folder>         replace the large-iPhone pictures with the folder's PNGs
 
@@ -234,6 +235,66 @@ def select_build(number):
     print(f"Version {v['attributes']['versionString']} now has build {now}")
 
 
+def update(kind, ident, attributes=None, relationships=None):
+    data = {"type": kind, "id": ident}
+    if attributes:
+        data["attributes"] = attributes
+    if relationships:
+        data["relationships"] = relationships
+    return call("PATCH", f"/v1/{kind}/{ident}", {"data": data})
+
+
+def listing(path):
+    with open(path) as f:
+        want = json.load(f)
+    app = app_id()
+    v = editable_version(app)
+    problems = []
+
+    def step(label, fn):
+        try:
+            fn()
+            print("saved:", label)
+        except ApiError as e:
+            problems.append(label)
+            print(f"NOT saved: {label}: {e}")
+
+    [loc] = localizations(v["id"])
+    text = ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")
+    step("version text", lambda: update("appStoreVersionLocalizations", loc["id"], {k: want[k] for k in text}))
+
+    info = next(i for i in get(f"/v1/apps/{app}/appInfos")["data"] if i["attributes"]["state"] in EDITABLE)
+    [info_loc] = get(f"/v1/appInfos/{info['id']}/appInfoLocalizations")["data"]
+    step("name, subtitle, privacy address", lambda: update(
+        "appInfoLocalizations", info_loc["id"], {k: want[k] for k in ("name", "subtitle", "privacyPolicyUrl")}))
+    step("categories", lambda: update("appInfos", info["id"], relationships={
+        k: {"data": {"type": "appCategories", "id": want[k]}} for k in ("primaryCategory", "secondaryCategory")}))
+    age = get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]["id"]
+    step("age answers", lambda: update("ageRatingDeclarations", age, want["ageRating"]))
+    step("content rights", lambda: update("apps", app, {"contentRightsDeclaration": want["contentRights"]}))
+
+    def review():
+        # The contact name and phone are John's to type in; they never pass through here.
+        fields = {"notes": want["reviewNotes"], "demoAccountRequired": False}
+        try:
+            old = get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data")
+        except ApiError as e:
+            if "HTTP 404" not in str(e):
+                raise
+            old = None
+        if old:
+            update("appStoreReviewDetails", old["id"], fields)
+        else:
+            call("POST", "/v1/appStoreReviewDetails", {"data": {
+                "type": "appStoreReviewDetails", "attributes": fields,
+                "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
+    step("reviewer notes", review)
+    now = get(f"/v1/appInfos/{info['id']}")["data"]["attributes"]
+    print("Apple's age rating is now", now.get("appStoreAgeRating"))
+    if problems:
+        raise ApiError("not saved: " + ", ".join(problems))
+
+
 def manual_release():
     v = editable_version(app_id())
     call("PATCH", f"/v1/appStoreVersions/{v['id']}", {"data": {
@@ -303,7 +364,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"status": status, "crashes": crashes, "select-build": select_build,
+COMMANDS = {"listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
             "manual-release": manual_release, "screenshots": screenshots}
 
 if __name__ == "__main__":

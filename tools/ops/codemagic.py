@@ -48,20 +48,24 @@ def when(text):
 
 
 def listing():
+    # The new API lists builds for teams only, and John's account is personal, so
+    # this uses the older one.
     a = app()
-    team = a.get("team_id")
-    if not team:
-        print("This app isn't in a team, so Codemagic's API can't list its builds. App record:")
-        print(json.dumps(a, indent=1))
-        return
-    builds = rows(call("GET", f"/teams/{team}/builds"))
+    req = urllib.request.Request(f"https://api.codemagic.io/builds?appId={a['id']}",
+                                 headers={"x-auth-token": os.environ["CODEMAGIC_API_TOKEN"].strip()})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            builds = json.load(r)["builds"]
+    except urllib.error.HTTPError as e:
+        print(f"The older API answered HTTP {e.code}, so only the last build can be shown")
+        return show(a["last_build_id"])
     month, minutes = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m"), 0.0
     for b in builds:
-        start, end = b.get("started_at"), b.get("finished_at")
+        start, end = b.get("startedAt"), b.get("finishedAt")
         used = (when(end) - when(start)).total_seconds() / 60 if start and end else 0
         minutes += used if (start or "").startswith(month) else 0
-        print(b.get("id"), b.get("status"), b.get("workflow_id") or b.get("workflow"), b.get("branch"), start, f"{used:.0f} min")
-    print(f"About {minutes:.0f} of {FREE_MINUTES} free minutes used this month, counting the builds listed")
+        print(b.get("_id"), b.get("status"), b.get("fileWorkflowId") or b.get("workflowId"), b.get("branch"), start, f"{used:.0f} min")
+    print(f"About {minutes:.0f} of {FREE_MINUTES} free minutes used this month, counting the {len(builds)} builds listed")
 
 
 def start(workflow, branch):
