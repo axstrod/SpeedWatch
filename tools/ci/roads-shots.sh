@@ -16,12 +16,15 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl privacy "$UDID" grant location $ID || true
+# The files as built by usroads.yml, read from disk, so this works before they're published.
+curl -sSfL -o us-roads.tar.gz https://github.com/axstrod/SpeedWatch/releases/download/us-roads/us-roads.tar.gz && tar xzf us-roads.tar.gz
+ROADS="file://$PWD/tiles/"
 fail=0
 shot() {   # name, seconds to wait, app launch args
   name=$1; wait=$2; shift 2
   xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
   rm -f "$name.out"
-  xcrun simctl launch --stdout="$PWD/$name.out" "$UDID" $ID "$@" >/dev/null &
+  xcrun simctl launch --stdout="$PWD/$name.out" "$UDID" $ID "$@" -SWRoadsURL "$ROADS" >/dev/null &
   sleep "$wait"
   grep -E "USROADS|NEARBY|ROADASK|CONDITIONS" "$name.out" | sed "s/^/$name: /" || { echo "$name: no lines"; fail=1; }
   xcrun simctl io "$UDID" screenshot "$name.png" >/dev/null 2>&1

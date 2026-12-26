@@ -141,6 +141,9 @@ actor RoadSquares {
     init(folder: URL = URL.cachesDirectory.appending(path: "usroads"), fetch: (@Sendable (URL) async throws -> Data)? = nil) {
         self.folder = folder
         self.fetch = fetch ?? { url in
+            #if DEBUG
+            if url.isFileURL { return try Data(contentsOf: url) }     // CI tries files before they're published
+            #endif
             var req = URLRequest(url: url)
             req.timeoutInterval = 20
             let (data, resp) = try await URLSession.shared.data(for: req)
