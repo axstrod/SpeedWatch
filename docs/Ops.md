@@ -10,7 +10,9 @@
 | `asc-manual-release` | The app waits for a person after Apple approves it |
 | `build-start testflight <branch>` | Starts a Codemagic build. Uses the 250 free Mac minutes a month. |
 | `build-list`, `build-show <id>`, `build-cancel <id>` | Codemagic builds and minutes used |
+| `site-status` | The Cloudflare Worker, its settings and domains (read only) |
 | `site-deploy "" <branch>` | Puts that branch's `website/` on curvecrew.com |
+| `keys` | Which keys GitHub has, never their contents |
 | `db-status` | Tables, functions and Edge Functions on Supabase (read only) |
 | `db-migrate 0018_name.sql <branch>` | Runs one new migration, all or nothing |
 | `db-function premium <branch>` | Deploys an Edge Function and keeps its Verify JWT setting |

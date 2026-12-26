@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prepares website/ for `wrangler deploy` to the existing "curvecrew" Worker.
 
+  website.py status                             read only: the Worker and its domains
   website.py <website folder> <output folder>
 
 Copies the site without its README and writes a wrangler.json that repeats the
@@ -14,14 +15,22 @@ NAME = "curvecrew"
 PAGES = ["index.html", "privacy.html", "terms.html", "safety.html", "support.html", "404.html", "style.css"]
 
 
-def get(path):
-    url = f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CLOUDFLARE_ACCOUNT_ID'].strip()}/workers/scripts/{NAME}/{path}"
+def get(path, base=f"workers/scripts/{NAME}/"):
+    url = f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CLOUDFLARE_ACCOUNT_ID'].strip()}/{base}{path}"
     req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"].strip()})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.load(r)["result"]
     except urllib.error.HTTPError as e:
         sys.exit(f"FAILED: reading the Worker's {path}: HTTP {e.code} {e.read().decode(errors='replace')[:800]}")
+
+
+def status():
+    print("settings:", json.dumps(get("settings")))
+    print("workers.dev:", json.dumps(get("subdomain")))
+    for d in get("domains", "workers/"):
+        print("domain:", d.get("hostname"), "->", d.get("service"))
+    print("latest deployment:", json.dumps(get("deployments")["deployments"][:1]))
 
 
 def main(source, out):
@@ -49,6 +58,8 @@ def main(source, out):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["status"]:
+        sys.exit(status())
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     main(sys.argv[1], sys.argv[2])
