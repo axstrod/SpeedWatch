@@ -25,6 +25,19 @@ final class BayAreaRoadsTests: XCTestCase {
         }
     }
 
+    /// Free users get the same five roads per mood as curvecrew.com.
+    func testFreePreviewHasFiveRoadsForEveryMood() {
+        let c = catalog
+        for m in RoadMood.allCases {
+            let five = c.preview(for: m)
+            XCTAssertEqual(five.count, 5, m.rawValue)
+            XCTAssertEqual(Set(five.map(\.id)).count, 5, m.rawValue)
+            XCTAssertTrue(five.allSatisfy { $0.moods.contains(m) && c.isPreview($0.id) && c.line($0).count > 1 }, m.rawValue)
+        }
+        XCTAssertEqual(c.preview(for: .twisty).map(\.id), ["h9", "oldlahonda", "kings", "pagemill", "skaggs"])
+        XCTAssertTrue(c.roads.contains { !c.isPreview($0.id) })
+    }
+
     func testNightQueryPrefersQuietOpenTwistyRoads() {
         let q = RoadQuery.parse("I want fast, windy roads, with minimal traffic, and low pedestrian count at night")
         XCTAssertTrue(q.night)

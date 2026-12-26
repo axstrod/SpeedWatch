@@ -297,7 +297,7 @@ struct VehicleEditor: View {
                 CarSpecsFields(specs: Binding(get: { vehicle.specs ?? CarSpecs() }, set: { vehicle.specs = $0.isEmpty ? nil : $0 }),
                                kind: vehicle.kind, buildSheet: BuildStore.shared.builds.first { $0.vehicleID == vehicle.id })
                 Section {
-                    NavigationLink { CarRoadsScreen(vehicle: vehicle, fromEditor: true) } label: {
+                    NavigationLink { PremiumGate(.moods) { CarRoadsScreen(vehicle: vehicle, fromEditor: true) } } label: {
                         Label("Best roads for this \(vehicle.kind == .car ? "car" : "bike")", systemImage: "road.lanes.curved.right")
                     }
                     .accessibilityIdentifier("vehicleBestRoads")

@@ -31,9 +31,8 @@ Camera alerts
 • Police, cyclist, crash and hazard reports from other drivers
 
 Roads worth driving
-• More than 100 Bay Area roads sorted by mood: twisty, coast, redwoods, wine country, mountain views, least traffic and more
+• Five Bay Area roads to try for every mood: twisty, coast, redwoods, wine country, mountain views, least traffic and more
 • Corners, climb and current conditions on measured roads
-• The best roads for the car in your garage
 
 Navigation
 • Turn-by-turn directions with standard, satellite and hybrid maps
@@ -52,6 +51,7 @@ Your garage and drives
 • Build sheets, car spotting and a photo studio
 
 CURVECREW PREMIUM (OPTIONAL PURCHASE)
+• All roads by mood: the full list of more than 100 Bay Area roads, and the best ones for the car in your garage
 • Describe your drive: say what you want and get roads that fit, with up to 60 AI answers every 30 days
 • What kind of drive?: pick a mood and get measured roads near you
 • Cornering coach and Apex coach: feedback on smooth, clean corners

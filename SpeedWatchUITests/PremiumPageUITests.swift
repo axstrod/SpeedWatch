@@ -16,13 +16,17 @@ final class PremiumPageUITests: XCTestCase {
         }
     }
 
-    private func openPremium(_ args: [String] = []) {
+    private func launch(_ args: [String] = []) {
         app.launchArguments = ["-UITest"] + args
         app.launch()
         for _ in 0..<3 {
             let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Allow While Using App', 'OK'}")).firstMatch
             if allow.waitForExistence(timeout: 4) { allow.tap() }
         }
+    }
+
+    private func openPremium(_ args: [String] = []) {
+        launch(args)
         let garage = app.tabBars.buttons["Garage"]
         XCTAssertTrue(garage.waitForExistence(timeout: 60), "no Garage tab")
         garage.tap()
@@ -76,5 +80,28 @@ final class PremiumPageUITests: XCTestCase {
     func test2_NoStoreCustomLook() {
         openPremium(look)
         scrollAndRestore("look", expect: none)
+    }
+
+    /// Without Premium, a mood shows its five free roads and a way to unlock the rest.
+    func test3_FreeMoodPreview() {
+        launch(["-bayMood", "twisty"])
+        let roads = app.tabBars.buttons["Twisties"]
+        XCTAssertTrue(roads.waitForExistence(timeout: 60), "no Twisties tab")
+        roads.tap()
+        let link = app.buttons["bayAreaLink"]
+        for _ in 0..<4 where !link.waitForExistence(timeout: 5) { app.swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Bay Area roads"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["bayFilters"].exists, "sorting and areas are Premium")
+        snapshot("mood-free")
+        let unlock = app.buttons["moodUnlock"]
+        for _ in 0..<8 where !(unlock.exists && unlock.isHittable) { app.swipeUp() }
+        XCTAssertTrue(unlock.isHittable, "no way to unlock the rest")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all'")).firstMatch.exists)
+        snapshot("mood-free-bottom")
+        unlock.tap()
+        XCTAssertTrue(app.navigationBars["Premium"].waitForExistence(timeout: 15), "the Premium page did not open")
+        XCTAssertTrue(app.staticTexts["All roads by mood"].firstMatch.exists)
+        snapshot("mood-paywall")
     }
 }

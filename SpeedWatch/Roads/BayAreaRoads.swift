@@ -103,6 +103,11 @@ final class BayAreaRoads {
     private(set) var geometry: [String: RoadGeometry] = [:]
     private(set) var shapes: [String: DriveShape] = [:]
     private(set) var asOf = ""
+    /// What everyone sees without Premium: the same five roads per mood
+    /// (bayarea.preview.json, the list the website's demo shows too).
+    private(set) var previews: [String: [String]] = [:]
+
+    private struct PreviewFile: Codable { var moods: [String: [String]] }
 
     init(bundle: Bundle = .main) {
         let dec = RoadStore.decoder
@@ -113,6 +118,8 @@ final class BayAreaRoads {
                 asOf = f.asOf
             } catch { print("SpeedWatch: bayarea.roads.json failed: \(error)"); fflush(stdout) }
         }
+        if let url = bundle.url(forResource: "bayarea.preview", withExtension: "json"), let data = try? Data(contentsOf: url),
+           let f = try? JSONDecoder().decode(PreviewFile.self, from: data) { previews = f.moods }
         for name in ["roads.geometry", "drives.geometry", "bayarea.geometry"] {
             guard let url = bundle.url(forResource: name, withExtension: "json"), let data = try? Data(contentsOf: url) else { continue }
             if let g = try? dec.decode(RoadStore.GeometryFile.self, from: data) {
@@ -173,6 +180,12 @@ final class BayAreaRoads {
             .sorted { fit($0, m) > fit($1, m) }
         return all ? list : Array(list.prefix(Self.perMood))
     }
+
+    /// The five free roads for a mood, in the website's order.
+    func preview(for m: RoadMood) -> [AreaRoad] { (previews[m.rawValue] ?? []).compactMap { road($0) } }
+
+    /// Can this road be opened without Premium?
+    func isPreview(_ id: String) -> Bool { previews.values.contains { $0.contains(id) } }
 
     func count(_ m: RoadMood, region: String? = nil) -> Int {
         roads.filter { $0.moods.contains(m) && (region == nil || $0.region == region) }.count

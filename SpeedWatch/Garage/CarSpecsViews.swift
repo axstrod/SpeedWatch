@@ -264,7 +264,7 @@ struct CarRoadsSection: View {
         if !cars.isEmpty {
             Section {
                 ForEach(cars) { v in
-                    NavigationLink { CarRoadsScreen(vehicle: v) } label: {
+                    NavigationLink { PremiumGate(.moods) { CarRoadsScreen(vehicle: v) } } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "road.lanes.curved.right").font(.title2).foregroundStyle(Theme.accent)
                             VStack(alignment: .leading, spacing: 2) {
@@ -272,6 +272,8 @@ struct CarRoadsSection: View {
                                 Text(v.specs.map { $0.summary.prefix(3).joined(separator: " · ") } ?? "Add tires and suspension to rank roads for it")
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
+                            Spacer()
+                            PremiumCrown()
                         }
                     }
                     .accessibilityIdentifier("carRoads-\(v.title)")

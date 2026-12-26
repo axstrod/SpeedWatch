@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'SpeedWatch/Premium/**'
+      - 'SpeedWatch/Roads/BayArea*'
       - 'SpeedWatchUITests/PremiumPageUITests.swift'
       - 'SpeedWatchTests/PremiumPageTests.swift'
       - 'tools/ci/premium-tests.sh'

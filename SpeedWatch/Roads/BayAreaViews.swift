@@ -3,11 +3,13 @@ import MapKit
 import SwiftUI
 
 struct BayAreaDestination: Hashable {}
+struct MoodPremiumDestination: Hashable {}
 struct AreaRoadDestination: Hashable { let id: String }
 struct RoadAskDestination: Hashable {}
 
 /// Twisties › "Roads by mood": pick what you're in the mood for, get the
-/// 10–20 best Bay Area roads for it on a map and in a ranked list.
+/// 10–20 best Bay Area roads for it on a map and in a ranked list. Without
+/// Premium each mood shows the same five roads, with no sorting or areas.
 struct BayAreaRoadsScreen: View {
     var catalog: BayAreaRoads = .shared
     var origin: CLLocationCoordinate2D
@@ -20,6 +22,7 @@ struct BayAreaRoadsScreen: View {
     private var regionFilter: String? { region.isEmpty ? nil : region }
 
     private var list: [AreaRoad] {
+        guard Premium.isActive else { return catalog.preview(for: mood) }
         let base = catalog.roads(for: mood, region: regionFilter, all: showAll)
         guard nearest else { return base }
         return base.sorted { (catalog.distanceMi($0, from: origin) ?? .infinity) < (catalog.distanceMi($1, from: origin) ?? .infinity) }
@@ -37,7 +40,7 @@ struct BayAreaRoadsScreen: View {
                             Text(mood.blurb).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        filters
+                        if Premium.isActive { filters }
                     }
                     .listRowBackground(Color.clear)
                     ForEach(Array(list.enumerated()), id: \.element.id) { i, r in
@@ -47,7 +50,19 @@ struct BayAreaRoadsScreen: View {
                         .accessibilityIdentifier("areaRoadRow")
                     }
                     let total = catalog.count(mood, region: regionFilter)
-                    if total > BayAreaRoads.perMood {
+                    if !Premium.isActive {
+                        NavigationLink(value: MoodPremiumDestination()) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "crown.fill").foregroundStyle(Theme.accent).frame(width: 24)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Unlock every road for every mood").font(.headline)
+                                    Text("These five are a preview. Premium has \(catalog.roads.count) Bay Area roads to sort by mood, area and distance.")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("moodUnlock")
+                    } else if total > BayAreaRoads.perMood {
                         Button(showAll ? "Show the top \(BayAreaRoads.perMood)" : "Show all \(total)") { withAnimation { showAll.toggle() } }
                             .font(.subheadline.weight(.semibold))
                     }
@@ -77,6 +92,7 @@ struct BayAreaRoadsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mood) { showAll = false; fit() }
         .onChange(of: region) { showAll = false; fit() }
+        .onChange(of: Premium.isActive) { showAll = false; fit() }
         .onAppear {
             #if DEBUG
             if let m = UserDefaults.standard.string(forKey: "SWBayArea").flatMap(RoadMood.init(rawValue:)) { mood = m }
