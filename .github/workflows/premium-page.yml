@@ -1,0 +1,45 @@
+name: Premium page
+
+# Scrolls the Premium page and taps Restore purchases in a Release build.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Premium/**'
+      - 'SpeedWatchUITests/PremiumPageUITests.swift'
+      - 'tools/ci/premium-tests.sh'
+      - '.github/workflows/premium-page.yml'
+
+concurrency:
+  group: premium-page-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  premium:
+    # Any kind of Mac can be out of stock for hours, so ask for several.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)"
+      - name: Premium page tests
+        run: tools/ci/premium-tests.sh
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done
