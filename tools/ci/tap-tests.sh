@@ -1,5 +1,6 @@
 #!/bin/bash
-# Taps places and camera pins on the Drive map in the newest iPhone simulator.
+# Taps places and camera pins on the Drive map, and "Drive saved" notifications,
+# in the newest iPhone simulator.
 # Used by GitHub Actions and Codemagic. Screenshots go to uishots/, the whole
 # log to taps.log. Reuses the build folder if there is one.
 set -uo pipefail
@@ -24,6 +25,7 @@ status=0
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
   -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
   -parallel-testing-enabled NO -only-testing:SpeedWatchUITests/PlaceTapUITests \
+  -only-testing:SpeedWatchUITests/DriveSummaryUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
   >> taps.log 2>&1 || status=$?
 grep -E "Test Case .*(passed|failed)|Executed [0-9]+ test" taps.log | sort -u

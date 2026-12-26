@@ -12,6 +12,9 @@ struct SpeedWatchApp: App {
         NotificationRouter.shared.install()   // "Still in traffic?" buttons
         PremiumStore.shared.start()
         _ = AppModel.shared   // starts drive auto-detection on background relaunches too
+        #if DEBUG
+        DriveNotifier.debugSavedDrive()
+        #endif
     }
 
     var body: some Scene {

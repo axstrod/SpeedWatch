@@ -27,7 +27,7 @@ workflows:
     scripts:
       - name: Run the unit tests
         script: tools/ci/unit-tests.sh
-      - name: Tap places and cameras on the map
+      - name: Tap places, cameras and drive notifications
         script: tools/ci/tap-tests.sh
     artifacts:
       - unit.log

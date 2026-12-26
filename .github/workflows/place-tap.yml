@@ -8,6 +8,9 @@ on:
       - 'SpeedWatch/Map/**'
       - 'SpeedWatch/Cameras/CameraLayer.swift'
       - 'SpeedWatchUITests/PlaceTapUITests.swift'
+      - 'SpeedWatchUITests/DriveSummaryUITests.swift'
+      - 'SpeedWatch/History/DriveSummary.swift'
+      - 'SpeedWatch/Trip/DriveNotifier.swift'
       - 'tools/ci/tap-tests.sh'
       - '.github/workflows/place-tap.yml'
 
