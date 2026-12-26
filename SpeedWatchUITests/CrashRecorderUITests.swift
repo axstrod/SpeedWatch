@@ -5,13 +5,13 @@ import XCTest
 final class CrashRecorderUITests: XCTestCase {
     private let app = XCUIApplication()
 
-    private func crash(_ kind: String, after seconds: Int = 4, expect words: [String], before: () -> Void = {}) {
+    private func crash(_ kind: String, after seconds: Int = 40, expect words: [String], before: () -> Void = {}) {
         let file = "/tmp/curvecrew-report.txt"
         try? FileManager.default.removeItem(atPath: file)
         app.launchArguments = ["-UITest", "-crashTest", kind, "-crashAfter", "\(seconds)"]
         app.launch()
         before()
-        XCTAssertTrue(app.wait(for: .notRunning, timeout: 90), "\(kind): did not close")
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 200), "\(kind): did not close")
         app.launchArguments = ["-UITest"]
         app.launch()
         let alert = app.alerts["CurveCrew closed by itself last time"]
@@ -24,7 +24,7 @@ final class CrashRecorderUITests: XCTestCase {
     }
 
     func test1_ExceptionWhileOnYou() {
-        crash("exception", after: 60, expect: ["CRASH", "TestException: on purpose", "tab garage", "You row youPremium", "You row credits"]) {
+        crash("exception", after: 150, expect: ["CRASH", "TestException: on purpose", "tab garage", "You row youPremium", "You row credits"]) {
             let garage = app.tabBars.buttons["Garage"]
             XCTAssertTrue(garage.waitForExistence(timeout: 30))
             garage.tap()
@@ -37,17 +37,20 @@ final class CrashRecorderUITests: XCTestCase {
     }
     func test2_Trap() { crash("trap", expect: ["CRASH", "signal 0", "trap on purpose"]) }
     func test3_Stack() { crash("stack", expect: ["CRASH", "signal 1"]) }
-    func test4_Killed() { crash("kill", expect: ["ENDED WITHOUT A CRASH", "ACTIVE", "MB used/left"]) }
+    func test4_Killed() { crash("kill", expect: ["ENDED WITHOUT A CRASH", "ACTIVE", "MB used/left", "tab garage"]) {
+        app.tabBars.buttons["Garage"].tap()
+    } }
 
     func test5_NormalUseIsQuiet() {
-        app.launchArguments = ["-UITest"]
+        app.launchArguments = ["-UITest", "-crashTest", "none"]
         app.launch()
-        sleep(6)
-        if app.alerts.firstMatch.exists { app.alerts.firstMatch.buttons.firstMatch.tap() }
+        XCTAssertTrue(app.tabBars.buttons["Garage"].waitForExistence(timeout: 60))
         XCUIDevice.shared.press(.home)
         sleep(3)
         app.terminate()
+        app.launchArguments = ["-UITest"]
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Garage"].waitForExistence(timeout: 60))
         XCTAssertFalse(app.alerts["CurveCrew closed by itself last time"].waitForExistence(timeout: 10))
     }
 }

@@ -69,6 +69,10 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
     }
 
     @MainActor func start() {
+        // Each CI test starts clean.
+        if UserDefaults.standard.string(forKey: "crashTest") != nil {
+            for n in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] { try? FileManager.default.removeItem(at: url(n)) }
+        }
         let read = { (n: String) in (try? String(contentsOf: self.url(n), encoding: .utf8)) ?? "" }
         let crash = read("crash.txt"), state = read("state.txt"), exception = read("exception.txt"), stderrText = read("stderr.txt")
         if !crash.isEmpty || !exception.isEmpty || state.hasPrefix("ACTIVE") {
@@ -178,7 +182,7 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
     /// `-crashTest exception|trap|stack|kill`: proves in CI that each kind is recorded.
     @MainActor func crashOnPurpose() {
         guard let kind = UserDefaults.standard.string(forKey: "crashTest") else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(4, UserDefaults.standard.double(forKey: "crashAfter"))) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(1, UserDefaults.standard.double(forKey: "crashAfter"))) {
             switch kind {
             case "exception": NSException(name: .init("TestException"), reason: "on purpose", userInfo: nil).raise()
             case "trap": fatalError("trap on purpose")
