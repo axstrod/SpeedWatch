@@ -13,12 +13,12 @@ HOW TO TEST
 1. Welcome pages: tap through or Skip, then allow location.
 2. Drive tab: tap "Where to?", enter "Alum Rock Ave, San Jose", then tap Preview drive for a 3D preview, or Start for directions. From outside the Bay Area, distances will be long.
 3. Camera list: Garage > person button > Cameras. Spoken alerts need a moving device near a camera in San Jose.
-4. Twisties tab: open "Bay Area roads by mood".
+4. Twisties tab: open "Bay Area roads by mood". Without Premium, each mood shows the same five roads as a preview. Premium shows the full list.
 5. Meets tab: meets and the live map. Check-in only works at the meet.
 6. Bike tab: UC Santa Cruz area trails. Trails not officially open to bikes are labeled.
 
 PREMIUM
-Garage > person button > CurveCrew Premium shows all four products: weekly, monthly and yearly subscriptions in one group, and a lifetime non-consumable. The page has Restore purchases, Terms and Privacy policy. A free user who opens a locked feature, such as "Describe the drive you want" in Twisties, sees the same page.
+Garage > person button > CurveCrew Premium shows all four products: weekly, monthly and yearly subscriptions in one group, and a lifetime non-consumable. The page has Restore purchases, Terms and Privacy policy. Restore purchases reads the Apple Account's current entitlements from StoreKit 2, so it doesn't ask for a password. A free user who opens a locked feature, such as "Describe the drive you want" in Twisties, sees the same page.
 OBD-II link (Garage) needs a Bluetooth LE adapter. With Premium, tap "Try the demo adapter" to test it without hardware.
 
 BACKGROUND MODES
