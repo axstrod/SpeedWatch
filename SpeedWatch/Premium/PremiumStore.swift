@@ -57,7 +57,6 @@ final class PremiumStore {
     private(set) var products: [PremiumPlan: Product] = [:]
     private(set) var isLoading = false
     private(set) var isBuying = false
-    @ObservationIgnored private var isRestoring = false
     var notice: Notice?
 
     var isActive: Bool {
@@ -95,36 +94,21 @@ final class PremiumStore {
 
     /// Re-reads what's owned. Runs at launch, on every return to the app and after purchases.
     func refresh() async {
-        apply(await Self.owned())
-        await sync()
-    }
-
-    private struct Owned: Sendable {
-        var plans: Set<PremiumPlan> = []
+        var owned: Set<PremiumPlan> = []
         var jws: [String] = []
-    }
-
-    /// Apple's own list: leaves out expired and refunded ones, keeps the billing
-    /// grace period. Touches nothing on screen while it reads.
-    nonisolated private static func owned() async -> Owned {
-        var o = Owned()
+        // Apple's own list: leaves out expired and refunded ones, keeps the billing grace period.
         for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil,
                   let p = PremiumPlan(productID: t.productID) else { continue }
-            o.plans.insert(p)
-            o.jws.append(result.jwsRepresentation)
+            owned.insert(p)
+            jws.append(result.jwsRepresentation)
         }
-        return o
-    }
-
-    /// Only writes what changed, so the screens don't redraw for nothing.
-    private func apply(_ o: Owned) {
-        let best = Self.best(o.plans)
+        let best = Self.best(owned)
         if plan != best { plan = best }
-        let renews = o.plans.contains { $0.renews }
-        if hasSubscription != renews { hasSubscription = renews }
-        signed = o.jws.sorted()
+        hasSubscription = owned.contains { $0.renews }
+        signed = jws.sorted()
         if best == nil { OBDLink.shared.premiumEnded() }
+        await sync()
     }
 
     nonisolated static func best(_ owned: Set<PremiumPlan>) -> PremiumPlan? {
@@ -165,16 +149,13 @@ final class PremiumStore {
     /// Reads what this Apple Account owns. iOS keeps that list up to date by
     /// itself, on new phones too. Don't call AppStore.sync() here: it opens
     /// Apple's sign-in, and the TestFlight app crashed there (2026-12-25).
-    /// It crashed on this page again without it, cause unknown, so this does as
-    /// little as it can: no buy-button changes, and the server hears later.
     func restore() async {
-        guard !isBuying, !isRestoring else { return }
-        isRestoring = true
-        let owned = await Self.owned()
-        apply(owned)
-        isRestoring = false
+        guard !isBuying else { return }
+        isBuying = true
+        notice = nil
+        defer { isBuying = false }
+        await refresh()
         notice = plan == nil ? .nothingToRestore : .restored
-        Task { await sync() }
     }
 
     /// Shows the server our Apple-signed purchases, once per account and receipt.
