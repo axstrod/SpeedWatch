@@ -10,7 +10,7 @@ on:
       task:
         type: choice
         required: true
-        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release, asc-us-only, asc-free-download, asc-product-names,
+        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture,
                   build-list, build-start, build-show, build-cancel,
                   site-status, site-deploy, db-status, db-migrate, db-function]
       argument:

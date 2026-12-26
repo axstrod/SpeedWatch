@@ -432,27 +432,58 @@ def png_size(raw):
     return int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
 
 
-def upload_shot(set_id, name, raw):
-    made = call("POST", "/v1/appScreenshots", {"data": {
-        "type": "appScreenshots", "attributes": {"fileName": name, "fileSize": len(raw)},
-        "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": set_id}}}}})["data"]
+def upload_picture(kind, relation, parent, ident, name, raw):
+    made = call("POST", f"/v1/{kind}", {"data": {
+        "type": kind, "attributes": {"fileName": name, "fileSize": len(raw)},
+        "relationships": {relation: {"data": {"type": parent, "id": ident}}}}})["data"]
     for op in made["attributes"]["uploadOperations"]:
         part = raw[op["offset"]:op["offset"] + op["length"]]
         req = urllib.request.Request(op["url"], data=part, method=op["method"])
         for h in op["requestHeaders"]:
             req.add_header(h["name"], h["value"])
         urllib.request.urlopen(req, timeout=120).read()
-    call("PATCH", f"/v1/appScreenshots/{made['id']}", {"data": {
-        "type": "appScreenshots", "id": made["id"],
+    call("PATCH", f"/v1/{kind}/{made['id']}", {"data": {
+        "type": kind, "id": made["id"],
         "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(raw).hexdigest()}}})
     for _ in range(40):
-        state = get(f"/v1/appScreenshots/{made['id']}")["data"]["attributes"]["assetDeliveryState"]
+        state = get(f"/v1/{kind}/{made['id']}")["data"]["attributes"]["assetDeliveryState"]
         if state["state"] in ("COMPLETE", "FAILED"):
             break
         time.sleep(5)
     if state["state"] != "COMPLETE":
         raise ApiError(f"{name}: {state}")
     return made["id"]
+
+
+def plans_picture(path):
+    """The picture of the plans page that Apple's reviewer sees on each Premium product. Replaces an older one."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    width, height = png_size(raw)
+    app, name = app_id(), os.path.basename(path)
+    products = [(s, "subscriptionAppStoreReviewScreenshots", "subscription", "subscriptions", f"/v1/subscriptions/{s['id']}")
+                for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]
+                for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]]
+    products += [(i, "inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", "inAppPurchases", f"/v2/inAppPurchases/{i['id']}")
+                 for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]]
+    failed = []
+
+    def one(product, kind, relation, parent, base):
+        where = f"{base}/appStoreReviewScreenshot"
+        if review_picture(where) != "missing":
+            call("DELETE", f"/v1/{kind}/{get(where)['data']['id']}")
+        upload_picture(kind, relation, parent, product["id"], name, raw)
+        state = get(base)["data"]["attributes"]["state"]
+        print(f"{product['attributes']['productId']}: {width}x{height} picture {review_picture(where)}, product {state}")
+
+    for p in products:
+        try:
+            one(*p)
+        except ApiError as e:
+            failed.append(p[0]["attributes"]["productId"])
+            print(f"{failed[-1]}: {e}")
+    if failed:
+        raise ApiError(f"no picture on {', '.join(failed)}")
 
 
 def screenshots(folder):
@@ -480,7 +511,7 @@ def screenshots(folder):
             "relationships": {"appStoreVersionLocalization": {"data": {
                 "type": "appStoreVersionLocalizations", "id": locs[0]["id"]}}}}})["data"]["id"]
     # New ones first, so a failed upload never leaves the listing empty.
-    new_ids = [upload_shot(set_id, f, raw) for f, raw in zip(files, raws)]
+    new_ids = [upload_picture("appScreenshots", "appScreenshotSet", "appScreenshotSets", set_id, f, raw) for f, raw in zip(files, raws)]
     for i in old_ids:
         call("DELETE", f"/v1/appScreenshots/{i}")
     call("PATCH", f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots",
@@ -488,7 +519,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+COMMANDS = {"plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
             "manual-release": manual_release, "screenshots": screenshots}
 
 if __name__ == "__main__":
