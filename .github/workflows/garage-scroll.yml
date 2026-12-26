@@ -1,13 +1,16 @@
-name: Garage scroll
+name: Garage and You
 
-# Scrolls Garage with a heavy user's data and an iPhone-sized stack.
+# Opens and scrolls Garage and You with a heavy user's data and an iPhone-sized stack.
 on:
   workflow_dispatch:
   push:
     paths:
       - 'SpeedWatch/Garage/**'
+      - 'SpeedWatch/You/**'
       - 'SpeedWatchUITests/GarageScrollUITests.swift'
+      - 'SpeedWatchUITests/YouPageUITests.swift'
       - 'tools/ci/garage-*'
+      - 'tools/ci/set-stack.py'
       - '.github/workflows/garage-scroll.yml'
 
 concurrency:
@@ -35,7 +38,7 @@ jobs:
             if [ -d "/Applications/Xcode_$v.app" ]; then XC="/Applications/Xcode_$v.app"; break; fi
           done
           sudo xcode-select -s "$XC"
-      - name: Scroll Garage
+      - name: Open and scroll Garage and You
         run: tools/ci/garage-tests.sh
       - name: Screenshots
         if: ${{ !cancelled() }}

@@ -1,6 +1,8 @@
 #!/bin/bash
-# Scrolls Garage with a heavy user's data in an optimized build that has a real
-# iPhone's 1 MB main-thread stack, and logs the app's memory every second.
+# Opens and scrolls Garage and You with a heavy user's data in an optimized build,
+# and logs the app's memory every second. The main thread gets a real iPhone's
+# 1 MB stack (simulators allow 8 MB); You is also opened with less, to see how
+# much room is left. Only the 1 MB runs decide pass or fail.
 # Log: garage.log. Memory: memory.csv. Screenshots: uishots/.
 set -uo pipefail
 xcodebuild -version
@@ -25,7 +27,7 @@ xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme ReleaseUI -co
   -destination "generic/platform=iOS Simulator" -derivedDataPath build-garage ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" \
   ENABLE_TESTABILITY=YES SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG \
   'OTHER_LDFLAGS=$(inherited) $(STACK_FLAG_$(TARGET_NAME))' STACK_FLAG_SpeedWatch=-Wl,-stack_size,0x100000 \
-  'EXCLUDED_SOURCE_FILE_NAMES=*Tests.swift' 'INCLUDED_SOURCE_FILE_NAMES=GarageScrollUITests.swift PremiumTests.swift' \
+  'EXCLUDED_SOURCE_FILE_NAMES=*Tests.swift' 'INCLUDED_SOURCE_FILE_NAMES=GarageScrollUITests.swift YouPageUITests.swift PremiumTests.swift' \
   > garage.log 2>&1 || {
     grep -E "error:" garage.log | sort -u | head -15 | sed 's/^/::error title=Compile::/'; tail -30 garage.log; exit 1; }
 APP=build-garage/Build/Products/Release-iphonesimulator/SpeedWatch.app
@@ -50,12 +52,24 @@ python3 tools/ci/garage-seed.py "$(xcrun simctl get_app_container "$UDID" com.ax
   done ) > memory.csv 2>/dev/null &
 WATCH=$!
 status=0
-TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme ReleaseUI \
-  -configuration Release -destination "id=$UDID" -derivedDataPath build-garage -parallel-testing-enabled NO \
-  -only-testing:SpeedWatchUITests/GarageScrollUITests \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 \
-  < /dev/null >> garage.log 2>&1 || status=1
-grep -E "Test Case .*(passed|failed)|HOMESWIPE|error:|Executed [0-9]+ test" garage.log | sort -u | cut -c1-400
+run_tests() {   # stack in KB, then test classes
+  local kb=$1; shift
+  python3 tools/ci/set-stack.py "$APP/SpeedWatch" "$kb" && codesign --force --sign - --preserve-metadata=entitlements,identifier "$APP" 2>/dev/null
+  echo "== $kb KB stack: $(otool -l "$APP/SpeedWatch" | grep -A4 LC_MAIN | grep -o 'stacksize.*'): $*"
+  local only=(); for t in "$@"; do only+=("-only-testing:SpeedWatchUITests/$t"); done
+  TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme ReleaseUI \
+    -configuration Release -destination "id=$UDID" -derivedDataPath build-garage -parallel-testing-enabled NO "${only[@]}" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
+    < /dev/null > run.log 2>&1
+  local r=$?
+  grep -E "Test Case .*(passed|failed)|error:|Executed [0-9]+ test" run.log | sort -u | cut -c1-400
+  cat run.log >> garage.log
+  return $r
+}
+run_tests 1024 YouPageUITests || status=1
+for kb in 512 256; do run_tests "$kb" YouPageUITests/test1_Premium || echo "(does not count: smaller than a real iPhone's stack)"; done
+[ -n "${SKIP_SCROLL:-}" ] || run_tests 1024 GarageScrollUITests/test1_Premium GarageScrollUITests/test2_Free || status=1
+sleep 10   # crash reports are written a little later
 echo "== memory: process, seconds seen, first MB, highest MB, last MB, average CPU %"
 awk -F, '$3 { if (!($2 in n)) { f[$2]=$3; o[++k]=$2 } n[$2]++; l[$2]=$3; c[$2]+=$4; if ($3>m[$2]) m[$2]=$3 }
   END { for (i=1;i<=k;i++) { p=o[i]; printf "%s %d %d %d %d %.0f\n", p, n[p], f[p], m[p], l[p], c[p]/n[p] } }' memory.csv
@@ -67,12 +81,13 @@ for f in crashes/*.ips; do
   python3 - "$f" <<'PY'
 import json, sys
 r = json.loads(open(sys.argv[1]).read().split("\n", 1)[1])
-print(r.get("exception"), r.get("termination"), r.get("asi"), r.get("osVersion"))
+print(r.get("captureTime"), r.get("exception"), r.get("termination"), r.get("asi"), r.get("vmRegionInfo"), r.get("osVersion"))
 im = r["usedImages"]
 for th in r["threads"]:
     if th.get("triggered"):
         print(len(th["frames"]), "frames")
-        for fr in th["frames"][:60]:
+        fs = th["frames"]
+        for fr in fs[:45] + fs[45:][-45:]:
             print("  ", im[fr["imageIndex"]].get("name"), fr.get("symbol"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
 PY
 done

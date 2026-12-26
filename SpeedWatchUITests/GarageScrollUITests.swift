@@ -61,22 +61,4 @@ final class GarageScrollUITests: XCTestCase {
         openGarage(look)
         scroll("free")
     }
-
-    /// Not a check of our code: records how low a scroll can start before iOS takes it as "go home".
-    func test3_WhereASwipeGoesHome() {
-        openGarage(["-SWPremium", "YES"])
-        for y in [0.90, 0.94, 0.96, 0.97, 0.98, 0.99, 0.998] {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y - 0.45))
-            from.press(forDuration: 0.02, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
-            RunLoop.current.run(until: Date().addingTimeInterval(3))
-            let home = app.state != .runningForeground
-            print("HOMESWIPE start \(y) of the screen height: \(home ? "WENT HOME" : "stayed in the app") state=\(app.state.rawValue)")
-            if home {
-                app.activate()
-                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
-                print("HOMESWIPE back in the app, still on Garage: \(app.navigationBars["Garage"].exists)")
-            }
-        }
-    }
 }
