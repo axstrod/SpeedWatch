@@ -8,6 +8,7 @@ on:
     paths:
       - 'SpeedWatch/Roads/**'
       - 'SpeedWatchTests/USRoadsTests.swift'
+      - 'tools/ci/roads-shots.sh'
       - '.github/workflows/roads-tests.yml'
 
 concurrency:
