@@ -23,15 +23,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26, macos-26-intel, macos-15]
+        runner: [macos-26, macos-26-intel]
+        # 26.4 is what Codemagic builds TestFlight with.
+        xcode: ['26.4', newest]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-      - name: Select the newest Xcode
+      - name: Select Xcode ${{ matrix.xcode }}
         run: |
           ls -d /Applications/Xcode*.app
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)"
+          XC=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          for v in 26.4.0 26.4; do
+            if [ "${{ matrix.xcode }}" = 26.4 ] && [ -d "/Applications/Xcode_$v.app" ]; then XC="/Applications/Xcode_$v.app"; break; fi
+          done
+          sudo xcode-select -s "$XC"
+          swift --version
       - name: Premium page tests
         run: tools/ci/premium-tests.sh
       - name: Screenshots
