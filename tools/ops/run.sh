@@ -5,15 +5,18 @@
 set -euo pipefail
 R=repos/axstrod/speedwatch
 KEY="${OPS_KEY:-/mnt/project-files/CurveCrew-ops/report-key.pem}"
-BEFORE=$(gh api "$R/actions/workflows/ops.yml/runs?event=workflow_dispatch&per_page=1" -q '.workflow_runs[0].id // 0')
+TAG="$(date +%s)-$RANDOM$RANDOM"
 gh api -X POST "$R/actions/workflows/ops.yml/dispatches" -f ref="${REF:-main}" \
-  -f "inputs[task]=$1" -f "inputs[argument]=${2:-}" -f "inputs[content]=${3:-}" >/dev/null
-for _ in $(seq 60); do
-  sleep 5
-  read -r ID STATUS RESULT < <(gh api "$R/actions/workflows/ops.yml/runs?event=workflow_dispatch&per_page=1" \
-    -q '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"')
-  [ "$ID" != "$BEFORE" ] && [ "$STATUS" = completed ] && break
+  -f "inputs[task]=$1" -f "inputs[argument]=${2:-}" -f "inputs[content]=${3:-}" -f "inputs[tag]=$TAG" >/dev/null
+# Other threads start runs too, so find ours by its tag.
+ID="" STATUS="" RESULT=""
+for _ in $(seq 100); do
+  sleep 3
+  read -r ID STATUS RESULT < <(gh api "$R/actions/workflows/ops.yml/runs?event=workflow_dispatch&per_page=20" \
+    -q ".workflow_runs[] | select(.display_title | contains(\"$TAG\")) | \"\(.id) \(.status) \(.conclusion)\"") || true
+  [ "$STATUS" = completed ] && break
 done
+[ "$STATUS" = completed ] || { echo "run ${ID:-not found} hasn't finished; check it before starting another"; exit 1; }
 echo "run $ID: $STATUS $RESULT"
 JOB=$(gh api "$R/actions/runs/$ID/jobs" -q '.jobs[] | select(.conclusion != "skipped") | .id' | head -1)
 LOG=$(mktemp); gh api "$R/actions/jobs/$JOB/logs" | sed 's/^[0-9T:.-]*Z //' > "$LOG"

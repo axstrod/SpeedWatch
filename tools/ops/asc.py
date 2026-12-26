@@ -5,6 +5,7 @@
   asc.py crashes                      read only: TestFlight crash reports with their logs
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
+  asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
   asc.py screenshots <folder>         replace the large-iPhone pictures with the folder's PNGs
 
@@ -192,12 +193,7 @@ def status():
             print(f"  {r['attributes']['state']}, submitted {r['attributes'].get('submittedDate')}")
     attempt("review submissions", subm)
 
-    def avail():
-        a = get(f"/v1/apps/{app}/appAvailabilityV2")["data"]
-        t = get(f"/v2/appAvailabilities/{a['id']}/territoryAvailabilities", include="territory", limit=200)["data"]
-        on = [x["relationships"]["territory"]["data"]["id"] for x in t if x["attributes"]["available"]]
-        print(f"COUNTRIES: {len(on)} on" + (f" ({', '.join(on)})" if len(on) < 6 else ""))
-    attempt("countries", avail)
+    countries(app)
 
     def age():
         for i in get(f"/v1/apps/{app}/appInfos")["data"]:
@@ -295,6 +291,72 @@ def listing(path):
         raise ApiError("not saved: " + ", ".join(problems))
 
 
+def us_only():
+    app = app_id()
+    usa = {"type": "territories", "id": "USA"}
+    try:
+        current = get(f"/v1/apps/{app}/appAvailabilityV2").get("data")
+    except ApiError as e:
+        if "HTTP 404" not in str(e):
+            raise
+        current = None
+    if current:
+        raise ApiError("countries were already chosen; change them on Apple's website")
+    everywhere = [t["id"] for t in get("/v1/territories", limit=200)["data"]]
+    if "USA" not in everywhere:
+        raise ApiError("Apple's country list has no USA")
+    call("POST", "/v2/appAvailabilities", {
+        "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False}, "relationships": {
+            "app": {"data": {"type": "apps", "id": app}},
+            "territoryAvailabilities": {"data": [
+                {"type": "territoryAvailabilities", "id": "${%s}" % t} for t in everywhere]}}},
+        "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": t == "USA"},
+                      "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in everywhere]})
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+            call("POST", "/v1/subscriptionAvailabilities", {"data": {
+                "type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": False},
+                "relationships": {"subscription": {"data": {"type": "subscriptions", "id": s["id"]}},
+                                  "availableTerritories": {"data": [usa]}}}})
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {
+            "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": False},
+            "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": i["id"]}},
+                              "availableTerritories": {"data": [usa]}}}})
+    countries(app)
+
+
+def product_countries(path, kind):
+    found = get(path).get("data")
+    if not found:
+        return "none chosen"
+    ids = [t["id"] for t in get(f"/v1/{kind}/{found['id']}/availableTerritories", limit=200)["data"]]
+    return ", ".join(ids) if len(ids) < 6 else f"{len(ids)} countries"
+
+
+def countries(app):
+    def of_app():
+        a = get(f"/v1/apps/{app}/appAvailabilityV2")["data"]
+        t = get(f"/v2/appAvailabilities/{a['id']}/territoryAvailabilities", include="territory", limit=200)["data"]
+        on = [x["relationships"]["territory"]["data"]["id"] for x in t if x["attributes"]["available"]]
+        print(f"COUNTRIES: app in {len(on)}" + (f" ({', '.join(on)})" if len(on) < 6 else ""))
+    attempt("app countries", of_app)
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+            attempt(s["attributes"]["productId"], lambda: print("  " + s["attributes"]["productId"] + ":", product_countries(
+                f"/v1/subscriptions/{s['id']}/subscriptionAvailability", "subscriptionAvailabilities")))
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        attempt(i["attributes"]["productId"], lambda: print("  " + i["attributes"]["productId"] + ":", product_countries(
+            f"/v2/inAppPurchases/{i['id']}/inAppPurchaseAvailability", "inAppPurchaseAvailabilities")))
+
+    def price():
+        sched = get(f"/v1/apps/{app}/appPriceSchedule")["data"]["id"]
+        r = get(f"/v1/appPriceSchedules/{sched}/manualPrices", include="appPricePoint,territory", limit=10)
+        print("APP PRICE:", ", ".join("$" + x["attributes"]["customerPrice"] for x in r.get("included", [])
+                                      if x["type"] == "appPricePoints") or "not set")
+    attempt("app price", price)
+
+
 def manual_release():
     v = editable_version(app_id())
     call("PATCH", f"/v1/appStoreVersions/{v['id']}", {"data": {
@@ -364,7 +426,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+COMMANDS = {"us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
             "manual-release": manual_release, "screenshots": screenshots}
 
 if __name__ == "__main__":

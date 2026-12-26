@@ -1,4 +1,5 @@
 name: Ops
+run-name: "Ops: ${{ inputs.task || 'check' }} ${{ inputs.tag }}"
 
 # Release chores, started by hand or by a project thread (tools/ops/run.sh).
 # Runs on Linux, so it never waits for a Mac. Reports are encrypted because the
@@ -9,7 +10,7 @@ on:
       task:
         type: choice
         required: true
-        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release,
+        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release, asc-us-only,
                   build-list, build-start, build-show, build-cancel,
                   site-status, site-deploy, db-status, db-migrate, db-function]
       argument:
@@ -20,6 +21,10 @@ on:
         description: Branch that holds the content (default is the branch this runs from)
         type: string
         default: ''
+      tag:
+        description: Leave empty (run.sh uses it to find its own run)
+        type: string
+        default: ''
   push:
     branches: ['claude/**']
     paths: ['.github/workflows/ops.yml', 'tools/ops/**']
@@ -28,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ops-${{ github.event_name }}
+  group: ops-${{ inputs.task || github.ref }}
   cancel-in-progress: false
 
 jobs:
