@@ -46,6 +46,7 @@ jobs:
           python3 -m py_compile tools/ops/*.py
           for f in tools/ops/*.sh; do bash -n $f; done
           python3 tools/ops/test_db.py
+          python3 tools/ops/test_codemagic.py
 
   apple:
     if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'asc-')
