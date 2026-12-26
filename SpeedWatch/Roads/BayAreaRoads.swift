@@ -120,6 +120,8 @@ final class BayAreaRoads {
     private var loads = 0
     /// The last download didn't finish: some roads nearby may be missing.
     private(set) var loadFailed = false
+    /// Today's limit on new places is used up.
+    private(set) var loadLimited = false
     @ObservationIgnored private var squares: Set<String> = []
     @ObservationIgnored private var distances: (from: CLLocationCoordinate2D, miles: [String: Double])?
     @ObservationIgnored private var handFit: [RoadMood: [String: Double]] = [:]
@@ -221,11 +223,12 @@ final class BayAreaRoads {
         let got = await RoadSquares.shared.load(want)
         guard !Task.isCancelled else { return }
         loadFailed = got.failed
+        loadLimited = got.limited
         for (name, l) in got.squares {
             add(l)
-            if !got.failed { squares.insert(name) }
+            if !got.failed && !got.limited { squares.insert(name) }
         }
-        print("SpeedWatch USROADS squares=\(got.squares.count) failed=\(got.failed) roads=\(roads.count)"); fflush(stdout)
+        print("SpeedWatch USROADS squares=\(got.squares.count) failed=\(got.failed) limited=\(got.limited) roads=\(roads.count)"); fflush(stdout)
     }
 
     func add(_ l: RoadSquares.Loaded) {

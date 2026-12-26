@@ -1,22 +1,15 @@
 import CoreLocation
 import Foundation
 
-/// Backroads anywhere in the US, found and measured from open map data by
-/// tools/usroads. The country is cut into 1° squares; the app downloads only
-/// the squares near you and keeps them for offline use.
+/// Backroads anywhere in the US, found and measured from US government map
+/// data by tools/usroads. The list is private: the country is cut into 1°
+/// squares kept on our server, and a signed-in app can get the squares near
+/// the driver, up to a daily limit (supabase/migrations/0020_us_roads.sql).
 enum USRoads {
-    /// Where the squares are published. DEBUG builds can point somewhere else.
-    static var base: URL {
-        #if DEBUG
-        if let s = UserDefaults.standard.string(forKey: "SWRoadsURL"), let u = URL(string: s) { return u }
-        #endif
-        return URL(string: "https://roads.curvecrew.com/v1/")!
-    }
+    static let bucket = "usroads"
 
+    /// index.json, as built by tools/usroads. Only read by CI, from disk.
     struct Index: Decodable {
-        var v: Int
-        var asOf: String
-        /// "34_-118": [number of roads, hash of the file]
         var tiles: [String: Entry]
         struct Entry: Decodable {
             var count: Int, hash: String
@@ -37,13 +30,13 @@ enum USRoads {
         var g: String                   // encoded line
         var cpm, tpm, spm: Double?      // corners, tight corners, sweepers per mile
         var up, top: Double?            // feet
-        var srf: String                 // paved, part, unpaved, unknown
+        var srf: String                 // paved, likely (paved), part, unpaved, unknown
         var tr, v, jpm, tree: Double?   // traffic 1–5, views 0–1, junctions per mile, tree cover
-        var gate: Int?
-        var byway, park: String?
+        var park: String?
         var loop: Int?
         var pk: Double?                 // corners per mile over the twistiest six miles
-        var ow, permit, hours: Int?     // one-way, needs a pass, closed at certain times
+        var ow: Int?                    // one-way for most of it
+        var season: String?             // dates a forest road is open, like "04/01-11/30"
     }
     struct Tile: Decodable { var v: Int; var roads: [Row] }
 
@@ -98,19 +91,18 @@ enum USRoads {
             bits.append("Climbs about \(Int(up / 50) * 50) ft, up to \(Int(top / 50) * 50) ft.")
         }
         if (r.tree ?? 0) >= 0.6 { bits.append("Mostly under trees.") }
-        if let b = r.byway { bits.append("Part of \(b).") }
         if let p = r.park { bits.append("In \(p).") }
         var cautions: [String] = []
         switch r.srf {
-        case "unpaved": cautions.append("Unpaved, going by the map")
-        case "part": cautions.append("Partly unpaved, going by the map")
-        case "unknown": cautions.append("The map doesn't record what the surface is like")
+        case "unpaved": cautions.append("Unpaved, going by government road records")
+        case "part": cautions.append("Partly unpaved, going by government road records")
+        case "likely": cautions.append("Probably paved, but no record says so")
+        case "unknown": cautions.append("Surface unknown: no record says if it's paved or dirt")
         default: break
         }
-        if r.ow != nil { cautions.append("One-way: drawn in the direction of travel") }
-        if r.permit != nil { cautions.append("You may need a pass, permit or timed entry") }
-        if r.hours != nil { cautions.append("Closed at certain times or seasons, going by the map") }
-        if (r.gate ?? 0) > 0 { cautions.append("The map shows a gate on this road, so it may be closed at times") }
+        if r.ow != nil { cautions.append("Listed as one-way. Follow the signs for direction") }
+        if let open = r.season { cautions.append("Seasonal road. Listed as open \(open)") }
+        cautions.append("Some stretches could be private or gated. Turn back at gates and signs")
         if (r.top ?? 0) >= 7000 { cautions.append("High road: check that it's open in winter") }
         return AreaRoad(
             id: r.id, name: r.n, segment: [r.ref, r.w].compactMap { $0 }.joined(separator: " · "), region: "\(r.c), \(r.st)",
@@ -132,67 +124,91 @@ enum USRoads {
 actor RoadSquares {
     static let shared = RoadSquares()
     struct Loaded: Sendable { var roads: [AreaRoad]; var shapes: [String: DriveShape]; var lines: [String: RoadGeometry] }
-    struct Result: Sendable { var squares: [String: Loaded]; var failed: Bool }
+    /// `failed`: something couldn't be downloaded. `limited`: the daily limit is used up.
+    struct Result: Sendable { var squares: [String: Loaded]; var failed: Bool; var limited: Bool }
+    /// What the server allowed: the version of each square that has roads.
+    struct Grant: Sendable, Equatable { var hashes: [String: String]; var limited: Bool }
 
-    private var index: (Date, USRoads.Index)?
-    private let folder: URL
-    private let fetch: @Sendable (URL) async throws -> Data
+    /// Where the squares come from: our server, or a folder in CI.
+    struct Source: Sendable {
+        var ask: @Sendable ([String]) async throws -> Grant
+        var fetch: @Sendable (String) async throws -> Data
 
-    init(folder: URL = URL.cachesDirectory.appending(path: "usroads"), fetch: (@Sendable (URL) async throws -> Data)? = nil) {
-        self.folder = folder
-        self.fetch = fetch ?? { url in
-            #if DEBUG
-            if url.isFileURL { return try Data(contentsOf: url) }     // CI tries files before they're published
-            #endif
-            var req = URLRequest(url: url)
-            req.timeoutInterval = 20
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-            return data
+        static let server = Source(
+            ask: { try RoadSquares.grant(try await Supabase.shared.roadSquares($0)) },
+            fetch: { try await Supabase.shared.downloadRoadSquare($0) })
+
+        static func folder(_ dir: URL) -> Source {
+            Source(ask: { names in
+                let ix = try JSONDecoder().decode(USRoads.Index.self, from: Data(contentsOf: dir.appending(path: "index.json")))
+                return Grant(hashes: ix.tiles.filter { names.contains($0.key) }.mapValues(\.hash), limited: false)
+            }, fetch: { try Data(contentsOf: dir.appending(path: $0 + ".json")) })
         }
+    }
+
+    private var known: [String: (hash: String?, at: Date)] = [:]
+    private let folder: URL
+    private let source: Source
+
+    init(folder: URL = URL.cachesDirectory.appending(path: "usroads"), source: Source? = nil) {
+        self.folder = folder
+        var from = source ?? .server
+        #if DEBUG
+        // CI tries files before they're uploaded.
+        if source == nil, let s = UserDefaults.standard.string(forKey: "SWRoadsURL"), let u = URL(string: s) { from = .folder(u) }
+        #endif
+        self.source = from
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    /// The squares asked for, from the phone where they're current. `failed`
-    /// means something couldn't be downloaded; what could be is still there.
+    /// Reads the server's answer: {"squares": {"34_-118": {"hash": "...", "roads": 120}}, "limited": false}
+    static func grant(_ data: Data) throws -> Grant {
+        struct Answer: Decodable {
+            struct Square: Decodable { var hash: String }
+            var squares: [String: Square]
+            var limited: Bool
+        }
+        let a = try JSONDecoder().decode(Answer.self, from: data)
+        return Grant(hashes: a.squares.mapValues(\.hash), limited: a.limited)
+    }
+
+    /// The squares asked for, from the phone where they're current. What
+    /// couldn't be downloaded is left out, or an older copy is used.
     func load(_ names: [String]) async -> Result {
-        var failed = false
-        let ix = await currentIndex()
+        var failed = false, limited = false
+        let ask = names.filter { n in known[n].map { Date().timeIntervalSince($0.at) > 86_400 } ?? true }
+        if !ask.isEmpty {
+            do {
+                let g = try await source.ask(ask)
+                limited = g.limited
+                for n in ask {
+                    if let h = g.hashes[n] { known[n] = (h, Date()) }
+                    else if !g.limited { known[n] = (nil, Date()) }        // no roads there
+                }
+            } catch { failed = true }
+        }
         var out: [String: Loaded] = [:]
         for name in names {
-            guard let ix else {
-                // Offline with no index: use whatever was saved before.
-                failed = true
-                if let d = saved(name)?.data, let l = Self.parse(d) { out[name] = l }
+            let old = saved(name)
+            guard let k = known[name] else {
+                // Offline, or over the limit: use whatever was saved before.
+                if let old, let l = Self.parse(old.data) { out[name] = l }
                 continue
             }
-            guard let e = ix.tiles[name] else { out[name] = Loaded(roads: [], shapes: [:], lines: [:]); continue }
-            let old = saved(name)
-            if let old, old.hash == e.hash, let l = Self.parse(old.data) { out[name] = l; continue }
+            guard let hash = k.hash else { out[name] = Loaded(roads: [], shapes: [:], lines: [:]); continue }
+            if let old, old.hash == hash, let l = Self.parse(old.data) { out[name] = l; continue }
             do {
-                let data = try await fetch(USRoads.base.appending(path: name + ".json"))
+                let data = try await source.fetch(name)
                 guard let l = Self.parse(data) else { throw URLError(.cannotDecodeContentData) }
                 if let old { try? FileManager.default.removeItem(at: old.url) }
-                try? data.write(to: folder.appending(path: "\(name).\(e.hash).json"), options: .atomic)
+                try? data.write(to: folder.appending(path: "\(name).\(hash).json"), options: .atomic)
                 out[name] = l
             } catch {
                 failed = true
                 if let old, let l = Self.parse(old.data) { out[name] = l }
             }
         }
-        return Result(squares: out, failed: failed)
-    }
-
-    private func currentIndex() async -> USRoads.Index? {
-        if let (at, ix) = index, Date().timeIntervalSince(at) < 86_400 { return ix }
-        let file = folder.appending(path: "index.json")
-        if let data = try? await fetch(USRoads.base.appending(path: "index.json")),
-           let ix = try? JSONDecoder().decode(USRoads.Index.self, from: data) {
-            try? data.write(to: file, options: .atomic)
-            index = (Date(), ix)
-            return ix
-        }
-        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(USRoads.Index.self, from: $0) }
+        return Result(squares: out, failed: failed, limited: limited)
     }
 
     private func saved(_ name: String) -> (url: URL, hash: String, data: Data)? {
@@ -209,7 +225,7 @@ actor RoadSquares {
             guard pts.count > 1 else { continue }
             l.roads.append(USRoads.road(r))
             l.shapes[r.id] = USRoads.shape(r)
-            l.lines[r.id] = RoadGeometry(points: pts, source: "OpenStreetMap", derivedAt: .distantPast)
+            l.lines[r.id] = RoadGeometry(points: pts, source: "US Census Bureau and USGS", derivedAt: .distantPast)
         }
         return l
     }

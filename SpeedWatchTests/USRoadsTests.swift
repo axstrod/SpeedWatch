@@ -25,7 +25,7 @@ final class USRoadsTests: XCTestCase {
     private func row(_ id: String, _ lat: Double, _ lon: Double, twisty: Int, surface: String = "paved", state: String = "CA") -> [String: Any] {
         ["id": id, "n": "Road \(id)", "w": "A to B", "c": "Los Angeles County", "st": state, "mi": 8.2,
          "s": ["twisty": twisty, "quiet": 20], "g": encode([(lat, lon), (lat + 0.02, lon + 0.01), (lat + 0.04, lon)]),
-         "cpm": 12.4, "tpm": 3.0, "up": 1234, "top": 3456, "srf": surface, "tr": 1.3, "v": 0.8, "gate": 1]
+         "cpm": 12.4, "tpm": 3.0, "up": 1234, "top": 3456, "srf": surface, "tr": 1.3, "v": 0.8, "season": "04/01-11/30"]
     }
 
     private func tile(_ rows: [[String: Any]]) -> Data {
@@ -46,7 +46,7 @@ final class USRoadsTests: XCTestCase {
         XCTAssertEqual(r.twisty, 5)
         XCTAssertEqual(l.shapes["x"]?.cornersPerMile, 12.4)
         XCTAssertTrue(r.note.contains("Climbs about 1200 ft, up to 3450 ft"), r.note)
-        XCTAssertTrue(r.cautions.contains { $0.contains("gate") })
+        XCTAssertTrue(r.cautions.contains { $0.contains("04/01-11/30") })
         let p = try XCTUnwrap(l.lines["x"]?.coordinates)
         XCTAssertEqual(p.count, 3)
         XCTAssertEqual(p[2].latitude, 34.24, accuracy: 1e-5)
@@ -95,23 +95,40 @@ final class USRoadsTests: XCTestCase {
         XCTAssertTrue(USRoads.squares(around: .init(latitude: 34.5, longitude: -118.5), radiusMi: 5) == ["34_-119"])
     }
 
+    func testReadsTheServersAnswer() throws {
+        let g = try RoadSquares.grant(Data(#"{"squares":{"34_-119":{"hash":"abc","roads":3}},"limited":true}"#.utf8))
+        XCTAssertEqual(g, .init(hashes: ["34_-119": "abc"], limited: true))
+    }
+
     func testKeepsSquaresForOffline() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let data = tile([row("x", 34.2, -118.1, twisty: 80)])
-        let online = RoadSquares(folder: folder) { url in
-            url.lastPathComponent == "index.json" ? Data(#"{"v":1,"asOf":"2026-12-26","tiles":{"34_-119":[1,"abc"]}}"#.utf8) : data
-        }
+        let online = RoadSquares(folder: folder, source: .init(
+            ask: { _ in .init(hashes: ["34_-119": "abc"], limited: false) }, fetch: { _ in data }))
         let a = await online.load(["34_-119", "10_10"])
         XCTAssertFalse(a.failed)
         XCTAssertEqual(a.squares["34_-119"]?.roads.count, 1)
         XCTAssertEqual(a.squares["10_10"]?.roads.count, 0, "a square with no roads isn't an error")
-        let offline = RoadSquares(folder: folder) { _ in throw URLError(.notConnectedToInternet) }
-        let b = await offline.load(["34_-119"])
-        XCTAssertFalse(b.failed, "saved index and square are enough")
-        XCTAssertEqual(b.squares["34_-119"]?.roads.first?.id, "x")
-        let c = await offline.load(["35_-119"])
-        XCTAssertFalse(c.failed)
-        try? FileManager.default.removeItem(at: folder)
+        let offline = RoadSquares(folder: folder, source: .init(
+            ask: { _ in throw URLError(.notConnectedToInternet) }, fetch: { _ in throw URLError(.notConnectedToInternet) }))
+        let b = await offline.load(["34_-119", "35_-119"])
+        XCTAssertTrue(b.failed)
+        XCTAssertEqual(b.squares["34_-119"]?.roads.first?.id, "x", "saved squares work with no signal")
+        XCTAssertNil(b.squares["35_-119"])
+    }
+
+    func testDailyLimitKeepsWhatYouHave() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let data = tile([row("x", 34.2, -118.1, twisty: 80)])
+        let s = RoadSquares(folder: folder, source: .init(
+            ask: { _ in .init(hashes: ["34_-119": "abc"], limited: true) }, fetch: { _ in data }))
+        let got = await s.load(["34_-119", "40_-100"])
+        XCTAssertTrue(got.limited)
+        XCTAssertFalse(got.failed)
+        XCTAssertEqual(got.squares["34_-119"]?.roads.count, 1)
+        XCTAssertNil(got.squares["40_-100"], "not mistaken for a place without roads")
     }
 
     func testCaltransDistricts() {

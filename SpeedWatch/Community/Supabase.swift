@@ -257,6 +257,20 @@ final class Supabase {
         return try await request("functions/v1/\(name)", method: "POST", json: json, token: try await validToken())
     }
 
+    /// Asks for the nationwide road squares near the driver (migration 0020).
+    /// Uses an account with no email if there isn't one yet.
+    func roadSquares(_ names: [String]) async throws -> Data {
+        if !isSignedIn { try await signInAnonymously() }
+        return try await rest("rpc/road_squares", method: "POST", json: ["p_names": names])
+    }
+
+    func downloadRoadSquare(_ name: String) async throws -> Data {
+        var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/authenticated/\(USRoads.bucket)/\(name).json"))
+        req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization")
+        return try await send(req)
+    }
+
     /// Removes your own photos from storage (shared spots and builds).
     func deletePhotos(_ keys: [String]) async throws {
         guard !keys.isEmpty else { return }

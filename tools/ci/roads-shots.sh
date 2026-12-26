@@ -16,7 +16,7 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl privacy "$UDID" grant location $ID || true
-# The files as built by usroads.yml, read from disk, so this works before they're published.
+# The first test files (OpenStreetMap based, public). The real list is private, so CI never sees it.
 curl -sSfL -o us-roads.tar.gz https://github.com/axstrod/SpeedWatch/releases/download/us-roads/us-roads.tar.gz && tar xzf us-roads.tar.gz
 ROADS="file://$PWD/tiles/"
 fail=0

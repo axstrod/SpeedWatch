@@ -48,7 +48,7 @@ enum AIConsent {
 /// Credit for the open data the app is built on (OpenStreetMap's license requires it).
 enum DataCredits {
     static let short = "Road data © OpenStreetMap contributors."
-    static let text = "Road and trail lines and speed limits © OpenStreetMap contributors, under the Open Database License. Cameras and school zones: City of San José. Weather: National Weather Service. Road closures: Caltrans. Elevation: Open-Meteo and USGS. Backroads outside the Bay Area list are found with OpenStreetMap data via Overture Maps Foundation and ground cover © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (CC BY 4.0). None of them endorse CurveCrew."
+    static let text = "Road and trail lines and speed limits © OpenStreetMap contributors, under the Open Database License. Cameras and school zones: City of San José. Weather: National Weather Service. Road closures: Caltrans. Elevation: Open-Meteo and USGS. Backroads outside the Bay Area list are found with public data from the US Census Bureau (TIGER/Line®), USGS, Federal Highway Administration, US Forest Service, National Park Service and Bureau of Land Management, and ground cover © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (CC BY 4.0). None of them endorse CurveCrew."
     static let osm = URL(string: "https://www.openstreetmap.org/copyright")!
 }
 

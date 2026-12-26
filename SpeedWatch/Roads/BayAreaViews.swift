@@ -88,6 +88,9 @@ struct BayAreaRoadsScreen: View {
                             Label("Couldn't load every road nearby. Try again", systemImage: "arrow.clockwise").font(.subheadline)
                         }
                         .accessibilityIdentifier("roadsRetry")
+                    } else if catalog.loadLimited {
+                        Text("You've looked at a lot of new places today. Roads you've already loaded still work, and new places open up again tomorrow.")
+                            .font(.subheadline).foregroundStyle(.secondary)
                     } else if list.isEmpty {
                         Text("No roads for this mood within \(Int(shown.radiusMi)) miles. Try another mood or place.")
                             .font(.subheadline).foregroundStyle(.secondary)
@@ -111,7 +114,7 @@ struct BayAreaRoadsScreen: View {
                     }
                 } footer: {
                     Text((shown.radiusMi > radius && !list.isEmpty ? "Few roads fit within \(Int(radius)) miles, so this looks out to \(Int(shown.radiusMi)). " : "")
-                        + "Roads marked Estimated were found and rated from map data, and nobody at CurveCrew has checked them. Obey gates and signs. Conditions change. Posted limits govern. \(DataCredits.short)")
+                        + "Roads marked Estimated were found and rated from map data, and nobody at CurveCrew has checked them. Some may be unpaved, private or gated. Obey gates and signs. Conditions change. Posted limits govern. \(DataCredits.short)")
                 }
                 Section {
                     NavigationLink(value: RoadAskDestination()) {
@@ -268,7 +271,7 @@ struct AreaRoadRow: View {
                     RatingBar(label: "Traffic", value: road.traffic, lowIsGood: true)
                 }
                 if let f = road.found {
-                    Text(f.surface == "unpaved" ? "Estimated from map data · Unpaved" : "Estimated from map data")
+                    Text("Estimated from map data" + (["unpaved": " · Unpaved", "part": " · Partly unpaved", "unknown": " · Surface unknown"][f.surface] ?? ""))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
