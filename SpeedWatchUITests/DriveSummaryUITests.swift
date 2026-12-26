@@ -8,8 +8,9 @@ final class DriveSummaryUITests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
+    /// 45 seconds: a slow simulator can take 20+ to launch, and the banner only stays up for about five.
     private func launch(_ args: [String] = []) {
-        app.launchArguments = ["-SWSavedDriveIn", "15"] + args
+        app.launchArguments = ["-SWSavedDriveIn", "45"] + args
         app.launch()
         for _ in 0..<2 {      // notifications, then maybe location
             let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Allow While Using App'}")).firstMatch
@@ -19,7 +20,7 @@ final class DriveSummaryUITests: XCTestCase {
 
     private func tapNotification() {
         let banner = springboard.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 60), "the notification never appeared")
+        XCTAssertTrue(banner.waitForExistence(timeout: 90), "the notification never appeared")
         banner.tap()
     }
 
