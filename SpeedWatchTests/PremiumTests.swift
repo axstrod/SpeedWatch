@@ -48,10 +48,8 @@ final class PremiumTests: XCTestCase {
         XCTAssertEqual(reinstalled.plan, .monthly)
         XCTAssertEqual(reinstalled.notice, .restored)
 
-        // Only an admin can look at the free version, and Restore ends that.
-        store.showFreeVersion()
-        XCTAssertTrue(store.isActive, "not an admin")
-        store.canShowFreeVersion = true
+        // A test purchase can look at the free version, and Restore ends that.
+        XCTAssertTrue(store.canShowFreeVersion)
         store.showFreeVersion()
         XCTAssertFalse(store.isActive)
         XCTAssertNil(store.plan)
@@ -68,6 +66,7 @@ final class PremiumTests: XCTestCase {
             await store.refresh()
         }
         XCTAssertFalse(store.isActive, "a refund locks Premium again")
+        XCTAssertFalse(store.canShowFreeVersion, "nothing to hide without a purchase")
         await store.restore()
         XCTAssertEqual(store.notice, .nothingToRestore)
         XCTAssertFalse(store.isBuying)

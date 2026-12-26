@@ -119,7 +119,6 @@ struct PaywallView: View {
         .task {
             await store.loadProducts()
             if store.isActive, pick != .lifetime { pick = store.plan ?? pick }
-            await store.checkFreeVersionSwitch()
         }
         .accessibilityIdentifier("premiumLocked")
     }
@@ -150,7 +149,7 @@ struct PaywallView: View {
             if store.canShowFreeVersion {
                 Button("Show the free version") { pick = .yearly; store.showFreeVersion() }.buttonStyle(.bordered)
                     .accessibilityIdentifier("showFreeVersion")
-                Text("Only admins with a test purchase see this. Restore purchases brings Premium back.")
+                Text("This is a test purchase. Restore purchases brings Premium back. App Store customers don't see this button.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

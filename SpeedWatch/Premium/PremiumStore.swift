@@ -53,12 +53,12 @@ final class PremiumStore {
     /// What this Apple Account owns now. A lifetime purchase wins over a subscription.
     var plan: PremiumPlan? { showingFreeVersion ? nil : owned }
     private(set) var owned: PremiumPlan?
-    /// Admins testing with free test purchases can look at the free version,
-    /// because a TestFlight lifetime purchase never ends. It can only turn
-    /// Premium off, and Restore purchases or reopening the app brings it back.
+    /// With a free test purchase (TestFlight, App Review) you can look at the
+    /// free version, because a lifetime test purchase never ends. It only hides
+    /// Premium on this phone; Restore purchases or reopening the app ends it.
+    /// App Store purchases never show it (docs/AppReviewNotes.md mentions it).
     private(set) var showingFreeVersion = false
-    var canShowFreeVersion = false
-    @ObservationIgnored private var isTestPurchase = false
+    private(set) var canShowFreeVersion = false
     /// Also paying for a subscription (so it can be cancelled after buying lifetime).
     private(set) var hasSubscription = false
     private(set) var products: [PremiumPlan: Product] = [:]
@@ -115,21 +115,14 @@ final class PremiumStore {
         let best = Self.best(plans)
         if owned != best { owned = best }
         hasSubscription = plans.contains { $0.renews }
-        isTestPurchase = sandbox
+        if canShowFreeVersion != sandbox { canShowFreeVersion = sandbox }
         signed = jws.sorted()
         if best == nil { OBDLink.shared.premiumEnded() }
         await sync()
     }
 
-    /// Asks the server whether this account is an admin, only for test purchases.
-    func checkFreeVersionSwitch() async {
-        guard owned != nil, isTestPurchase, Supabase.shared.isSignedIn else { canShowFreeVersion = false; return }
-        let data = try? await Supabase.shared.rest("rpc/is_admin", method: "POST", json: [String: String]())
-        canShowFreeVersion = data.flatMap { try? JSONDecoder().decode(Bool.self, from: $0) } ?? false
-    }
-
     func showFreeVersion() {
-        guard canShowFreeVersion, isTestPurchase else { return }
+        guard canShowFreeVersion else { return }
         notice = nil
         showingFreeVersion = true
         OBDLink.shared.premiumEnded()
