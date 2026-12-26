@@ -141,7 +141,7 @@ def price_usa_iap(iid):
 
 
 def product_text(path):
-    """Which languages have a name and a description, and their review state."""
+    """Which languages have a name and a description."""
     found = get(path)["data"]
     return ", ".join(f"{x['attributes']['locale']} name {'yes' if x['attributes'].get('name') else 'NO'}"
                      + (f", description {'yes' if x['attributes'].get('description') else 'NO'}" if "description" in x["attributes"] else "")
@@ -359,6 +359,35 @@ def free_download():
     countries(app)
 
 
+def product_names():
+    """Fill in the names buyers see for the plan group and Lifetime. Never changes text that is there."""
+    app = app_id()
+
+    def fill(label, path, kind, relation, parent, ident, text):
+        found = get(path)["data"]
+        if not found:
+            call("POST", f"/v1/{kind}", {"data": {
+                "type": kind, "attributes": {"locale": "en-US", **text},
+                "relationships": {relation: {"data": {"type": parent, "id": ident}}}}})
+            found = get(path)["data"]
+            print(f"{label}: added")
+        else:
+            print(f"{label}: already there, left alone")
+        for x in found:
+            a = x["attributes"]
+            print(f"  {a['locale']}: {a['name']}" + (f" / {a['description']}" if a.get("description") else ""))
+
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        fill("Plan group", f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations",
+             "subscriptionGroupLocalizations", "subscriptionGroup", "subscriptionGroups", g["id"],
+             {"name": "CurveCrew Premium"})
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        if i["attributes"]["productId"].endswith(".premium.lifetime"):
+            fill("Lifetime", f"/v2/inAppPurchases/{i['id']}/inAppPurchaseLocalizations",
+                 "inAppPurchaseLocalizations", "inAppPurchaseV2", "inAppPurchases", i["id"],
+                 {"name": "Premium Lifetime", "description": "Every Premium feature, forever"})
+
+
 def product_countries(path, kind):
     found = get(path).get("data")
     if not found:
@@ -459,7 +488,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+COMMANDS = {"product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
             "manual-release": manual_release, "screenshots": screenshots}
 
 if __name__ == "__main__":

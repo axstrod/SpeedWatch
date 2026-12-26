@@ -10,6 +10,7 @@
 | `asc-screenshots docs/app-store/screenshots` | Replaces the large iPhone pictures. Location-check them first; the repository is public. |
 | `asc-select-build 20261226.245` | Puts a build on the version being prepared |
 | `asc-us-only` | Sells the app and its four products in the United States only |
+| `asc-product-names` | Fills in the names buyers see for the plan group and Lifetime, only where they are blank. |
 | `asc-free-download` | Makes the app free to download. John approved this on 2026-12-26. |
 | `asc-manual-release` | The app waits for a person after Apple approves it |
 | `build-start testflight <branch>` | Starts a Codemagic build. Uses the 250 free Mac minutes a month. |
