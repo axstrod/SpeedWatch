@@ -164,7 +164,7 @@ struct PaywallView: View {
                     if let product = store.products[p] { row(p, price: product.displayPrice) }
                 }
                 buyButton
-                if let n = store.notice { noticeText(n) }
+                if let n = store.notice, !isRestoreNotice(n) { noticeText(n) }
             }
         }
     }
@@ -227,11 +227,14 @@ struct PaywallView: View {
         return pick.renews ? "Subscribe for \(p.displayPrice) \(pick.period)" : "Buy for \(p.displayPrice)"
     }
 
+    private func isRestoreNotice(_ n: PremiumStore.Notice) -> Bool { n == .restored || n == .nothingToRestore }
+
     private func noticeText(_ n: PremiumStore.Notice) -> some View {
         let text: String = switch n {
         case .pending: "Waiting for approval. Premium turns on by itself once it's approved."
         case .failed(let why): why
-        case .nothingToRestore: "No Premium purchase found on this Apple Account."
+        case .restored: "Your Premium is on."
+        case .nothingToRestore: "No active Premium purchase found on this Apple Account. A plan that has ended can't be restored, but you can subscribe again."
         }
         return Text(text).font(.footnote).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -261,8 +264,8 @@ struct PaywallView: View {
             Button("Restore purchases") { Task { await store.restore() } }
                 .disabled(store.isBuying)
                 .accessibilityIdentifier("restorePremium")
-            // With the plans hidden (lifetime) or not loaded, the answer shows here.
-            if store.products.isEmpty, let n = store.notice { noticeText(n) }
+            // The answer to Restore shows right under its button.
+            if let n = store.notice, isRestoreNotice(n) { noticeText(n) }
             HStack(spacing: 18) {
                 Link("Terms", destination: LegalLinks.terms)
                 Link("Privacy policy", destination: LegalLinks.privacy)
