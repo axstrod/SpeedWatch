@@ -44,5 +44,7 @@ workflows:
       - name: Take the App Store pictures in a simulator
         script: tools/ci/appstore-shots.sh
     artifacts:
-      - shots.log
+      - curvecrew-screenshots.zip
       - shots/*.png
+      - shots-run.log
+      - shots.log
