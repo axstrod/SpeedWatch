@@ -18,3 +18,4 @@
 0015_curvecrew_handles.sql
 0016_premium.sql
 0017_content_filter.sql
+0018_premium_no_handle.sql
