@@ -49,3 +49,22 @@ workflows:
       - premium.log
       - crashes/*.ips
       - uishots/*.png
+
+  youpage:
+    name: CurveCrew You page
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: 27.0
+      vars:
+        AS_SDK: 26.4
+        TESTS: YouPageUITests
+    scripts:
+      - name: Open and scroll You on iOS 27
+        script: tools/ci/garage-tests.sh
+    artifacts:
+      - report.txt
+      - garage.log
+      - memory.csv
+      - crashes/*.ips
+      - uishots/*.png

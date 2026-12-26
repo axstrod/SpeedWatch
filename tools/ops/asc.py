@@ -1,0 +1,532 @@
+#!/usr/bin/env python3
+"""App Store Connect chores for CurveCrew.
+
+  asc.py status                       read only: version, build, products, prices, pictures
+  asc.py crashes                      read only: TestFlight crash reports with their logs
+  asc.py select-build <build number>  put a processed build on the version being prepared
+  asc.py listing <listing.json>       fill in the page's text, categories and age answers
+  asc.py free-download                make the app free to download; product prices don't change
+  asc.py us-only                      sell the app and its products in the United States only
+  asc.py manual-release               make the version wait for a person after approval
+  asc.py screenshots <folder>         replace the large-iPhone pictures with the folder's PNGs
+
+Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. There is deliberately no command that
+submits to Apple, releases the app or changes a product's price: those are John's to decide.
+"""
+import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+API = "https://api.appstoreconnect.apple.com"
+BUNDLE = "com.axstrod.CurveCrew"
+EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
+
+
+class ApiError(Exception):
+    pass
+
+
+def b64(raw):
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def token():
+    key = serialization.load_pem_private_key(os.environ["ASC_KEY_P8"].strip().encode() + b"\n", None)
+    now = int(time.time())
+    head = {"alg": "ES256", "kid": os.environ["ASC_KEY_ID"].strip(), "typ": "JWT"}
+    body = {"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"}
+    signing = b64(json.dumps(head).encode()) + "." + b64(json.dumps(body).encode())
+    r, s = decode_dss_signature(key.sign(signing.encode(), ec.ECDSA(hashes.SHA256())))
+    return signing + "." + b64(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
+
+
+def call(method, path, body=None, **query):
+    url = path if path.startswith("https://") else API + path
+    if query:
+        url += "?" + urllib.parse.urlencode({k.replace("__", "[") + ("]" if "__" in k else ""): v for k, v in query.items()})
+    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None)
+    req.add_header("Authorization", "Bearer " + token())
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        raise ApiError(f"{method} {path}: HTTP {e.code} {e.read().decode(errors='replace')[:1500]}") from None
+
+
+def get(path, **query):
+    return call("GET", path, **query)
+
+
+def attempt(label, fn):
+    """One missing permission or empty record must not hide the rest of the report."""
+    try:
+        return fn()
+    except ApiError as e:
+        print(f"  {label}: could not read ({str(e)[:400]})")
+
+
+def app_id():
+    apps = get("/v1/apps", filter__bundleId=BUNDLE)["data"]
+    if not apps:
+        raise ApiError("no app with bundle id " + BUNDLE)
+    return apps[0]["id"]
+
+
+def versions(app):
+    return get(f"/v1/apps/{app}/appStoreVersions", include="build", limit=10)
+
+
+def editable_version(app):
+    for v in versions(app)["data"]:
+        if v["attributes"]["appVersionState"] in EDITABLE:
+            return v
+    raise ApiError("no version is open for editing")
+
+
+def localizations(version):
+    return get(f"/v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"]
+
+
+def screenshot_sets(localization):
+    return get(f"/v1/appStoreVersionLocalizations/{localization}/appScreenshotSets", include="appScreenshots", limit=50)
+
+
+def show_version(v, builds):
+    a = v["attributes"]
+    build = (v["relationships"].get("build") or {}).get("data")
+    print(f"VERSION {a['versionString']}: {a['appVersionState']}, release type {a['releaseType']}, "
+          f"build {builds.get(build['id'], build['id']) if build else 'none selected'}")
+    print("  copyright", "filled in" if a.get("copyright") else "EMPTY")
+    for loc in localizations(v["id"]):
+        t = loc["attributes"]
+        filled = [k for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl") if t.get(k)]
+        print(f"  {t['locale']}: filled in: {', '.join(filled) or 'nothing'}; support {t.get('supportUrl')}")
+        sets = screenshot_sets(loc["id"])
+        shots = {i["id"]: i["attributes"] for i in sets.get("included", [])}
+        if not sets["data"]:
+            print("    no screenshots")
+        for s in sets["data"]:
+            print("    " + s["attributes"]["screenshotDisplayType"])
+            for ref in s["relationships"]["appScreenshots"].get("data", []):
+                p = shots[ref["id"]]
+                print(f"      {p['fileName']} ({(p.get('assetDeliveryState') or {}).get('state')})")
+    review = attempt("review details", lambda: get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail"))
+    if review and review.get("data"):
+        r = review["data"]["attributes"]
+        contact = all(r.get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail"))
+        print(f"  review details: contact complete {contact}, sign-in required {r.get('demoAccountRequired')}, "
+              f"notes {len(r.get('notes') or '')} characters")
+
+
+def price_usa_subscription(sid):
+    r = get(f"/v1/subscriptions/{sid}/prices", filter__territory="USA", include="subscriptionPricePoint", limit=50)
+    points = {i["id"]: i["attributes"]["customerPrice"] for i in r.get("included", []) if i["type"] == "subscriptionPricePoints"}
+    out = []
+    for p in r["data"]:
+        ref = p["relationships"]["subscriptionPricePoint"]["data"]["id"]
+        out.append(f"${points.get(ref)} (from {p['attributes'].get('startDate') or 'the start'})")
+    return ", ".join(out) or "no US price"
+
+
+def price_usa_iap(iid):
+    schedule = get(f"/v2/inAppPurchases/{iid}/iapPriceSchedule")["data"]["id"]
+    r = get(f"/v1/inAppPurchasePriceSchedules/{schedule}/manualPrices", filter__territory="USA",
+            include="inAppPurchasePricePoint", limit=50)
+    return ", ".join("$" + i["attributes"]["customerPrice"] for i in r.get("included", [])
+                     if i["type"] == "inAppPurchasePricePoints") or "no US price"
+
+
+def product_text(path):
+    """Which languages have a name and a description."""
+    found = get(path)["data"]
+    return ", ".join(f"{x['attributes']['locale']} name {'yes' if x['attributes'].get('name') else 'NO'}"
+                     + (f", description {'yes' if x['attributes'].get('description') else 'NO'}" if "description" in x["attributes"] else "")
+                     for x in found) or "MISSING"
+
+
+def review_picture(path):
+    try:
+        d = get(path).get("data")
+    except ApiError as e:
+        if "HTTP 404" in str(e):
+            return "missing"
+        raise
+    return ((d["attributes"].get("assetDeliveryState") or {}).get("state") or "present") if d else "missing"
+
+
+def status():
+    app = app_id()
+    info = get(f"/v1/apps/{app}")["data"]["attributes"]
+    print(f"APP {info['name']} ({info['bundleId']}), Apple id {app}")
+
+    builds = get("/v1/builds", filter__app=app, sort="-uploadedDate", limit=10)["data"]
+    names = {b["id"]: b["attributes"]["version"] for b in builds}
+    vs = versions(app)
+    names.update({i["id"]: i["attributes"]["version"] for i in vs.get("included", []) if i["type"] == "builds"})
+    for v in vs["data"]:
+        attempt("version", lambda v=v: show_version(v, names))
+    print("BUILDS")
+    for b in builds:
+        a = b["attributes"]
+        print(f"  {a['version']}: {a['processingState']}, uploaded {a['uploadedDate']}, expired {a['expired']}, "
+              f"non-exempt encryption {a['usesNonExemptEncryption']}")
+
+    def subs():
+        print("SUBSCRIPTIONS")
+        for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+            print(f"  group {g['attributes']['referenceName']}")
+            attempt("group text", lambda: print("    shown to people:", product_text(
+                f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")))
+            for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+                a = s["attributes"]
+                print(f"    {a['productId']}: {a['state']}, {a['subscriptionPeriod']}, level {a['groupLevel']}")
+                attempt("price", lambda: print("      US price", price_usa_subscription(s["id"])))
+                attempt("text", lambda: print("      text", product_text(f"/v1/subscriptions/{s['id']}/subscriptionLocalizations")))
+                attempt("picture", lambda: print("      review picture",
+                        review_picture(f"/v1/subscriptions/{s['id']}/appStoreReviewScreenshot")))
+    attempt("subscriptions", subs)
+
+    def iaps():
+        print("ONE-TIME PURCHASES")
+        for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+            a = i["attributes"]
+            print(f"    {a['productId']}: {a['state']}, {a['inAppPurchaseType']}")
+            attempt("price", lambda: print("      US price", price_usa_iap(i["id"])))
+            attempt("text", lambda: print("      text", product_text(f"/v2/inAppPurchases/{i['id']}/inAppPurchaseLocalizations")))
+            attempt("picture", lambda: print("      review picture",
+                    review_picture(f"/v2/inAppPurchases/{i['id']}/appStoreReviewScreenshot")))
+    attempt("one-time purchases", iaps)
+
+    def subm():
+        print("REVIEW SUBMISSIONS")
+        for r in get(f"/v1/apps/{app}/reviewSubmissions", limit=10)["data"]:
+            print(f"  {r['attributes']['state']}, submitted {r['attributes'].get('submittedDate')}")
+    attempt("review submissions", subm)
+
+    countries(app)
+
+    def age():
+        for i in get(f"/v1/apps/{app}/appInfos")["data"]:
+            print(f"APP INFO: {i['attributes'].get('state')}, age rating {i['attributes'].get('appStoreAgeRating')}")
+    attempt("app info", age)
+    print("Apple's API doesn't show the Paid Apps agreement; readable prices don't prove it is active.")
+
+
+def crashes():
+    app = app_id()
+    r = get(f"/v1/apps/{app}/betaFeedbackCrashSubmissions", sort="-createdDate", include="build", limit=20)
+    builds = {i["id"]: i["attributes"]["version"] for i in r.get("included", []) if i["type"] == "builds"}
+    print(len(r["data"]), "crash reports")
+    for c in r["data"]:
+        a = c["attributes"]
+        build = (c["relationships"].get("build") or {}).get("data") or {}
+        # The tester's email is in the answer; it is never printed.
+        print(f"\n===== {a['createdDate']} build {builds.get(build.get('id'))} {a['deviceModel']} iOS {a['osVersion']}")
+        print("comment:", a.get("comment"))
+        log = attempt("log", lambda: get(f"/v1/betaFeedbackCrashSubmissions/{c['id']}/crashLog"))
+        if log:
+            print(log["data"]["attributes"]["logText"])
+
+
+def select_build(number):
+    app = app_id()
+    v = editable_version(app)
+    found = get("/v1/builds", filter__app=app, filter__version=number)["data"]
+    if len(found) != 1:
+        raise ApiError(f"{len(found)} builds are numbered {number}")
+    if found[0]["attributes"]["processingState"] != "VALID" or found[0]["attributes"]["expired"]:
+        raise ApiError(f"build {number} isn't usable: {found[0]['attributes']['processingState']}")
+    call("PATCH", f"/v1/appStoreVersions/{v['id']}/relationships/build", {"data": {"type": "builds", "id": found[0]["id"]}})
+    now = get(f"/v1/appStoreVersions/{v['id']}/build")["data"]["attributes"]["version"]
+    print(f"Version {v['attributes']['versionString']} now has build {now}")
+
+
+def update(kind, ident, attributes=None, relationships=None):
+    data = {"type": kind, "id": ident}
+    if attributes:
+        data["attributes"] = attributes
+    if relationships:
+        data["relationships"] = relationships
+    return call("PATCH", f"/v1/{kind}/{ident}", {"data": data})
+
+
+def listing(path):
+    with open(path) as f:
+        want = json.load(f)
+    app = app_id()
+    v = editable_version(app)
+    problems = []
+
+    def step(label, fn):
+        try:
+            fn()
+            print("saved:", label)
+        except ApiError as e:
+            problems.append(label)
+            print(f"NOT saved: {label}: {e}")
+
+    [loc] = localizations(v["id"])
+    text = ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")
+    step("version text", lambda: update("appStoreVersionLocalizations", loc["id"], {k: want[k] for k in text}))
+
+    info = next(i for i in get(f"/v1/apps/{app}/appInfos")["data"] if i["attributes"]["state"] in EDITABLE)
+    [info_loc] = get(f"/v1/appInfos/{info['id']}/appInfoLocalizations")["data"]
+    step("name, subtitle, privacy address", lambda: update(
+        "appInfoLocalizations", info_loc["id"], {k: want[k] for k in ("name", "subtitle", "privacyPolicyUrl")}))
+    step("categories", lambda: update("appInfos", info["id"], relationships={
+        k: {"data": {"type": "appCategories", "id": want[k]}} for k in ("primaryCategory", "secondaryCategory")}))
+    age = get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]["id"]
+    step("age answers", lambda: update("ageRatingDeclarations", age, want["ageRating"]))
+    step("content rights", lambda: update("apps", app, {"contentRightsDeclaration": want["contentRights"]}))
+
+    def review():
+        # The contact name and phone are John's to type in; they never pass through here.
+        # Apple refuses to change saved notes until all four contact fields are filled in.
+        fields = {"notes": want["reviewNotes"], "demoAccountRequired": False}
+        try:
+            old = get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data")
+        except ApiError as e:
+            if "HTTP 404" not in str(e):
+                raise
+            old = None
+        if old:
+            update("appStoreReviewDetails", old["id"], fields)
+        else:
+            call("POST", "/v1/appStoreReviewDetails", {"data": {
+                "type": "appStoreReviewDetails", "attributes": fields,
+                "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
+    step("reviewer notes", review)
+    live = get(f"/v1/appStoreVersionLocalizations/{loc['id']}")["data"]["attributes"]
+    notes = get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail")["data"]["attributes"]["notes"]
+    print("Read back:", ", ".join(f"{k} {'matches' if live[k] == want[k] else 'DIFFERS'}" for k in text),
+          "reviewer notes", "match" if notes == want["reviewNotes"] else "DIFFER")
+    now = get(f"/v1/appInfos/{info['id']}")["data"]["attributes"]
+    print("Apple's age rating is now", now.get("appStoreAgeRating"))
+    if problems:
+        raise ApiError("not saved: " + ", ".join(problems))
+
+
+def us_only():
+    app = app_id()
+    usa = {"type": "territories", "id": "USA"}
+    try:
+        current = get(f"/v1/apps/{app}/appAvailabilityV2").get("data")
+    except ApiError as e:
+        if "HTTP 404" not in str(e):
+            raise
+        current = None
+    if current:
+        raise ApiError("countries were already chosen; change them on Apple's website")
+    everywhere = [t["id"] for t in get("/v1/territories", limit=200)["data"]]
+    if "USA" not in everywhere:
+        raise ApiError("Apple's country list has no USA")
+    call("POST", "/v2/appAvailabilities", {
+        "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False}, "relationships": {
+            "app": {"data": {"type": "apps", "id": app}},
+            "territoryAvailabilities": {"data": [
+                {"type": "territoryAvailabilities", "id": "${%s}" % t} for t in everywhere]}}},
+        "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": t == "USA"},
+                      "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in everywhere]})
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+            call("POST", "/v1/subscriptionAvailabilities", {"data": {
+                "type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": False},
+                "relationships": {"subscription": {"data": {"type": "subscriptions", "id": s["id"]}},
+                                  "availableTerritories": {"data": [usa]}}}})
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {
+            "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": False},
+            "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": i["id"]}},
+                              "availableTerritories": {"data": [usa]}}}})
+    countries(app)
+
+
+def free_download():
+    app = app_id()
+    points = get(f"/v1/apps/{app}/appPricePoints", filter__territory="USA", limit=200)["data"]
+    [zero] = [p["id"] for p in points if float(p["attributes"]["customerPrice"]) == 0]
+    call("POST", "/v1/appPriceSchedules", {
+        "data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": app}},
+            "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
+        "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None, "endDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": zero}}}}]})
+    countries(app)
+
+
+def product_names():
+    """Fill in the names buyers see for the plan group and Lifetime. Never changes text that is there."""
+    app = app_id()
+
+    def fill(label, path, kind, relation, parent, ident, text):
+        found = get(path)["data"]
+        if not found:
+            call("POST", f"/v1/{kind}", {"data": {
+                "type": kind, "attributes": {"locale": "en-US", **text},
+                "relationships": {relation: {"data": {"type": parent, "id": ident}}}}})
+            found = get(path)["data"]
+            print(f"{label}: added")
+        else:
+            print(f"{label}: already there, left alone")
+        for x in found:
+            a = x["attributes"]
+            print(f"  {a['locale']}: {a['name']}" + (f" / {a['description']}" if a.get("description") else ""))
+
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        fill("Plan group", f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations",
+             "subscriptionGroupLocalizations", "subscriptionGroup", "subscriptionGroups", g["id"],
+             {"name": "CurveCrew Premium"})
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        if i["attributes"]["productId"].endswith(".premium.lifetime"):
+            fill("Lifetime", f"/v2/inAppPurchases/{i['id']}/inAppPurchaseLocalizations",
+                 "inAppPurchaseLocalizations", "inAppPurchaseV2", "inAppPurchases", i["id"],
+                 {"name": "Premium Lifetime", "description": "Every Premium feature, forever"})
+
+
+def product_countries(path, kind):
+    found = get(path).get("data")
+    if not found:
+        return "none chosen"
+    ids = [t["id"] for t in get(f"/v1/{kind}/{found['id']}/availableTerritories", limit=200)["data"]]
+    return ", ".join(ids) if len(ids) < 6 else f"{len(ids)} countries"
+
+
+def countries(app):
+    def of_app():
+        a = get(f"/v1/apps/{app}/appAvailabilityV2")["data"]
+        t = get(f"/v2/appAvailabilities/{a['id']}/territoryAvailabilities", include="territory", limit=200)["data"]
+        on = [x["relationships"]["territory"]["data"]["id"] for x in t if x["attributes"]["available"]]
+        print(f"COUNTRIES: app in {len(on)}" + (f" ({', '.join(on)})" if len(on) < 6 else ""))
+    attempt("app countries", of_app)
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+            attempt(s["attributes"]["productId"], lambda: print("  " + s["attributes"]["productId"] + ":", product_countries(
+                f"/v1/subscriptions/{s['id']}/subscriptionAvailability", "subscriptionAvailabilities")))
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        attempt(i["attributes"]["productId"], lambda: print("  " + i["attributes"]["productId"] + ":", product_countries(
+            f"/v2/inAppPurchases/{i['id']}/inAppPurchaseAvailability", "inAppPurchaseAvailabilities")))
+
+    def price():
+        sched = get(f"/v1/apps/{app}/appPriceSchedule")["data"]["id"]
+        r = get(f"/v1/appPriceSchedules/{sched}/manualPrices", include="appPricePoint,territory", limit=10)
+        print("APP PRICE:", ", ".join("$" + x["attributes"]["customerPrice"] for x in r.get("included", [])
+                                      if x["type"] == "appPricePoints") or "not set")
+    attempt("app price", price)
+
+
+def manual_release():
+    v = editable_version(app_id())
+    call("PATCH", f"/v1/appStoreVersions/{v['id']}", {"data": {
+        "type": "appStoreVersions", "id": v["id"], "attributes": {"releaseType": "MANUAL"}}})
+    print("Release type:", get(f"/v1/appStoreVersions/{v['id']}")["data"]["attributes"]["releaseType"])
+
+
+def png_size(raw):
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ApiError("not a PNG")
+    return int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+
+
+def upload_picture(kind, relation, parent, ident, name, raw):
+    made = call("POST", f"/v1/{kind}", {"data": {
+        "type": kind, "attributes": {"fileName": name, "fileSize": len(raw)},
+        "relationships": {relation: {"data": {"type": parent, "id": ident}}}}})["data"]
+    for op in made["attributes"]["uploadOperations"]:
+        part = raw[op["offset"]:op["offset"] + op["length"]]
+        req = urllib.request.Request(op["url"], data=part, method=op["method"])
+        for h in op["requestHeaders"]:
+            req.add_header(h["name"], h["value"])
+        urllib.request.urlopen(req, timeout=120).read()
+    call("PATCH", f"/v1/{kind}/{made['id']}", {"data": {
+        "type": kind, "id": made["id"],
+        "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(raw).hexdigest()}}})
+    for _ in range(40):
+        state = get(f"/v1/{kind}/{made['id']}")["data"]["attributes"]["assetDeliveryState"]
+        if state["state"] in ("COMPLETE", "FAILED"):
+            break
+        time.sleep(5)
+    if state["state"] != "COMPLETE":
+        raise ApiError(f"{name}: {state}")
+    return made["id"]
+
+
+def plans_picture(path):
+    """The picture of the plans page that Apple's reviewer sees on each Premium product. Replaces an older one."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    width, height = png_size(raw)
+    app, name = app_id(), os.path.basename(path)
+    products = [(s, "subscriptionAppStoreReviewScreenshots", "subscription", "subscriptions", f"/v1/subscriptions/{s['id']}")
+                for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]
+                for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]]
+    products += [(i, "inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", "inAppPurchases", f"/v2/inAppPurchases/{i['id']}")
+                 for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]]
+    failed = []
+
+    def one(product, kind, relation, parent, base):
+        where = f"{base}/appStoreReviewScreenshot"
+        if review_picture(where) != "missing":
+            call("DELETE", f"/v1/{kind}/{get(where)['data']['id']}")
+        upload_picture(kind, relation, parent, product["id"], name, raw)
+        state = get(base)["data"]["attributes"]["state"]
+        print(f"{product['attributes']['productId']}: {width}x{height} picture {review_picture(where)}, product {state}")
+
+    for p in products:
+        try:
+            one(*p)
+        except ApiError as e:
+            failed.append(p[0]["attributes"]["productId"])
+            print(f"{failed[-1]}: {e}")
+    if failed:
+        raise ApiError(f"no picture on {', '.join(failed)}")
+
+
+def screenshots(folder):
+    files = sorted(f for f in os.listdir(folder) if f.lower().endswith(".png"))
+    if not 1 <= len(files) <= 10:
+        raise ApiError(f"need 1 to 10 PNGs, found {len(files)}")
+    raws = [open(os.path.join(folder, f), "rb").read() for f in files]
+    for f, raw in zip(files, raws):
+        if png_size(raw) != (1320, 2868):
+            raise ApiError(f"{f} is {png_size(raw)}, not 1320 x 2868")
+    v = editable_version(app_id())
+    locs = localizations(v["id"])
+    if len(locs) != 1:
+        raise ApiError(f"{len(locs)} languages on the listing; this handles one")
+    sets = screenshot_sets(locs[0]["id"])["data"]
+    old = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
+    old_ids = [r["id"] for r in old["relationships"]["appScreenshots"].get("data", [])] if old else []
+    if len(old_ids) + len(files) > 10:
+        raise ApiError(f"{len(old_ids)} pictures are there already; Apple allows 10 at a time")
+    if old:
+        set_id = old["id"]
+    else:
+        set_id = call("POST", "/v1/appScreenshotSets", {"data": {
+            "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
+            "relationships": {"appStoreVersionLocalization": {"data": {
+                "type": "appStoreVersionLocalizations", "id": locs[0]["id"]}}}}})["data"]["id"]
+    # New ones first, so a failed upload never leaves the listing empty.
+    new_ids = [upload_picture("appScreenshots", "appScreenshotSet", "appScreenshotSets", set_id, f, raw) for f, raw in zip(files, raws)]
+    for i in old_ids:
+        call("DELETE", f"/v1/appScreenshots/{i}")
+    call("PATCH", f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots",
+         {"data": [{"type": "appScreenshots", "id": i} for i in new_ids]})
+    print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
+
+
+COMMANDS = {"plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+            "manual-release": manual_release, "screenshots": screenshots}
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        sys.exit(__doc__)
+    try:
+        COMMANDS[sys.argv[1]](*sys.argv[2:])
+    except ApiError as e:
+        print("FAILED:", e)
+        sys.exit(1)

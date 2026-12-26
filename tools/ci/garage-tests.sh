@@ -5,6 +5,7 @@
 # so an app from the TestFlight Xcode can run on a newer iOS on another Mac.
 # Log: garage.log. Memory: memory.csv. Screenshots: uishots/.
 set -uo pipefail
+exec > >(tee report.txt) 2>&1
 xcodebuild -version
 SCHEMES=SpeedWatch.xcodeproj/xcshareddata/xcschemes
 WATCH=""
@@ -35,6 +36,13 @@ print(k.split(".")[-1], dev["name"], file=sys.stderr)
 print(dev["udid"])
 ')
 APP=build-garage/Build/Products/Release-iphonesimulator/SpeedWatch.app
+# With a newer Xcode: mark the app as built with the TestFlight Xcode's SDK, because
+# iOS picks some behaviour by that.
+if [ -n "${AS_SDK:-}" ]; then
+  vtool -set-build-version iossim 17.0 "$AS_SDK" -replace -output app.bin "$APP/SpeedWatch" && cat app.bin > "$APP/SpeedWatch" && rm app.bin
+  codesign --force --sign - --preserve-metadata=entitlements,identifier "$APP"
+  otool -l "$APP/SpeedWatch" | grep -A5 LC_BUILD_VERSION
+fi
 echo "main thread stack:"; otool -l "$APP/SpeedWatch" | grep -A4 LC_MAIN | grep stacksize
 otool -l "$APP/SpeedWatch" | grep -q "stacksize 1048576" || { echo "::error::the 1 MB stack was not applied"; exit 1; }
 xcrun simctl boot "$UDID" 2>/dev/null || true
@@ -57,7 +65,7 @@ python3 tools/ci/garage-seed.py "$(xcrun simctl get_app_container "$UDID" com.ax
 WATCH=$!
 status=0
 RUN=$(ls build-garage/Build/Products/*.xctestrun | head -1)
-for t in YouPageUITests GarageScrollUITests; do
+for t in ${TESTS:-YouPageUITests GarageScrollUITests}; do
   echo "== $t"
   TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building -xctestrun "$RUN" \
     -destination "id=$UDID" -parallel-testing-enabled NO -only-testing:"SpeedWatchUITests/$t" \
