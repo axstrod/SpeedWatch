@@ -37,6 +37,16 @@ struct GarageScreen: View {
                 }
                 CarCultureSection()
                 Section {
+                    NavigationLink { DriverBoardScreen(history: history) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "trophy.fill").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Leaderboard").font(.headline)
+                                Text("Smoothest drivers this week, most miles, and your top drives.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageLeaderboard")
                     NavigationLink { ChallengesScreen() } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "rosette").font(.title2).foregroundStyle(Theme.accent)
@@ -114,6 +124,7 @@ struct GarageScreen: View {
                 switch showDebug {
                 case "obd": PremiumGate(.obd) { OBDScreen() }
                 case "badges": ChallengesScreen()
+                case "leaderboard", "mydrives", "rankcard": DriverBoardDebug(which: showDebug ?? "")
                 case "clubs": ClubsScreen()
                 case "crash": CrashSettingsScreen()
                 case "sosprompt": CrashDrivePrompt { _, _ in }

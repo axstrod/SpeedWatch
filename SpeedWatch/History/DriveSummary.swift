@@ -148,6 +148,7 @@ struct DriveSummaryView: View {
                 }
             }
             SpeedRatingCard(trip: t)
+            DriveSmoothnessCard(trip: t)
             Section {
                 NavigationLink("Edit trip and tax log") { TripDetailView(history: history, id: id) }
             }

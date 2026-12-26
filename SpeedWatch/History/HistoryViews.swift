@@ -139,6 +139,7 @@ struct TripDetailView: View {
                     }
                 }
                 SpeedRatingCard(trip: t)
+                DriveSmoothnessCard(trip: t)
                 Section {
                     LabeledContent("Date", value: t.start.formatted(date: .abbreviated, time: .omitted))
                     LabeledContent("Time", value: "\(t.start.formatted(date: .omitted, time: .shortened)) – \(t.end.formatted(date: .omitted, time: .shortened))")

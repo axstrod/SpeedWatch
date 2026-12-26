@@ -39,6 +39,9 @@ struct DrivesScreen: View {
                 if !history.trips.isEmpty {
                     records
                     Section {
+                        NavigationLink { DriverBoardScreen(history: history) } label: {
+                            Label("Leaderboard", systemImage: "trophy")
+                        }
                         Toggle(isOn: $showHeatmap) {
                             Label("Heatmap on the map", systemImage: "flame")
                         }

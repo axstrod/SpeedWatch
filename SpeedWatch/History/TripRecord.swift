@@ -26,6 +26,11 @@ struct TripRecord: SyncedRecord {
     var stoppedSeconds: Double?
     /// How many GPS gaps were filled with the road route after the drive.
     var repairedGaps: Int?
+    /// How gently it was driven, 0 to 100 (see DriveSmoothness), from how many
+    /// brakes, launches and turns, and how many real turns. nil on older drives.
+    var smooth: Double?
+    var smoothInputs: Int?
+    var turns: Int?
     // Sync seam (older files decode with defaults).
     @Defaulted<DefaultNow> var createdAt: Date = Date()
     @Defaulted<DefaultNow> var updatedAt: Date = Date()
@@ -118,6 +123,8 @@ struct TripRecorder {
         var speedAccuracy: Double = -1
         /// Metres above sea level (nil: unknown).
         var altitude: Double? = nil
+        /// Degrees clockwise from north (negative: unknown).
+        var course: Double = -1
     }
 
     static let minMiles = 0.1          // shorter "trips" are discarded
@@ -142,6 +149,7 @@ struct TripRecorder {
     /// Previous trusted speed: top speed needs two readings in a row, so a
     /// single GPS spike (the "140 mph on a side street" bug) never counts.
     private var lastTrustedSpeed: Double?
+    private var smoothness = DriveSmoothness()
     var cameraPasses = 0
     var overLimitAlerts = 0
     var kind: VehicleKind = .car
@@ -166,6 +174,7 @@ struct TripRecorder {
             metres += d
             if dt > 0 { derived = d / dt }
         }
+        smoothness.add(mps: f.speed, course: f.course, at: f.time, speedAccuracy: f.speedAccuracy)
         let checked = dt > 10 ? nil : derived     // too far apart to cross-check a speed reading
         let speedOK = trusted(f, derived: checked)
         if dt > 0 {
@@ -202,12 +211,14 @@ struct TripRecorder {
         if let tail = pts.last, Array(tail.prefix(2)) != [b.lat, b.lng] {
             pts.append([b.lat, b.lng, b.time.timeIntervalSince(start)])
         }
+        let s = smoothness.result()
         return TripRecord(start: start, end: max(b.time, start), miles: miles,
                           startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng,
                           cameraPasses: cameraPasses, overLimitAlerts: overLimitAlerts,
                           maxSpeedMph: maxMps * 2.236936, path: pts,
                           vehicleID: vehicleID, kindRaw: kind,
-                          movingSeconds: movingSeconds, stoppedSeconds: stoppedSeconds)
+                          movingSeconds: movingSeconds, stoppedSeconds: stoppedSeconds,
+                          smooth: s?.score, smoothInputs: s?.inputs, turns: s?.turns)
     }
 
     static func metres(_ lat1: Double, _ lng1: Double, _ lat2: Double, _ lng2: Double) -> Double {

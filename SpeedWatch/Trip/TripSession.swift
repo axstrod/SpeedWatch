@@ -111,7 +111,7 @@ final class TripSession {
 
     func stop() {
         if isActive, travelMode.recordsHistory, let record = recorder.finish() { history.add(record) }
-        if isActive { Task { await CrewDrives.shared.pingEnd(); await CrewDrives.shared.uploadWeek() } }
+        if isActive { Task { await CrewDrives.shared.pingEnd(); await CrewDrives.shared.uploadWeek(); await DriverBoard.shared.upload() } }
         travelMode = .car
         recorder = TripRecorder()
         DriveLiveActivity.shared.end()
@@ -145,7 +145,8 @@ final class TripSession {
         }
         recorder.add(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                            speed: l.speed, time: l.timestamp, speedAccuracy: l.speedAccuracy,
-                           altitude: l.verticalAccuracy > 0 && l.verticalAccuracy < 50 ? l.altitude : nil))
+                           altitude: l.verticalAccuracy > 0 && l.verticalAccuracy < 50 ? l.altitude : nil,
+                           course: l.course))
         tripMiles = recorder.miles
         movingSeconds = recorder.movingSeconds
         stoppedSeconds = recorder.stoppedSeconds
