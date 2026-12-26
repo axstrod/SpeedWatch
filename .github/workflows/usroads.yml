@@ -52,15 +52,16 @@ jobs:
           mkdir -p out logs
           one() {
             f="out/b_$1_$2.json.gz"
-            for try in 1 2 3; do
-              timeout 25m python3 tools/usroads/build_block.py "$1" "$2" 2 "$f" >> "logs/$1_$2.log" 2>&1 && break
-              sleep 20
-            done
+            [ -f "$f" ] && return 0
+            timeout 25m python3 tools/usroads/build_block.py "$1" "$2" 2 "$f" >> "logs/$1_$2.log" 2>&1
             echo "== $1 $2: $(tail -1 "logs/$1_$2.log")"
             [ -f "$f" ]
           }
           export -f one
-          tr ',' '\n' <<< "$BLOCKS" | xargs -P 2 -L 1 bash -c 'one "$0" "$1"'
+          tr ',' '\n' <<< "$BLOCKS" | xargs -P 2 -L 1 bash -c 'one "$0" "$1"' || true
+          # Anything that failed (usually out of memory) gets the machine to itself.
+          tr ',' '\n' <<< "$BLOCKS" | xargs -P 1 -L 1 bash -c 'one "$0" "$1"' || true
+          tr ',' '\n' <<< "$BLOCKS" | xargs -P 1 -L 1 bash -c 'one "$0" "$1"'
       - if: always()
         run: |
           echo "id=$(echo "${{ matrix.blocks }}" | cut -d, -f1 | tr ' ' '_')" >> "$GITHUB_ENV"
@@ -99,3 +100,4 @@ jobs:
           gh release view us-roads >/dev/null 2>&1 || gh release create us-roads --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "US road finder data" --notes "Backroads found and measured from open map data. Roads © OpenStreetMap contributors, Open Database License 1.0, via Overture Maps Foundation. Elevation: USGS 3DEP. Ground cover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data."
           gh release upload us-roads us-roads.tar.gz blocks.tar summary.txt --clobber
+          grep -q "missing blocks: \[\]" summary.txt

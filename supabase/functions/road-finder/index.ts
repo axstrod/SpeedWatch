@@ -1,4 +1,4 @@
-// SpeedWatch road finder: picks Bay Area roads for what a driver describes.
+// SpeedWatch road finder: picks US roads for what a driver describes.
 // The app sends the question plus up to 20 candidate roads (its own ratings,
 // measured shape, distance, and live NWS/Caltrans conditions). Claude chooses
 // and explains; it can only pick from the candidates it was sent.
@@ -30,10 +30,14 @@ async function ipHash(req: Request): Promise<string | null> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const SYSTEM = `You help drivers in the CurveCrew app pick Bay Area roads to drive for fun.
+const SYSTEM = `You help drivers in the CurveCrew app pick roads near them to drive for fun.
 You get the driver's request and a list of candidate roads with CurveCrew's 1-5 ratings
 (twisty, flow, views, traffic, pedestrians, cyclists, remote), notes, cautions, distance
 from the driver, and live conditions where checked ("Go", "Go with care", "Wait").
+
+Each road says where its ratings are from. "Estimated from map data" means a computer rated it
+from its shape and surroundings: say "looks" or "should", never claim to know the road, its traffic,
+its people or its cell service, and pass on any caution about its surface or a gate.
 
 Rules:
 - Pick 3 to 6 roads, only from the candidates, by their exact id. Best fit first.

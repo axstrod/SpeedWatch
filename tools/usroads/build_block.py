@@ -17,6 +17,7 @@ import sys
 import time
 
 import numpy as np
+import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import rasterio.features
 import shapely
@@ -35,7 +36,7 @@ MI = 1609.344
 FT = 3.28084
 CLASSES = ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"]
 CLASS_TRAFFIC = {"trunk": 4.0, "primary": 3.3, "secondary": 2.6, "tertiary": 1.9, "unclassified": 1.3, "residential": 1.6}
-PRIVATE = {"as_private", "as_permitted", "as_employee", "as_student", "as_customer"}
+PRIVATE = {"as_private", "as_employee", "as_student", "as_customer"}
 CAR = {"motor_vehicle", "car", "vehicle"}
 LANE = re.compile(r"^(US:US|US:[A-Z]{2})$")
 PLAIN_HWY = re.compile(r"^(((north|south|east|west|old)\s+)?(u\.?s\.?|state|[a-z]{2,14}(\s[a-z]{2,9})?)\s+)?(highway|hwy|route|road|sr|state road|trunk highway)\s*[-#]?\s*\d+[a-z]?(\s+(north|south|east|west|business))?$", re.I)
@@ -53,9 +54,10 @@ def share(between):
     return 1.0 if not between else between[1] - between[0]
 
 
-def blocked(rules):
-    """Share of a segment that ordinary drivers can't use, and whether it is one-way."""
-    closed, oneway = 0.0, False
+def blocked(rules, minor):
+    """Share of a segment that ordinary drivers can't use, whether it is one-way,
+    and what to know before going: "permit" (a pass or timed entry) or "hours"."""
+    closed, oneway, notes = 0.0, False, set()
     for r in rules or []:
         w = r["when"] or {}
         heading, mode = w.get("heading"), set(w.get("mode") or [])
@@ -64,12 +66,18 @@ def blocked(rules):
                 continue                       # trucks over a weight, and the like
             if heading:
                 oneway = oneway or not mode or bool(mode & CAR)
-            elif (not mode or mode & CAR) and not w.get("during"):
+            elif (not mode or mode & CAR) and w.get("during"):
+                notes.add("hours")
+            elif not mode or mode & CAR:
                 closed = max(closed, share(r["between"]))
-        elif r["access_type"] == "allowed" and PRIVATE & set(w.get("recognized") or []):
-            if not mode or mode & CAR:
+        elif r["access_type"] == "allowed" and (not mode or mode & CAR):
+            who = set(w.get("recognized") or [])
+            # A permit on a main road is park entry; on a back road it's a landowner's say-so.
+            if who & PRIVATE or ("as_permitted" in who and minor):
                 closed = max(closed, share(r["between"]))
-    return closed, oneway
+            elif "as_permitted" in who:
+                notes.add("permit")
+    return closed, oneway, notes
 
 
 def surface_of(x):
@@ -80,17 +88,26 @@ def surface_of(x):
     return s.most_common(1)[0][0] if s else None
 
 
+def rows_of(t, size=20_000):
+    """A table as Python rows, a slice at a time: dense areas don't fit in memory at once."""
+    for i in range(0, t.num_rows, size):
+        part = t.slice(i, size)
+        yield from zip(part.drop(["geometry"]).to_pylist(), shapely.from_wkb(part["geometry"].to_numpy(zero_copy_only=False)))
+
+
 def load_segments(box):
     t = src.overture("theme=transportation/type=segment", box,
                      ["id", "geometry", "names", "class", "connectors", "road_surface", "road_flags",
                       "access_restrictions", "speed_limits", "routes"],
                      (ds.field("subtype") == "road") & ds.field("class").isin(CLASSES))
-    geoms = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
-    rows = t.drop(["geometry"]).to_pylist()
-    uses = collections.Counter(c["connector_id"] for x in rows for c in x["connectors"] or [])
+    total = t.num_rows
+    # Junctions: connection points that more than one segment touches.
+    every = pc.value_counts(pc.struct_field(pc.list_flatten(t["connectors"]), "connector_id"))
+    shared = set(every.filter(pc.greater(every.field("counts"), 1)).field("values").to_pylist())
+    del every
     segs = []
-    for x, g in zip(rows, geoms):
-        closed, oneway = blocked(x["access_restrictions"])
+    for x, g in rows_of(t):
+        closed, oneway, notes = blocked(x["access_restrictions"], x["class"] in ("unclassified", "residential"))
         flags = {v for f in x["road_flags"] or [] for v in f["values"] or [] if share(f["between"]) > 0.5}
         if closed > 0.2 or flags & {"is_link", "is_under_construction", "is_abandoned", "is_indoor"}:
             continue
@@ -105,17 +122,19 @@ def load_segments(box):
                 cr = cr or r["ref"]
             if r["name"] and re.search(r"scenic|byway|all-american", r["name"], re.I):
                 byway = r["name"]
+            elif not byway and re.search(r":(Scenic|Byway|NSBP?)\b", n):
+                byway = "a state scenic byway"
         name = ((x["names"] or {}).get("primary") or "").strip()
         key = ref or name.lower() or (cr and "cr " + cr)
         mph = [m["max_speed"]["value"] for m in x["speed_limits"] or [] if m["max_speed"] and m["max_speed"]["unit"] == "mph"]
         ll = shapely.get_coordinates(g)
         if len(ll) < 2:
             continue
-        segs.append(dict(id=x["id"], key=key, name=name, ref=ref, cr=cr, byway=byway, cls=x["class"], oneway=oneway,
+        segs.append(dict(id=x["id"], key=key, name=name, ref=ref, cr=cr, byway=byway, cls=x["class"], oneway=oneway, notes=notes,
                          surface=surface_of(x), mph=max(mph) if mph else None, tunnel="is_tunnel" in flags, ll=ll,
-                         nodes=[(c["at"], c["connector_id"]) for c in x["connectors"] or [] if uses[c["connector_id"]] > 1],
-                         joins=[c["at"] for c in x["connectors"] or [] if uses[c["connector_id"]] > 1]))
-    log(f"{len(rows)} segments, {len(segs)} public")
+                         nodes=[(c["at"], c["connector_id"]) for c in x["connectors"] or [] if c["connector_id"] in shared],
+                         joins=[c["at"] for c in x["connectors"] or [] if c["connector_id"] in shared]))
+    log(f"{total} segments, {len(segs)} public")
     return segs
 
 
@@ -304,6 +323,9 @@ def clamp(x, lo, hi):
 def scores(m):
     """0-100 per mood, from measurements only. 0 = doesn't belong in that mood."""
     curvy = clamp(m["cpm"], 1.5, 14)
+    # A long road with a famous twisty stretch counts for that stretch.
+    peak = max(m["cpm"], 0.9 * m["peak"])
+    wiggly = clamp(peak, 1.5, 14)
     sweep = clamp(m["spm"], 0.1, 2.2)
     tight = clamp(m["tpm"], 0.3, 6)
     climb = clamp(m["climb_ft"] / max(m["mi"], 1), 20, 260)
@@ -324,8 +346,8 @@ def scores(m):
         s["calm"] = 0.5 * views + 0.25 * empty + 0.15 * clear + 0.1 * (1 - curvy)
     if m["relief_ft"] > 900 and views > 0.35:
         s["views"] = 0.45 * views + 0.25 * climb + 0.2 * drop + 0.1 * relief
-    if m["cpm"] >= 5:
-        s["twisty"] = 0.55 * curvy + 0.2 * tight + 0.15 * empty + 0.1 * climb
+    if peak >= 5:
+        s["twisty"] = 0.55 * wiggly + 0.2 * clamp(m["tpm"] * peak / max(m["cpm"], 0.1), 0.3, 6) + 0.15 * empty + 0.1 * climb
     if water > 0.25:
         s["coast"] = 0.6 * clamp(water, 0.1, 0.8) + 0.25 * views + 0.15 * empty
     if m["tree"] > 0.55:
@@ -374,6 +396,9 @@ STEP100 = 100.0
 def sections(segs, chain, ctx):
     """Drivable, out-of-town pieces of one chained road, as index ranges on a 100 m grid."""
     key, walk = chain
+    # Follow the direction of travel on one-way roads.
+    if sum(segs[e]["len"] * (1 if rev else -1) for e, rev in walk if segs[e]["oneway"]) > 0:
+        walk = [(e, not rev) for e, rev in walk[::-1]]
     lls, owner, joins, off = [], [], [], 0.0
     for e, rev in walk:
         s = segs[e]
@@ -431,8 +456,15 @@ def measure(segs, sec, ctx, layers, loop=None):
     used = [segs[e] for e in sec["seg_of"][lo:hi]]
     n = hi - lo
     oneway = sum(s["oneway"] for s in used) / n
-    if oneway > 0.4 and not loop:                                   # divided highway or a one-way street
-        return None
+    if oneway > 0.4 and not loop:
+        if sec["key"] not in layers["oneway"]:
+            layers["oneway"][sec["key"]] = [s for s in segs if s["key"] == sec["key"] and s["oneway"]]
+        mine = {s["id"] for s in used}
+        other = [shapely.LineString(s["ll"]) for s in layers["oneway"][sec["key"]] if s["id"] not in mine]
+        here = shapely.LineString(sec["pts"][lo:hi])
+        beside = here.intersection(shapely.union_all(shapely.buffer(other, 0.0012))).length / here.length if other else 0
+        if beside > 0.3 or oneway < 0.7:               # half of a divided highway
+            return None
     ll, cum = sec["ll"], sec["cum"]
     inside = (cum > a) & (cum < b)
     end = [[np.interp(t, cum, ll[:, 0]), np.interp(t, cum, ll[:, 1])] for t in (a, b)]
@@ -444,6 +476,9 @@ def measure(segs, sec, ctx, layers, loop=None):
         return None
     fine, _ = shape.resample(p, lc, shape.STEP)
     cs = shape.corners(fine)
+    # The twistiest six miles, for roads long enough to have dull parts.
+    at = np.array([k[0] * shape.STEP for k in cs])
+    peak = max((((at >= t) & (at < t + 6 * MI)).sum() for t in at), default=0) / 6 if mi > 7 else len(cs) / mi
     r, c = sec["r"][lo:hi], sec["c"][lo:hi]
     g = lambda grid: grid[r, c]
     if g(layers["military"]).mean() > 0.3 and not sec["key"][:2].isupper():
@@ -492,7 +527,7 @@ def measure(segs, sec, ctx, layers, loop=None):
     name = loop or label_name(parts, ref, cr)
     if not name:
         return None
-    m = dict(mi=mi, cpm=len(cs) / mi, tpm=sum(k[3] < 30 for k in cs) / mi,
+    m = dict(mi=mi, peak=peak, cpm=len(cs) / mi, tpm=sum(k[3] < 30 for k in cs) / mi,
              spm=sum(80 <= k[3] and (k[1] - k[0]) >= 6 for k in cs) / mi,
              climb_ft=(shape.climb(elev) + shape.climb(elev[::-1])) / 2 * FT if elev is not None else 0.0,
              relief_ft=relief, drop_ft=drop, traffic=traffic, town=town, jpm=jpm, sea=sea, lake=lake,
@@ -516,6 +551,14 @@ def measure(segs, sec, ctx, layers, loop=None):
                mid=[round(float(x), 5) for x in sec["pts"][(lo + hi) // 2]],
                ends=[[round(float(x), 5) for x in line[0]], [round(float(x), 5) for x in line[-1]]],
                seg=[[k, v * 100] for k, v in collections.Counter(s["id"][-12:] for s in used).items()])
+    if mi > 7 and peak > 1.25 * m["cpm"] and peak >= 5:
+        out["pk"] = round(peak, 1)
+    if oneway > 0.7 and not loop:
+        out["ow"] = 1
+    notes = collections.Counter(k for s in used for k in s["notes"])
+    for k in ("permit", "hours"):
+        if notes[k] > 0.15 * n:
+            out[k] = 1
     if elev is not None:
         out |= dict(up=round(m["climb_ft"]), top=round(float(elev.max()) * FT), low=round(float(elev.min()) * FT))
     return out
@@ -545,7 +588,7 @@ def load_layers(box, ctx):
     vine = ctx.paint(pick(lambda x: x["class"] in ("vineyard", "orchard")))
     looks, gates = (shapely.centroid(pts[kinds == k]) if len(pts) else np.array([]) for k in ("viewpoint", "gate"))
     log(f"{len(parks)} parks and forests, {(kinds == 'viewpoint').sum()} viewpoints")
-    return dict(park=ids >= 0, park_id=ids, park_names=[n for _, n in parks],
+    return dict(oneway={}, park=ids >= 0, park_id=ids, park_names=[n for _, n in parks],
                 military=ctx.paint(pick(lambda x: x["subtype"] == "military")),
                 vine=ndimage.binary_dilation(vine, iterations=2),
                 viewpoints=looks, view_tree=shapely.STRtree(looks), gates=gates, gate_tree=shapely.STRtree(gates))

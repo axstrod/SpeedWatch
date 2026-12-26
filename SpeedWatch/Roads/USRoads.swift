@@ -42,6 +42,8 @@ enum USRoads {
         var gate: Int?
         var byway, park: String?
         var loop: Int?
+        var pk: Double?                 // corners per mile over the twistiest six miles
+        var ow, permit, hours: Int?     // one-way, needs a pass, closed at certain times
     }
     struct Tile: Decodable { var v: Int; var roads: [Row] }
 
@@ -91,6 +93,7 @@ enum USRoads {
         var bits: [String] = []
         if r.loop != nil { bits.append(String(format: "A %.0f-mile loop.", r.mi)) }
         if cpm >= 1 { bits.append(String(format: "About %.0f corners a mile.", cpm)) }
+        if let pk = r.pk { bits.append(String(format: "The twistiest six miles have about %.0f a mile.", pk)) }
         if let up = r.up, let top = r.top, up >= 300 {
             bits.append("Climbs about \(Int(up / 50) * 50) ft, up to \(Int(top / 50) * 50) ft.")
         }
@@ -104,11 +107,14 @@ enum USRoads {
         case "unknown": cautions.append("The map doesn't record what the surface is like")
         default: break
         }
+        if r.ow != nil { cautions.append("One-way: drawn in the direction of travel") }
+        if r.permit != nil { cautions.append("You may need a pass, permit or timed entry") }
+        if r.hours != nil { cautions.append("Closed at certain times or seasons, going by the map") }
         if (r.gate ?? 0) > 0 { cautions.append("The map shows a gate on this road, so it may be closed at times") }
         if (r.top ?? 0) >= 7000 { cautions.append("High road: check that it's open in winter") }
         return AreaRoad(
             id: r.id, name: r.n, segment: [r.ref, r.w].compactMap { $0 }.joined(separator: " · "), region: "\(r.c), \(r.st)",
-            moods: moods, twisty: rate(1 + cpm / 3.2), flow: rate(1 + min(spm / 1.8, 1) * 4 - ((r.jpm ?? 0) > 5 ? 1 : 0)),
+            moods: moods, twisty: rate(1 + max(cpm, 0.9 * (r.pk ?? 0)) / 3.2), flow: rate(1 + min(spm / 1.8, 1) * 4 - ((r.jpm ?? 0) > 5 ? 1 : 0)),
             views: rate(1 + (r.v ?? 0) * 4), traffic: traffic, peds: 3, bikes: 3, remote: 3, night: .ok,
             note: bits.isEmpty ? "A backroad found on the map." : bits.joined(separator: " "),
             cautions: cautions, best: "", line: r.id, lengthMi: r.mi, drive: nil,

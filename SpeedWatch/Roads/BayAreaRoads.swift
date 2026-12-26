@@ -253,12 +253,16 @@ final class BayAreaRoads {
     /// farther ones of the same quality. Looks farther out only when there are
     /// fewer than ten inside the radius.
     func nearby(_ m: RoadMood, from o: CLLocationCoordinate2D, radiusMi: Double, region: String? = nil, unpaved: Bool = false, all: Bool = false) -> Nearby {
-        let pool: [(road: AreaRoad, mi: Double)] = roads.compactMap { r in
-            guard r.moods.contains(m), region == nil || r.region == region,
+        let near: [(road: AreaRoad, mi: Double)] = roads.compactMap { r in
+            guard r.moods.contains(m) || match(r, m) >= 28, region == nil || r.region == region,
                   unpaved || r.found?.surface != "unpaved", let d = distanceMi(r, from: o) else { return nil }
             return (r, d)
         }
         var reach = radiusMi
+        // Good fits first. In flat country, take the gentler fits close by
+        // before sending someone a hundred miles away.
+        var pool = near.filter { $0.road.moods.contains(m) }
+        if pool.filter({ $0.mi <= reach }).count < 10 { pool = near }
         var inside = pool.filter { $0.mi <= reach }
         for wider in Self.radii where inside.count < 10 && wider > reach {
             reach = wider
@@ -278,7 +282,7 @@ final class BayAreaRoads {
     }
 
     func isFree(_ r: AreaRoad, near o: CLLocationCoordinate2D) -> Bool {
-        isPreview(r.id) || r.moods.contains { m in free(for: m, near: o).contains { $0.id == r.id } }
+        isPreview(r.id) || RoadMood.allCases.contains { m in free(for: m, near: o).contains { $0.id == r.id } }
     }
 
     /// The five free roads for a mood, in the website's order.

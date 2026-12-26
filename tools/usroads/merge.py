@@ -148,7 +148,7 @@ def finish(x, places):
         where = county
     o = dict(id="us-" + hashlib.sha1((x["n"] + x["g"][:60]).encode()).hexdigest()[:10], n=tidy(x["n"]), w=where, c=county, st=state)
     for k in ("ref", "mi", "s", "g", "cpm", "tpm", "spm", "up", "top", "srf", "tr", "v", "jpm", "town", "tree", "mph", "looks",
-              "gate", "byway", "park"):
+              "gate", "byway", "park", "pk", "ow", "permit", "hours"):
         v = x.get(k)
         if v not in (None, 0, 0.0, ""):
             o[k] = v
