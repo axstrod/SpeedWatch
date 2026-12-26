@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 import Observation
 
-/// What someone is in the mood for, across the whole Bay Area.
+/// What someone is in the mood for.
 enum RoadMood: String, CaseIterable, Identifiable, Codable {
     case calm, views, twisty, coast, redwoods, flowing, wine, quiet, lights
     var id: Self { self }
@@ -12,8 +12,8 @@ enum RoadMood: String, CaseIterable, Identifiable, Codable {
         case .calm: "Calm & scenic"
         case .views: "Mountain roads with views"
         case .twisty: "Twisty & technical"
-        case .coast: "Coast & ocean"
-        case .redwoods: "Redwoods & shade"
+        case .coast: "Coast & water"
+        case .redwoods: "Forest & shade"
         case .flowing: "Open & flowing"
         case .wine: "Wine country & farm roads"
         case .quiet: "Least traffic"
@@ -26,10 +26,10 @@ enum RoadMood: String, CaseIterable, Identifiable, Codable {
         case .calm: "Easy curves and scenery. Good with passengers."
         case .views: "Climbs, ridgelines and summits with a payoff at the top."
         case .twisty: "Corners back to back. High focus, low speed."
-        case .coast: "Ocean cliffs, beaches and bays."
+        case .coast: "Ocean cliffs, beaches, bays and lakes."
         case .redwoods: "Cool, shaded roads under big trees."
         case .flowing: "Long open bends and few stops. Smooth, not fast."
-        case .wine: "Vineyards, orchards and rolling ranch land."
+        case .wine: "Vineyards, orchards, fields and ranch land."
         case .quiet: "The emptiest roads: little traffic, few people."
         case .lights: "Overlooks and roads that shine after dark."
         }
@@ -73,8 +73,21 @@ struct AreaRoad: Codable, Identifiable, Hashable {
     var line: String
     var lengthMi: Double
     var drive: String?
+    /// Set for roads found from map data (USRoads). Their ratings are estimates,
+    /// and people, cyclists, cell service and night access aren't known.
+    var found: Found?
+
+    struct Found: Codable, Hashable {
+        var scores: [String: Int]     // 0–100 per mood
+        var state: String
+        var surface: String
+        var loop: Bool
+    }
+
+    var inCalifornia: Bool { found.map { $0.state == "CA" } ?? true }
 
     var nightText: String {
+        if found != nil { return "Night access isn't known. Park roads often close their gates." }
         switch night {
         case .ok: traffic <= 2 && peds <= 2 ? "Quiet after dark. Watch for deer." : "Open after dark."
         case .gated: "Park road: gates close at night."
@@ -89,8 +102,8 @@ struct AreaRoad: Codable, Identifiable, Hashable {
     }
 }
 
-/// The whole-Bay-Area catalog: roads by mood, with lines from the traced drive
-/// catalog or from OSRM (bayarea.geometry.json). Loaded on first use.
+/// Roads by mood: the hand-rated Bay Area ones that ship with the app, plus the
+/// roads found near wherever you're looking (USRoads), loaded as needed.
 @MainActor
 @Observable
 final class BayAreaRoads {
@@ -103,6 +116,13 @@ final class BayAreaRoads {
     private(set) var geometry: [String: RoadGeometry] = [:]
     private(set) var shapes: [String: DriveShape] = [:]
     private(set) var asOf = ""
+    var loading: Bool { loads > 0 }
+    private var loads = 0
+    /// The last download didn't finish: some roads nearby may be missing.
+    private(set) var loadFailed = false
+    @ObservationIgnored private var squares: Set<String> = []
+    @ObservationIgnored private var distances: (from: CLLocationCoordinate2D, miles: [String: Double])?
+    @ObservationIgnored private var handFit: [RoadMood: [String: Double]] = [:]
     /// What everyone sees without Premium: the same five roads per mood
     /// (bayarea.preview.json, the list the website's demo shows too).
     private(set) var previews: [String: [String]] = [:]
@@ -138,7 +158,7 @@ final class BayAreaRoads {
 
     var regions: [String] {
         let order = ["Marin", "Sonoma", "Napa", "Solano", "East Bay", "San Francisco", "Peninsula", "South Bay", "Santa Cruz Mtns"]
-        let have = Set(roads.map(\.region))
+        let have = Set(roads.filter { $0.found == nil }.map(\.region))
         return order.filter(have.contains) + have.subtracting(order).sorted()
     }
 
@@ -147,13 +167,17 @@ final class BayAreaRoads {
     func start(_ r: AreaRoad) -> CLLocationCoordinate2D? { line(r).first }
 
     func distanceMi(_ r: AreaRoad, from o: CLLocationCoordinate2D) -> Double? {
-        let here = CLLocation(latitude: o.latitude, longitude: o.longitude)
-        let pts = line(r)
-        guard !pts.isEmpty else { return nil }
+        if let d = distances, USRoads.miles(d.from, o) < 0.1 {
+            if let mi = d.miles[r.id] { return mi }
+        } else {
+            distances = (o, [:])
+        }
+        guard let pts = geometry[r.line]?.points, !pts.isEmpty else { return nil }
         let step = max(1, pts.count / 40)
-        return stride(from: 0, to: pts.count, by: step)
-            .map { CLLocation(latitude: pts[$0].latitude, longitude: pts[$0].longitude).distance(from: here) }
-            .min().map { $0 / 1609.344 }
+        let mi = stride(from: 0, to: pts.count, by: step)
+            .map { USRoads.miles(o, .init(latitude: pts[$0][0], longitude: pts[$0][1])) }.min()
+        distances?.miles[r.id] = mi
+        return mi
     }
 
     /// How well a road fits a mood (higher is better). Ratings first, then the measured shape.
@@ -179,6 +203,82 @@ final class BayAreaRoads {
         let list = roads.filter { $0.moods.contains(m) && (region == nil || $0.region == region) }
             .sorted { fit($0, m) > fit($1, m) }
         return all ? list : Array(list.prefix(Self.perMood))
+    }
+
+    // MARK: Near you
+
+    /// Where the mood list is centered when that isn't the phone's location.
+    var lookingFrom: CLLocationCoordinate2D?
+
+    static let radii: [Double] = [25, 50, 100]
+
+    /// Gets the found roads around a spot, from the phone or the network.
+    func load(near o: CLLocationCoordinate2D, radiusMi: Double) async {
+        let want = USRoads.squares(around: o, radiusMi: radiusMi).filter { !squares.contains($0) }
+        guard !want.isEmpty else { return }
+        loads += 1
+        defer { loads -= 1 }
+        let got = await RoadSquares.shared.load(want)
+        guard !Task.isCancelled else { return }
+        loadFailed = got.failed
+        for (name, l) in got.squares {
+            add(l)
+            if !got.failed { squares.insert(name) }
+        }
+        print("SpeedWatch USROADS squares=\(got.squares.count) failed=\(got.failed) roads=\(roads.count)"); fflush(stdout)
+    }
+
+    func add(_ l: RoadSquares.Loaded) {
+        let have = Set(roads.map(\.id))
+        geometry.merge(l.lines) { a, _ in a }
+        shapes.merge(l.shapes) { a, _ in a }
+        roads += l.roads.filter { !have.contains($0.id) }
+    }
+
+    /// 0–100 for ordering hand-rated and found roads together. Hand-rated ones
+    /// spread over 55–95 by how they rank within the mood.
+    func match(_ r: AreaRoad, _ m: RoadMood) -> Double {
+        if let f = r.found { return Double(f.scores[m.rawValue] ?? 0) }
+        if handFit[m] == nil {
+            let order = roads.filter { $0.found == nil && $0.moods.contains(m) }.sorted { fit($0, m) > fit($1, m) }
+            let n = Double(max(1, order.count - 1))
+            handFit[m] = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1.id, 95 - 40 * Double($0) / n) })
+        }
+        return handFit[m]?[r.id] ?? 0
+    }
+
+    struct Nearby { var roads: [AreaRoad]; var total: Int; var radiusMi: Double }
+
+    /// Roads for a mood around a spot, best first, with closer ones ahead of
+    /// farther ones of the same quality. Looks farther out only when there are
+    /// fewer than ten inside the radius.
+    func nearby(_ m: RoadMood, from o: CLLocationCoordinate2D, radiusMi: Double, region: String? = nil, unpaved: Bool = false, all: Bool = false) -> Nearby {
+        let pool: [(road: AreaRoad, mi: Double)] = roads.compactMap { r in
+            guard r.moods.contains(m), region == nil || r.region == region,
+                  unpaved || r.found?.surface != "unpaved", let d = distanceMi(r, from: o) else { return nil }
+            return (r, d)
+        }
+        var reach = radiusMi
+        var inside = pool.filter { $0.mi <= reach }
+        for wider in Self.radii where inside.count < 10 && wider > reach {
+            reach = wider
+            inside = pool.filter { $0.mi <= reach }
+        }
+        let ranked = inside.map { ($0.road, match($0.road, m) - $0.mi * 0.25) }.sorted { $0.1 > $1.1 }.map { $0.0 }
+        return Nearby(roads: all ? ranked : Array(ranked.prefix(Self.perMood)), total: ranked.count, radiusMi: reach)
+    }
+
+    /// The five roads everyone gets for a mood: the website's five around the
+    /// Bay Area, the best five nearby everywhere else.
+    func free(for m: RoadMood, near o: CLLocationCoordinate2D) -> [AreaRoad] {
+        let bay = preview(for: m)
+        if bay.contains(where: { (distanceMi($0, from: o) ?? .infinity) < 60 }) { return bay }
+        let near = Array(nearby(m, from: o, radiusMi: 50).roads.prefix(5))
+        return near.isEmpty ? bay : near
+    }
+
+    func isFree(_ r: AreaRoad, near o: CLLocationCoordinate2D) -> Bool {
+        isPreview(r.id) || r.moods.contains { m in free(for: m, near: o).contains { $0.id == r.id } }
     }
 
     /// The five free roads for a mood, in the website's order.
@@ -273,7 +373,13 @@ struct RoadQuery: Equatable {
     /// Best matches, honouring region and distance limits.
     @MainActor
     func rank(_ catalog: BayAreaRoads, origin: CLLocationCoordinate2D?, limit: Int = 20) -> [AreaRoad] {
-        catalog.roads
+        // Without a distance in the question, stay within a day's drive of where they are.
+        let reach = maxMi ?? 100
+        let near = regions.isEmpty ? catalog.roads.filter { r in
+            guard let origin else { return r.found == nil }
+            return (catalog.distanceMi(r, from: origin) ?? .infinity) <= reach
+        } : []
+        return (regions.isEmpty ? near : catalog.roads.filter { $0.found == nil })
             .filter { regions.isEmpty || regions.contains($0.region) }
             .filter { r in
                 guard let maxMi, let origin else { return true }
@@ -292,9 +398,12 @@ struct RoadQuery: Equatable {
         if q.flow > 0 { fits.append((Double(r.flow) - 2.5, r.flow >= 4 ? "long, open bends" : "a steady rhythm")) }
         if q.views != 0 { fits.append((Double(r.views) - 2.5, r.views >= 5 ? "huge views" : "good views")) }
         if q.traffic < 0 { fits.append((3.5 - Double(r.traffic), r.traffic <= 1 ? "almost no traffic" : "light traffic")) }
-        if q.peds < 0 { fits.append((3.5 - Double(r.peds), r.peds <= 1 ? "hardly anyone on foot" : "few pedestrians")) }
-        if q.bikes < 0 { fits.append((3.5 - Double(r.bikes), r.bikes <= 1 ? "rarely any cyclists" : "fewer cyclists than most")) }
-        if q.remote > 0 { fits.append((Double(r.remote) - 2.5, "properly remote")) }
+        // Nobody has counted people, cyclists or cell bars on a road found from map data.
+        if r.found == nil {
+            if q.peds < 0 { fits.append((3.5 - Double(r.peds), r.peds <= 1 ? "hardly anyone on foot" : "few pedestrians")) }
+            if q.bikes < 0 { fits.append((3.5 - Double(r.bikes), r.bikes <= 1 ? "rarely any cyclists" : "fewer cyclists than most")) }
+            if q.remote > 0 { fits.append((Double(r.remote) - 2.5, "properly remote")) }
+        }
         let top = fits.filter { $0.0 > 0 }.sorted { $0.0 > $1.0 }.prefix(2).map(\.1)
         var lead = top.joined(separator: " and ")
         if !lead.isEmpty { lead = lead.prefix(1).uppercased() + lead.dropFirst() + ". " }

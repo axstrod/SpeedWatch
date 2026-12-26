@@ -8,30 +8,62 @@ struct AreaRoadDestination: Hashable { let id: String }
 struct RoadAskDestination: Hashable {}
 
 /// Twisties › "Roads by mood": pick what you're in the mood for, get the
-/// 10–20 best Bay Area roads for it on a map and in a ranked list. Without
-/// Premium each mood shows the same five roads, with no sorting or areas.
+/// best roads near you for it on a map and in a ranked list. Without Premium
+/// each mood shows five roads, with no sorting, distance or places.
 struct BayAreaRoadsScreen: View {
     var catalog: BayAreaRoads = .shared
     var origin: CLLocationCoordinate2D
     @AppStorage("bayMood") private var mood: RoadMood = .calm
     @AppStorage("bayRegion") private var region = ""
     @AppStorage("bayNearest") private var nearest = false
+    @AppStorage("bayRadius") private var radius = 50.0
+    @AppStorage("bayUnpaved") private var unpaved = false
+    @State private var place: (name: String, at: CLLocationCoordinate2D)?
+    @State private var choosingPlace = false
     @State private var showAll = false
     @State private var position: MapCameraPosition = .automatic
 
     private var regionFilter: String? { region.isEmpty ? nil : region }
 
-    private var list: [AreaRoad] {
-        guard Premium.isActive else { return catalog.preview(for: mood) }
-        let base = catalog.roads(for: mood, region: regionFilter, all: showAll)
-        guard nearest else { return base }
-        return base.sorted { (catalog.distanceMi($0, from: origin) ?? .infinity) < (catalog.distanceMi($1, from: origin) ?? .infinity) }
+    /// The spot the list is about: a chosen place, or where the phone is.
+    private var center: CLLocationCoordinate2D {
+        if let place { return place.at }
+        #if DEBUG
+        if let p = UserDefaults.standard.string(forKey: "SWOrigin")?.split(separator: ",").compactMap({ Double($0) }), p.count == 2 {
+            return .init(latitude: p[0], longitude: p[1])
+        }
+        #endif
+        return origin
+    }
+
+    private var nearby: BayAreaRoads.Nearby {
+        guard Premium.isActive else {
+            let five = catalog.free(for: mood, near: center)
+            return .init(roads: five, total: five.count, radiusMi: 50)
+        }
+        var n = catalog.nearby(mood, from: center, radiusMi: radius, region: regionFilter, unpaved: unpaved, all: showAll)
+        if nearest {
+            n.roads.sort { (catalog.distanceMi($0, from: center) ?? .infinity) < (catalog.distanceMi($1, from: center) ?? .infinity) }
+        }
+        return n
+    }
+
+    private var title: String {
+        if let place { return "Roads near \(place.name)" }
+        return AppModel.shared.trip.location.fix == nil ? "Roads near San Jose" : "Roads near you"
+    }
+
+    /// Hand-rated roads (the Bay Area) can also be narrowed by area.
+    private var hasAreas: Bool {
+        catalog.roads.contains { $0.found == nil && (catalog.distanceMi($0, from: center) ?? .infinity) <= radius }
     }
 
     var body: some View {
+        let shown = nearby
+        let list = shown.roads
         VStack(spacing: 0) {
             moodBar
-            map.frame(height: 230)
+            map(list).frame(height: 230)
             List {
                 Section {
                     HStack(alignment: .firstTextBaseline) {
@@ -45,18 +77,29 @@ struct BayAreaRoadsScreen: View {
                     .listRowBackground(Color.clear)
                     ForEach(Array(list.enumerated()), id: \.element.id) { i, r in
                         NavigationLink(value: AreaRoadDestination(id: r.id)) {
-                            AreaRoadRow(rank: i + 1, road: r, shape: catalog.shapes[r.id], distanceMi: catalog.distanceMi(r, from: origin))
+                            AreaRoadRow(rank: i + 1, road: r, shape: catalog.shapes[r.id], distanceMi: catalog.distanceMi(r, from: center))
                         }
                         .accessibilityIdentifier("areaRoadRow")
                     }
-                    let total = catalog.count(mood, region: regionFilter)
+                    if catalog.loading {
+                        HStack(spacing: 8) { ProgressView(); Text("Finding roads nearby…").font(.subheadline).foregroundStyle(.secondary) }
+                    } else if catalog.loadFailed {
+                        Button { Task { await catalog.load(near: center, radiusMi: 100); fit() } } label: {
+                            Label("Couldn't load every road nearby. Try again", systemImage: "arrow.clockwise").font(.subheadline)
+                        }
+                        .accessibilityIdentifier("roadsRetry")
+                    } else if list.isEmpty {
+                        Text("No roads for this mood within \(Int(shown.radiusMi)) miles. Try another mood or place.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    let total = shown.total
                     if !Premium.isActive {
                         NavigationLink(value: MoodPremiumDestination()) {
                             HStack(spacing: 12) {
                                 Image(systemName: "crown.fill").foregroundStyle(Theme.accent).frame(width: 24)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Unlock every road for every mood").font(.headline)
-                                    Text("These five are a preview. Premium has \(catalog.roads.count) Bay Area roads to sort by mood, area and distance.")
+                                    Text("These five are a preview. Premium shows every road we have near you or anywhere in the US, sorted by mood and distance.")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -67,7 +110,8 @@ struct BayAreaRoadsScreen: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 } footer: {
-                    Text("Ratings are CurveCrew's own, from maps, road data and local knowledge. Conditions change. Posted limits govern. \(DataCredits.short)")
+                    Text((shown.radiusMi > radius && !list.isEmpty ? "Few roads fit within \(Int(radius)) miles, so this looks out to \(Int(shown.radiusMi)). " : "")
+                        + "Roads marked Estimated were found and rated from map data, and nobody at CurveCrew has checked them. Obey gates and signs. Conditions change. Posted limits govern. \(DataCredits.short)")
                 }
                 Section {
                     NavigationLink(value: RoadAskDestination()) {
@@ -88,17 +132,29 @@ struct BayAreaRoadsScreen: View {
             .listStyle(.plain)
         }
         .appBackground()
-        .navigationTitle("Bay Area roads")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: mood) { showAll = false; fit() }
         .onChange(of: region) { showAll = false; fit() }
         .onChange(of: Premium.isActive) { showAll = false; fit() }
+        .onChange(of: radius) { showAll = false; fit() }
+        .onChange(of: unpaved) { showAll = false; fit() }
+        .onChange(of: place?.name) { region = ""; showAll = false }
+        .sheet(isPresented: $choosingPlace) {
+            PlacePicker { name, at in place = (name, at) }
+        }
+        .task(id: "\(center.latitude.rounded()) \(center.longitude.rounded()) \(place?.name ?? "")") {
+            catalog.lookingFrom = place == nil && center.latitude == origin.latitude ? nil : center
+            await catalog.load(near: center, radiusMi: 100)
+            if !hasAreas { region = "" }
+            fit()
+            print("SpeedWatch NEARBY mood=\(mood.rawValue) showing=\(nearby.roads.count) total=\(nearby.total) first=\(nearby.roads.first?.name ?? "-")"); fflush(stdout)
+        }
         .onAppear {
             #if DEBUG
             if let m = UserDefaults.standard.string(forKey: "SWBayArea").flatMap(RoadMood.init(rawValue:)) { mood = m }
             #endif
             fit()
-            print("SpeedWatch BAYAREA mood=\(mood.rawValue) showing=\(list.count) total=\(catalog.count(mood))"); fflush(stdout)
         }
     }
 
@@ -130,22 +186,33 @@ struct BayAreaRoadsScreen: View {
 
     private var filters: some View {
         Menu {
-            Picker("Area", selection: $region) {
-                Text("All Bay Area").tag("")
-                ForEach(catalog.regions, id: \.self) { Text($0).tag($0) }
+            Picker("Distance", selection: $radius) {
+                ForEach(BayAreaRoads.radii, id: \.self) { Text("Within \(Int($0)) miles").tag($0) }
             }
+            Button { choosingPlace = true } label: { Label("Look somewhere else", systemImage: "magnifyingglass") }
+            if place != nil {
+                Button { place = nil } label: { Label("Back to my location", systemImage: "location") }
+            }
+            if hasAreas {
+                Picker("Bay Area", selection: $region) {
+                    Text("All areas").tag("")
+                    ForEach(catalog.regions, id: \.self) { Text($0).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
+            Toggle("Include unpaved roads", isOn: $unpaved)
             Picker("Order", selection: $nearest) {
                 Text("Best match").tag(false)
                 Text("Nearest first").tag(true)
             }
         } label: {
-            Label(region.isEmpty ? "All areas" : region, systemImage: "line.3.horizontal.decrease.circle")
+            Label(region.isEmpty ? "\(Int(radius)) mi" : region, systemImage: "line.3.horizontal.decrease.circle")
                 .font(.subheadline)
         }
         .accessibilityIdentifier("bayFilters")
     }
 
-    private var map: some View {
+    private func map(_ list: [AreaRoad]) -> some View {
         Map(position: $position) {
             UserAnnotation()
             ForEach(Array(list.enumerated()), id: \.element.id) { i, r in
@@ -172,7 +239,7 @@ struct BayAreaRoadsScreen: View {
     }
 
     private func fit() {
-        let pts = list.flatMap { catalog.line($0) }
+        let pts = nearby.roads.flatMap { catalog.line($0) }
         guard !pts.isEmpty else { return }
         var r = MKMapRect.null
         for p in pts { r = r.union(MKMapRect(origin: MKMapPoint(p), size: .init(width: 1, height: 1))) }
@@ -199,6 +266,10 @@ struct AreaRoadRow: View {
                     if let c = shape?.cornersPerMile { stat(String(format: "%.0f", c), "crn/mi") }
                     if let d = distanceMi { stat(String(format: "%.0f", d), "mi away") }
                     RatingBar(label: "Traffic", value: road.traffic, lowIsGood: true)
+                }
+                if let f = road.found {
+                    Text(f.surface == "unpaved" ? "Estimated from map data · Unpaved" : "Estimated from map data")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }
@@ -239,7 +310,7 @@ struct RatingBar: View {
     }
 }
 
-/// Everything about one Bay Area road: the line, measured shape, ratings,
+/// Everything about one road: the line, measured shape, ratings,
 /// live conditions, and a route to the start.
 struct AreaRoadDetail: View {
     var catalog: BayAreaRoads = .shared
@@ -281,9 +352,9 @@ struct AreaRoadDetail: View {
             Section("Right now") {
                 ConditionsCard(line: line, cyclists: road.bikes >= 4 ? "high" : nil,
                                isStateHighway: road.name.contains("CA-") || road.name.contains("Hwy") || road.name.contains("Highway"),
-                               watchID: "area:" + road.id, watchName: road.name)
+                               watchID: "area:" + road.id, watchName: road.name, california: road.inCalifornia)
             }
-            Section("What it's like") {
+            Section {
                 HStack(spacing: 16) {
                     RatingBar(label: "Twisty", value: road.twisty)
                     RatingBar(label: "Flow", value: road.flow)
@@ -291,12 +362,20 @@ struct AreaRoadDetail: View {
                 }
                 HStack(spacing: 16) {
                     RatingBar(label: "Traffic", value: road.traffic, lowIsGood: true)
-                    RatingBar(label: "People", value: road.peds, lowIsGood: true)
-                    RatingBar(label: "Cyclists", value: road.bikes, lowIsGood: true)
+                    if road.found == nil {
+                        RatingBar(label: "People", value: road.peds, lowIsGood: true)
+                        RatingBar(label: "Cyclists", value: road.bikes, lowIsGood: true)
+                    }
                 }
-                LabeledContent("Best time", value: road.best)
+                if !road.best.isEmpty { LabeledContent("Best time", value: road.best) }
                 Label(road.nightText, systemImage: road.night == .gated ? "lock.fill" : "moon.fill").font(.subheadline)
                 if road.remote >= 4 { Label("Remote: little or no cell service", systemImage: "antenna.radiowaves.left.and.right.slash").font(.subheadline) }
+            } header: {
+                Text(road.found == nil ? "What it's like" : "Estimated from map data")
+            } footer: {
+                if road.found != nil {
+                    Text("Found and rated from the road's shape, the land around it and its type, not from anyone driving it. The map can be wrong about closed or private roads. Turn back at any gate or No Trespassing sign.")
+                }
             }
             if !road.cautions.isEmpty {
                 Section("Watch for") {

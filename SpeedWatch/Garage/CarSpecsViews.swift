@@ -85,7 +85,7 @@ struct CarSpecsFields: View {
     }
 }
 
-/// Garage › a car › "Best roads for this car": the Bay Area catalog ranked
+/// Garage › a car › "Best roads for this car": roads within 100 miles ranked
 /// for this car's setup, with why each road suits it (or doesn't).
 struct CarRoadsScreen: View {
     /// The car as passed in. From the Garage the saved copy wins (so spec edits
@@ -108,7 +108,7 @@ struct CarRoadsScreen: View {
         AppModel.shared.trip.location.fix?.coordinate ?? .init(latitude: 37.3382, longitude: -121.8863)
     }
     private var ranked: [CarRoadPick] {
-        CarRoadMatch.rank(catalog, specs: specs, kind: vehicle.kind, mood: mood)
+        CarRoadMatch.rank(catalog, specs: specs, kind: vehicle.kind, mood: mood, near: origin)
     }
 
     var body: some View {
@@ -158,6 +158,7 @@ struct CarRoadsScreen: View {
             }
         }
         .appBackground()
+        .task { await catalog.load(near: origin, radiusMi: 100) }
         .navigationTitle("Roads for this car")
         .navigationBarTitleDisplayMode(.inline)
     }

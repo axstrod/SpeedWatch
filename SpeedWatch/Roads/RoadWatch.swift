@@ -121,7 +121,7 @@ struct WatchedRoadsView: View {
             }
             .onDelete { idx in idx.map { watch.roads[$0].id }.forEach(watch.remove) }
             if let t = watch.lastChecked {
-                Text("Checked \(t.formatted(date: .omitted, time: .shortened)). Caltrans lane closures (Bay Area and Central Coast) and chain controls (Sierra routes).")
+                Text("Checked \(t.formatted(date: .omitted, time: .shortened)). Caltrans lane closures (California highways) and chain controls (Sierra routes).")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }

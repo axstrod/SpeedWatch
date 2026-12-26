@@ -72,6 +72,15 @@ struct DriveShape: Hashable {
     var climbFt: Double?
     var topFt: Double?
 
+    init(lengthMi: Double, cornersPerMile: Double, tightPerMile: Double, sweepersPerMile: Double, climbFt: Double?, topFt: Double?) {
+        self.lengthMi = lengthMi
+        self.cornersPerMile = cornersPerMile
+        self.tightPerMile = tightPerMile
+        self.sweepersPerMile = sweepersPerMile
+        self.climbFt = climbFt
+        self.topFt = topFt
+    }
+
     init(geometry: RoadGeometry) {
         let coords = geometry.coordinates
         let corners = CornerFinder.corners(in: coords)

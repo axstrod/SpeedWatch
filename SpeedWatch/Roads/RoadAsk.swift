@@ -38,8 +38,8 @@ final class RoadAsk {
     static let examples = [
         "Fast, windy roads with minimal traffic and few pedestrians at night",
         "Calm coastal drive with my parents this Sunday",
-        "Mountain road with big views near San Jose",
-        "Redwoods and shade, nothing too tight",
+        "Mountain road with big views, within 40 miles",
+        "Forest and shade, nothing too tight",
     ]
 
     func reset() { messages = []; status = "" }
@@ -50,14 +50,18 @@ final class RoadAsk {
         messages.append(Message(role: .user, text: text))
         busy = true
         defer { busy = false; status = "" }
+        if let origin {
+            status = "Finding roads near you…"
+            await catalog.load(near: origin, radiusMi: 100)
+        }
 
         // Follow-ups ("closer to Marin", "less tight") build on the last question.
         let lastUser = messages.dropLast().last { $0.role == .user }?.text
         var q = RoadQuery.parse(text)
         if let lastUser, q.understood.count < 2 { q = RoadQuery.parse(lastUser + ". " + text) }
-        let candidates = q.isEmpty ? catalog.roads.sorted { $0.views > $1.views }.prefix(20).map { $0 } : q.rank(catalog, origin: origin, limit: 20)
+        let candidates = q.isEmpty ? RoadQuery.parse("scenic").rank(catalog, origin: origin, limit: 20) : q.rank(catalog, origin: origin, limit: 20)
         guard !candidates.isEmpty else {
-            messages.append(Message(role: .answer, text: "Nothing in the Bay Area list fits all of that. Try a wider area or drop one of the must-haves."))
+            messages.append(Message(role: .answer, text: "Nothing nearby fits all of that. Try a wider area or drop one of the must-haves."))
             return
         }
 
@@ -80,11 +84,11 @@ final class RoadAsk {
     // MARK: Live conditions
 
     private func conditions(for roads: [AreaRoad]) async -> [String: RoadVerdict] {
-        let lines = roads.map { ($0.id, catalog.line($0), $0.bikes >= 4) }
+        let lines = roads.map { ($0.id, catalog.line($0), $0.bikes >= 4, $0.inCalifornia) }
         return await withTaskGroup(of: (String, RoadVerdict?).self) { g in
-            for (id, line, bikes) in lines where !line.isEmpty {
+            for (id, line, bikes, ca) in lines where !line.isEmpty {
                 g.addTask {
-                    let input = await ConditionsService.shared.input(for: line)
+                    let input = await ConditionsService.shared.input(for: line, california: ca)
                     if input.weatherFailed && input.hours.isEmpty { return (id, nil) }
                     return (id, RoadVerdict.make(input: input, line: line, cyclists: bikes ? "high" : nil))
                 }
@@ -108,8 +112,11 @@ final class RoadAsk {
         let cands: [[String: Any]] = candidates.map { r in
             var c: [String: Any] = [
                 "id": r.id, "name": r.name, "segment": r.segment, "region": r.region, "length_mi": r.lengthMi,
-                "ratings": ["twisty": r.twisty, "flow": r.flow, "views": r.views, "traffic": r.traffic,
-                            "pedestrians": r.peds, "cyclists": r.bikes, "remote": r.remote],
+                "ratings": r.found == nil
+                    ? ["twisty": r.twisty, "flow": r.flow, "views": r.views, "traffic": r.traffic,
+                       "pedestrians": r.peds, "cyclists": r.bikes, "remote": r.remote]
+                    : ["twisty": r.twisty, "flow": r.flow, "views": r.views, "traffic": r.traffic],
+                "ratings_from": r.found == nil ? "CurveCrew, by hand" : "estimated from map data; nobody has checked this road",
                 "night": r.nightText, "note": r.note, "cautions": r.cautions, "best_time": r.best,
                 "moods": r.moods.map(\.title),
             ]
@@ -157,7 +164,7 @@ final class RoadAsk {
             return wa != wb ? !wa : q.score(a) > q.score(b)
         }
         let picks = ordered.prefix(5).map { pick($0, why: RoadQuery.why($0, q), checked: checked, origin: origin) }
-        var text = q.understood.isEmpty ? "Here are some of the best roads in the Bay Area."
+        var text = q.understood.isEmpty ? "Here are some of the best roads nearby."
             : "Best matches for " + q.understood.joined(separator: ", ") + "."
         if q.night, !dark { text += " Gated park roads are left out since you'll be driving after dark." }
         if checked.values.contains(where: { $0.call == .wait }) { text += " Anything with bad weather right now is moved down." }
@@ -242,7 +249,7 @@ struct RoadAskScreen: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Say what kind of drive you want: the roads, the scenery, how much traffic, when you're going. You'll get Bay Area roads that fit, checked against the forecast and Caltrans closures for right now.")
+            Text("Say what kind of drive you want: the roads, the scenery, how much traffic, when you're going. You'll get roads near you that fit, checked against the forecast for right now, and against Caltrans closures in California.")
                 .font(.subheadline)
             DashLabel("Try")
             ForEach(RoadAsk.examples, id: \.self) { e in

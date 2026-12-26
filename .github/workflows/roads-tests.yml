@@ -1,0 +1,37 @@
+name: Roads near you
+
+# Quick check of roads by mood around the country: unit tests, then pictures of
+# the list in Southern California, the Smokies and the Bay Area.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Roads/USRoads.swift'
+      - 'SpeedWatch/Roads/PlacePicker.swift'
+      - 'SpeedWatchTests/USRoadsTests.swift'
+      - '.github/workflows/roads-tests.yml'
+
+concurrency:
+  group: roads-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  roads:
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26.4*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "${XC:-$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)}"
+          xcodebuild -version
+      - name: Unit tests
+        run: tools/ci/unit-tests.sh
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        run: tools/ci/roads-shots.sh

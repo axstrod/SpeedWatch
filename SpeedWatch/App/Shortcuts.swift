@@ -11,14 +11,14 @@ enum RoadMoodEntity: String, AppEnum {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Kind of road" }
     static var caseDisplayRepresentations: [RoadMoodEntity: DisplayRepresentation] {
         [.calm: "Calm and scenic", .views: "Mountain views", .twisty: "Twisty", .coast: "Coast",
-         .redwoods: "Redwoods", .flowing: "Open and flowing", .wine: "Wine country", .quiet: "Least traffic",
+         .redwoods: "Forest", .flowing: "Open and flowing", .wine: "Wine country", .quiet: "Least traffic",
          .lights: "Night views"]
     }
 }
 
 struct FindRoadIntent: AppIntent {
     static var title: LocalizedStringResource = "Find a road"
-    static var description = IntentDescription("Opens Bay Area roads for the kind of drive you want.")
+    static var description = IntentDescription("Opens roads near you for the kind of drive you want.")
     static var openAppWhenRun = true
 
     @Parameter(title: "Kind of road", default: .twisty)
@@ -31,10 +31,9 @@ struct FindRoadIntent: AppIntent {
         AppRouter.shared.openBayArea = true
         let m = RoadMood(rawValue: mood.rawValue) ?? .twisty
         guard Premium.isActive else {
-            return .result(dialog: "Here are \(BayAreaRoads.shared.preview(for: m).count) \(m.title.lowercased()) roads to try. Premium has them all.")
+            return .result(dialog: "Here are some \(m.title.lowercased()) roads to try. Premium has them all.")
         }
-        let n = BayAreaRoads.shared.count(m)
-        return .result(dialog: "Here are \(n) \(m.title.lowercased()) roads.")
+        return .result(dialog: "Here are \(m.title.lowercased()) roads near you.")
     }
 }
 

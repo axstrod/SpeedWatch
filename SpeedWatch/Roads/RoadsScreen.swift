@@ -85,7 +85,7 @@ struct RoadsScreen: View {
             .navigationDestination(for: BayAreaDestination.self) { _ in BayAreaRoadsScreen(origin: origin) }
             .navigationDestination(for: AreaRoadDestination.self) { d in
                 if let r = BayAreaRoads.shared.road(d.id) {
-                    if BayAreaRoads.shared.isPreview(r.id) {
+                    if BayAreaRoads.shared.isFree(r, near: BayAreaRoads.shared.lookingFrom ?? origin) {
                         AreaRoadDetail(road: r, origin: origin)
                     } else {
                         PremiumGate(.moods) { AreaRoadDetail(road: r, origin: origin) }
@@ -239,8 +239,8 @@ struct RoadsScreen: View {
                     HStack(spacing: 12) {
                         Image(systemName: "map").font(.title2).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Bay Area roads by mood").font(.headline)
-                            Text("Over 100 roads from Sonoma to Santa Cruz. Calm and scenic, mountain views, twisty, coast, quiet and more.")
+                            Text("Roads near you by mood").font(.headline)
+                            Text("Backroads and loops anywhere in the US. Calm and scenic, mountain views, twisty, coast, quiet and more.")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
