@@ -4,7 +4,7 @@
 # unit-tests.sh built.
 set -uo pipefail
 APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
-[ -d "$APP" ] || { echo "::error::no app to run"; exit 1; }
+[ -x "$APP/SpeedWatch" ] || { echo "::error::no app to run"; exit 1; }
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)["devices"]

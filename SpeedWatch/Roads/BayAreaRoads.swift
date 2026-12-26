@@ -89,9 +89,9 @@ struct AreaRoad: Codable, Identifiable, Hashable {
     var nightText: String {
         if found != nil { return "Night access isn't known. Park roads often close their gates." }
         switch night {
-        case .ok: traffic <= 2 && peds <= 2 ? "Quiet after dark. Watch for deer." : "Open after dark."
-        case .gated: "Park road: gates close at night."
-        case .busy: "Open after dark, but there's through traffic."
+        case .ok: return traffic <= 2 && peds <= 2 ? "Quiet after dark. Watch for deer." : "Open after dark."
+        case .gated: return "Park road: gates close at night."
+        case .busy: return "Open after dark, but there's through traffic."
         }
     }
 
