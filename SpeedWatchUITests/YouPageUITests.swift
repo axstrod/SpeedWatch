@@ -65,4 +65,57 @@ final class YouPageUITests: XCTestCase {
         for _ in 0..<4 { app.swipeUp() }
         openYou("free", rounds: 2)
     }
+
+    private func scrollYou(_ when: String) {
+        for _ in 0..<3 {
+            for _ in 0..<5 { app.swipeUp(velocity: .fast); alive("scrolling You down \(when)") }
+            for _ in 0..<4 { app.swipeDown(velocity: .fast); alive("scrolling You up \(when)") }
+            // Stay on the sheet if a pull at the top closed it.
+            if !app.navigationBars["You"].exists { app.buttons["garageYou"].tap() }
+            XCTAssertTrue(app.navigationBars["You"].waitForExistence(timeout: 20), "You is gone \(when)")
+        }
+    }
+
+    private func premiumPage(tap id: String) {
+        let row = app.buttons["youPremium"]
+        for _ in 0..<4 where !row.isHittable { app.swipeDown() }
+        if !app.navigationBars["You"].exists { app.buttons["garageYou"].tap() }
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.tap()
+        let b = app.buttons[id].firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 20), "no \(id)")
+        for _ in 0..<8 where !b.isHittable { app.swipeUp() }
+        b.tap()
+        sleep(2)
+        alive("after \(id)")
+        app.navigationBars["Premium"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["You"].waitForExistence(timeout: 20))
+    }
+
+    /// One long session like John's: maps and moods first, then Premium off and on from You.
+    func test3_SwitchingToFreeAndBack() {
+        openGarage(["-testPurchase", "YES"] + look + scenes)
+        for tab in ["Meets", "Drive", "Bike", "Twisties"] {
+            app.tabBars.buttons[tab].tap()
+            sleep(5)
+            alive("on \(tab)")
+        }
+        let moods = app.buttons["bayAreaLink"].firstMatch
+        for _ in 0..<6 where !moods.isHittable { app.swipeUp() }
+        if moods.isHittable {
+            moods.tap()
+            let road = app.buttons["areaRoadRow"].firstMatch
+            if road.waitForExistence(timeout: 20) {
+                for _ in 0..<4 where !road.isHittable { app.swipeUp() }
+                if road.isHittable { road.tap(); sleep(5) }
+            }
+            alive("in roads by mood")
+        } else { print("REPORT note: roads by mood was not reached\nREPORT END") }
+        app.tabBars.buttons["Garage"].tap()
+        app.buttons["garageYou"].tap()
+        premiumPage(tap: "showFreeVersion")
+        scrollYou("in the free version")
+        premiumPage(tap: "restorePremium")
+        scrollYou("after Restore")
+    }
 }

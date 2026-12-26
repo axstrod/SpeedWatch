@@ -112,6 +112,10 @@ final class PremiumStore {
             if t.environment != .production { sandbox = true }
             jws.append(result.jwsRepresentation)
         }
+        #if DEBUG
+        // `-testPurchase YES`: UI tests get a lifetime test purchase, as on John's TestFlight.
+        if UserDefaults.standard.bool(forKey: "testPurchase") { plans.insert(.lifetime); sandbox = true }
+        #endif
         let best = Self.best(plans)
         if owned != best { owned = best }
         hasSubscription = plans.contains { $0.renews }
