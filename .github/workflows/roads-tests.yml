@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'SpeedWatch/Roads/USRoads.swift'
-      - 'SpeedWatch/Roads/PlacePicker.swift'
+      - 'SpeedWatch/Roads/**'
       - 'SpeedWatchTests/USRoadsTests.swift'
       - '.github/workflows/roads-tests.yml'
 
