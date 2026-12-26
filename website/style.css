@@ -68,3 +68,15 @@ footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px
 .plans{list-style:none;margin:30px 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px}
 .plans li{border-top:3px solid var(--sun);padding-top:10px}.plans b{display:block;font:700 34px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}
 @media(max-width:640px){.plans{grid-template-columns:1fr 1fr}}
+.demo{border:0;margin-top:26px}.demo>summary{display:inline-flex;align-items:center;min-height:52px;padding:10px 26px;border-radius:99px;background:var(--sun);color:#21163b;font-size:19px;list-style:none}
+.demo>summary::-webkit-details-marker{display:none}.demo>summary:hover{background:#ffa27d}.demo>summary:focus-visible{outline-color:var(--ink);border-radius:99px}
+.demo fieldset{border:0;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px}.demo legend{font-weight:600;padding:0;margin-bottom:10px}
+.demo label{position:relative;display:flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:99px;background:var(--tint);font-weight:600;cursor:pointer}
+.demo label:hover{border-color:var(--link)}.demo input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.demo label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}.demo label:has(:focus-visible){outline:3px solid var(--sun);outline-offset:3px}
+.picks{display:none;margin-top:34px}.picks>p,.picks span{color:var(--soft)}.picks>p{padding:0;margin-top:4px}
+.picks ol{list-style:none;margin:18px 0 0;padding:0}.picks li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 4.5em;gap:4px 36px;border-top:1px solid var(--line);padding:16px 0}
+.picks h4{margin:0;font:700 21px/1.2 "Barlow Semi Condensed",Barlow,sans-serif}.picks li p{padding:0}.picks li p span{display:block;font-size:15px}.picks li b{white-space:nowrap;text-align:right}
+.demo .fine{max-width:46em;padding:0}.demo .full{margin-top:14px;padding:0}
+.demo:has(#mood-calm:checked) #roads-calm,.demo:has(#mood-views:checked) #roads-views,.demo:has(#mood-twisty:checked) #roads-twisty,.demo:has(#mood-coast:checked) #roads-coast,.demo:has(#mood-redwoods:checked) #roads-redwoods,.demo:has(#mood-flowing:checked) #roads-flowing,.demo:has(#mood-wine:checked) #roads-wine,.demo:has(#mood-quiet:checked) #roads-quiet,.demo:has(#mood-lights:checked) #roads-lights{display:block}
+@media(max-width:860px){.picks li{grid-template-columns:minmax(0,1fr) auto}.picks li p{grid-column:1/-1;grid-row:2}}
