@@ -100,6 +100,7 @@ def show_version(v, builds):
     build = (v["relationships"].get("build") or {}).get("data")
     print(f"VERSION {a['versionString']}: {a['appVersionState']}, release type {a['releaseType']}, "
           f"build {builds.get(build['id'], build['id']) if build else 'none selected'}")
+    print("  copyright", "filled in" if a.get("copyright") else "EMPTY")
     for loc in localizations(v["id"]):
         t = loc["attributes"]
         filled = [k for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl") if t.get(k)]
@@ -139,6 +140,14 @@ def price_usa_iap(iid):
                      if i["type"] == "inAppPurchasePricePoints") or "no US price"
 
 
+def product_text(path):
+    """Which languages have a name and a description, and their review state."""
+    found = get(path)["data"]
+    return ", ".join(f"{x['attributes']['locale']} name {'yes' if x['attributes'].get('name') else 'NO'}"
+                     + (f", description {'yes' if x['attributes'].get('description') else 'NO'}" if "description" in x["attributes"] else "")
+                     for x in found) or "MISSING"
+
+
 def review_picture(path):
     try:
         d = get(path).get("data")
@@ -170,10 +179,13 @@ def status():
         print("SUBSCRIPTIONS")
         for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
             print(f"  group {g['attributes']['referenceName']}")
+            attempt("group text", lambda: print("    shown to people:", product_text(
+                f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")))
             for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
                 a = s["attributes"]
                 print(f"    {a['productId']}: {a['state']}, {a['subscriptionPeriod']}, level {a['groupLevel']}")
                 attempt("price", lambda: print("      US price", price_usa_subscription(s["id"])))
+                attempt("text", lambda: print("      text", product_text(f"/v1/subscriptions/{s['id']}/subscriptionLocalizations")))
                 attempt("picture", lambda: print("      review picture",
                         review_picture(f"/v1/subscriptions/{s['id']}/appStoreReviewScreenshot")))
     attempt("subscriptions", subs)
@@ -184,6 +196,7 @@ def status():
             a = i["attributes"]
             print(f"    {a['productId']}: {a['state']}, {a['inAppPurchaseType']}")
             attempt("price", lambda: print("      US price", price_usa_iap(i["id"])))
+            attempt("text", lambda: print("      text", product_text(f"/v2/inAppPurchases/{i['id']}/inAppPurchaseLocalizations")))
             attempt("picture", lambda: print("      review picture",
                     review_picture(f"/v2/inAppPurchases/{i['id']}/appStoreReviewScreenshot")))
     attempt("one-time purchases", iaps)
