@@ -1,0 +1,125 @@
+name: Ops
+run-name: "Ops: ${{ inputs.task || 'check' }} ${{ inputs.tag }}"
+
+# Release chores, started by hand or by a project thread (tools/ops/run.sh).
+# Runs on Linux, so it never waits for a Mac. Reports are encrypted because the
+# logs are public. Never add pull_request triggers here: the jobs hold secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        required: true
+        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture,
+                  build-list, build-start, build-show, build-cancel,
+                  site-status, site-deploy, db-status, db-migrate, db-function]
+      argument:
+        description: Build number, workflow, file or function name, depending on the task
+        type: string
+        default: ''
+      content:
+        description: Branch that holds the content (default is the branch this runs from)
+        type: string
+        default: ''
+      tag:
+        description: Leave empty (run.sh uses it to find its own run)
+        type: string
+        default: ''
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/ops.yml', 'tools/ops/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-${{ inputs.task || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m py_compile tools/ops/*.py
+          for f in tools/ops/*.sh; do bash -n $f; done
+          python3 tools/ops/test_db.py
+          python3 tools/ops/test_codemagic.py
+
+  apple:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'asc-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import cryptography' || pip install --quiet cryptography
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TASK: ${{ inputs.task }}
+          ARGUMENT: ${{ inputs.argument }}
+        run: tools/ops/private.sh python3 tools/ops/asc.py "${TASK#asc-}" ${ARGUMENT:+"$ARGUMENT"}
+
+  codemagic:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'build-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          BUILD: ${{ secrets.BUILD }}
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          TASK: ${{ inputs.task }}
+          ARGUMENT: ${{ inputs.argument }}
+          BRANCH: ${{ inputs.content }}
+        run: |
+          [ "$TASK" != build-start ] || [ -n "$BRANCH" ] || { echo "Say which branch to build"; exit 1; }
+          tools/ops/private.sh python3 tools/ops/withkeys.py CODEMAGIC_API_TOKEN -- python3 tools/ops/codemagic.py "${TASK#build-}" ${ARGUMENT:+"$ARGUMENT"} ${BRANCH:+"$BRANCH"}
+
+  website:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'site-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.content || github.ref }}
+          path: content
+      - env:
+          BUILD: ${{ secrets.BUILD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          TASK: ${{ inputs.task }}
+        run: |
+          case "$TASK" in
+            site-status) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- python3 tools/ops/website.py status ;;
+            site-deploy) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- tools/ops/deploy.sh site "$PWD/content" ;;
+          esac
+
+  database:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'db-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.content || github.ref }}
+          path: content
+      - env:
+          BUILD: ${{ secrets.BUILD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          TASK: ${{ inputs.task }}
+          ARGUMENT: ${{ inputs.argument }}
+        run: |
+          case "$TASK" in
+            db-status) set -- python3 tools/ops/db.py status ;;
+            db-migrate) set -- python3 tools/ops/db.py migrate content/supabase "$ARGUMENT" ;;
+            db-function) set -- tools/ops/deploy.sh function "$PWD/content" "$ARGUMENT" ;;
+          esac
+          tools/ops/private.sh python3 tools/ops/withkeys.py SUPABASE_ACCESS_TOKEN -- "$@"
