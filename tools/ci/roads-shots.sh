@@ -38,5 +38,11 @@ shot sandiego-calm 35 -SWTab roads -SWBayArea calm -SWOrigin 32.72,-117.16
 shot smokies-views 35 -SWTab roads -SWBayArea views -SWOrigin 35.6,-83.5
 shot bay-redwoods 35 -SWTab roads -SWBayArea redwoods -SWOrigin 37.3382,-121.8863
 shot la-free 35 -SWTab roads -SWBayArea coast -SWOrigin 34.05,-118.24 -SWPremium NO
+# The real, private list from the server. This log is public: counts only, no names, no picture.
+xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+xcrun simctl launch --stdout="$PWD/live.out" "$UDID" $ID -SWTab roads -SWBayArea twisty -SWOrigin 36.74,-119.79 >/dev/null &
+sleep 45
+sed -n -E 's/ first=.*//; s/^.*(USROADS|NEARBY)/live: \1/p' live.out
+grep -qE "USROADS squares=[1-9][0-9]* failed=false" live.out || { echo "live: no squares from the server"; fail=1; }
 grep -h -iE "fatal error|terminating" ./*.out && fail=1
 exit $fail
