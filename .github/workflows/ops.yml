@@ -1,0 +1,55 @@
+name: Ops
+
+# Release chores, started by hand or by a project thread (tools/ops/run.sh).
+# Runs on Linux, so it never waits for a Mac. Reports are encrypted because the
+# logs are public. Never add pull_request triggers here: the jobs hold secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        required: true
+        options: [asc-status, asc-crashes, asc-select-build, asc-manual-release]
+      argument:
+        description: Build number, file or function name, depending on the task
+        type: string
+        default: ''
+      content:
+        description: Branch that holds the content (default is the branch this runs from)
+        type: string
+        default: ''
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/ops.yml', 'tools/ops/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m py_compile tools/ops/*.py
+          bash -n tools/ops/private.sh && bash -n tools/ops/run.sh
+
+  apple:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'asc-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import cryptography' || pip install --quiet cryptography
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TASK: ${{ inputs.task }}
+          ARGUMENT: ${{ inputs.argument }}
+        run: tools/ops/private.sh python3 tools/ops/asc.py "${TASK#asc-}" ${ARGUMENT:+"$ARGUMENT"}

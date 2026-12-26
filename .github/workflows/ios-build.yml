@@ -2,6 +2,8 @@ name: iOS build
 
 on:
   push:
+    # These don't change the app, so they don't need a Mac.
+    paths-ignore: ['website/**', 'tools/ops/**', '.github/workflows/ops.yml', 'docs/**']
   pull_request:
   workflow_dispatch:
 
