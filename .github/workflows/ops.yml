@@ -121,6 +121,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+      - if: always()
+        env:
+          BUILD: ${{ secrets.BUILD }}
+        run: tools/ops/private.sh python3 tools/ops/bundle.py
       - env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 != '' }}
           CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN != '' }}
