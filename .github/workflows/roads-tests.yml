@@ -21,7 +21,7 @@ permissions:
 jobs:
   roads:
     runs-on: macos-26-intel
-    timeout-minutes: 75
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode

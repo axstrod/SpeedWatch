@@ -387,7 +387,7 @@ struct ConditionsCard: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verdict?.call.rawValue ?? (loading ? "Checking…" : "Right now"))
                         .font(.headline).foregroundStyle(color)
-                    Text(verdict?.summary ?? california ? "Weather, light, glare and closures" : "Weather, light and glare")
+                    Text(verdict?.summary ?? (california ? "Weather, light, glare and closures" : "Weather, light and glare"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
