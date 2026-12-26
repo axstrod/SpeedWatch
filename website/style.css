@@ -34,7 +34,8 @@ section{padding-block:clamp(48px,7vw,92px)}
 .pair p{margin-top:16px;max-width:34em}
 .pair .phone{width:min(330px,100%);justify-self:center}.cut{padding-bottom:0}.cut .pair{align-items:end}.cut .pair>div:first-child{padding-bottom:clamp(48px,7vw,92px);align-self:center}.cut .phone{border-bottom:0;border-radius:38px 38px 0 0;box-shadow:none}
 .cut .phone{max-height:560px}
-.pair>h2{align-self:start;font-size:clamp(32px,4vw,48px)}.pair>h2+div>p:first-child{margin-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:end}.two .phone{width:100%}.two .phone:last-child{max-height:480px}
+.flip>.phone{order:-1}
 .night{background:var(--plum);color:#fff}
 .care{background:#ffd9c7;color:#33163a}
 .care a{color:#8c2411}
@@ -59,8 +60,8 @@ details p{padding-bottom:18px}
 .mail{display:inline-flex;align-items:center;min-height:48px;background:var(--plum);border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:600;padding:8px 22px;border-radius:99px;margin:16px 0 4px;overflow-wrap:anywhere}
 footer{background:var(--plum);color:#eadff5;font-size:15px;padding-block:36px}
 footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px}
-@media(max-width:860px){.rows{grid-template-columns:1fr 1fr}.pair,.doc{grid-template-columns:minmax(0,1fr);gap:36px}.cut .pair>div:first-child{padding-bottom:0}.toc{position:static;grid-template-columns:1fr 1fr;column-gap:24px}}
-@media(max-width:640px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .phone{justify-self:center;max-height:360px;width:240px}.rows,.care ul{grid-template-columns:1fr}header .wrap{padding-bottom:4px}nav{gap:0 18px}}
+@media(max-width:860px){.rows{grid-template-columns:1fr 1fr}.pair,.doc{grid-template-columns:minmax(0,1fr);gap:36px}.flip>.phone{order:0}.two{max-width:560px}.cut .pair>div:first-child{padding-bottom:0}.toc{position:static;grid-template-columns:1fr 1fr;column-gap:24px}}
+@media(max-width:640px){.two{gap:12px}.two .phone{border-width:5px;border-bottom:0;border-radius:26px 26px 0 0}.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .phone{justify-self:center;max-height:360px;width:240px}.rows,.care ul{grid-template-columns:1fr}header .wrap{padding-bottom:4px}nav{gap:0 18px}}
 @media print{header,footer,.toc{display:none}.doc{display:block}.top{background:none;color:#000}.top p{color:#000}}
 .lead{margin-top:14px;max-width:46em}.fine{margin-top:14px;font-size:15px;color:var(--soft)}
 .plans{list-style:none;margin:30px 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px}
