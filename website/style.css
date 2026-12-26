@@ -80,3 +80,10 @@ footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px
 .demo .fine{max-width:46em;padding:0}.demo .full{margin-top:14px;padding:0}
 .demo:has(#mood-calm:checked) #roads-calm,.demo:has(#mood-views:checked) #roads-views,.demo:has(#mood-twisty:checked) #roads-twisty,.demo:has(#mood-coast:checked) #roads-coast,.demo:has(#mood-redwoods:checked) #roads-redwoods,.demo:has(#mood-flowing:checked) #roads-flowing,.demo:has(#mood-wine:checked) #roads-wine,.demo:has(#mood-quiet:checked) #roads-quiet,.demo:has(#mood-lights:checked) #roads-lights{display:block}
 @media(max-width:860px){.picks li{grid-template-columns:minmax(0,1fr) auto}.picks li p{grid-column:1/-1;grid-row:2}}
+.tip{position:relative;display:inline-block}.tip button{font:inherit;font-weight:600;color:var(--link);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.tip button:focus-visible,.tip a:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:4px}
+.tip>a{position:absolute;bottom:calc(100% + 8px);left:50%;translate:-50%;width:270px;padding:14px 18px;border-radius:12px;background:#1c5ad1;color:#fff;font-size:16px;line-height:1.45;text-decoration:none;box-shadow:0 8px 24px #0d081955;visibility:hidden;z-index:2}
+.tip>a::after{content:"";position:absolute;inset:100% 0 auto;height:14px}.tip>a b{display:block;font-size:18px}
+.tip:hover>a,.tip:focus-within>a{visibility:visible}.tip>a:hover{background:#174cb3}
+.ghostmap{margin:18px 0;background:#2b1b52;border-radius:12px;overflow:hidden}.ghostmap svg{display:block;width:100%;height:auto}.ghostmap figcaption{padding:0 20px 14px;color:#d8cbea;font-size:15px}
+@media(max-width:640px){.tip{position:static}.lead:has(.tip){position:relative}.tip>a{left:0;translate:0;bottom:auto;top:calc(100% + 8px);width:min(300px,100%)}}
