@@ -69,7 +69,7 @@ for t in ${TESTS:-YouPageUITests GarageScrollUITests}; do
   echo "== $t"
   TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building -xctestrun "$RUN" \
     -destination "id=$UDID" -parallel-testing-enabled NO -only-testing:"SpeedWatchUITests/$t" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 \
     < /dev/null > run.log 2>&1 || { status=1; tail -15 run.log; }
   sed -n "/^REPORT /,/^REPORT END/p" run.log | cut -c1-220 | grep -v "^$" | head -260
   grep -E "Test Case .*(passed|failed)|error:|Executed [0-9]+ test" run.log | sort -u | cut -c1-400

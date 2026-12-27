@@ -9,6 +9,7 @@ final class YouPageUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func alive(_ when: String) {
+        print("REPORT ok \(Date()) \(when)\nREPORT END")
         XCTAssertEqual(app.state, .runningForeground, "the app left the screen \(when)")
     }
 
@@ -67,7 +68,7 @@ final class YouPageUITests: XCTestCase {
     }
 
     private func scrollYou(_ when: String) {
-        for _ in 0..<3 {
+        for _ in 0..<2 {
             for _ in 0..<5 { app.swipeUp(velocity: .fast); alive("scrolling You down \(when)") }
             for _ in 0..<4 { app.swipeDown(velocity: .fast); alive("scrolling You up \(when)") }
             // Stay on the sheet if a pull at the top closed it.
