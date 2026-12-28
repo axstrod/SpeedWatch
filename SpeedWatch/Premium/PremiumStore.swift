@@ -101,6 +101,7 @@ final class PremiumStore {
 
     /// Re-reads what's owned. Runs at launch, on every return to the app and after purchases.
     func refresh() async {
+        crashCount("premium check")
         var plans: Set<PremiumPlan> = []
         var sandbox = false
         var jws: [String] = []
