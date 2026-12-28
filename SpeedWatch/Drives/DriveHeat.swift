@@ -3,16 +3,16 @@ import MapKit
 import SwiftUI
 
 /// Builds the drive heatmap: every saved route is cut into short pieces, each
-/// piece gets a heat level from how many different drives passed through its
+/// piece gets one of three colors from how many different drives passed through its
 /// ~150 m grid cell, and neighbouring pieces with the same level are joined
 /// back into lines so the map draws a few hundred lines, not thousands.
 enum DriveHeat {
     static let cellDegrees = 0.0015
-    static let levels = 5
+    static let levels = 3
 
     struct Run: Identifiable {
         let id: Int
-        let level: Int                       // 0 (once) ... 4 (most driven)
+        let level: Int                       // 0 (rarely), 1 (regularly), 2 (all the time)
         let coords: [CLLocationCoordinate2D]
         /// One object for the map to keep, instead of a new one at every redraw.
         let line: MKPolyline
@@ -38,18 +38,40 @@ enum DriveHeat {
         var out: [Cell: Int] = [:]
         for t in trips {
             var seen = Set<Cell>()
-            for p in t.path where p.count >= 2 { seen.insert(cell(p[0], p[1])) }
+            var last: (Cell, Cell)?
+            for p in t.path where p.count >= 2 {
+                // Within about 30 m of a cell's edge counts for both sides, so GPS
+                // drift doesn't split one road's drives between two cells.
+                let a = cell(p[0] - 0.0003, p[1] - 0.0003), b = cell(p[0] + 0.0003, p[1] + 0.0003)
+                if let l = last, l.0 == a, l.1 == b { continue }
+                last = (a, b)
+                for x in a.x...b.x { for y in a.y...b.y { seen.insert(Cell(x: x, y: y)) } }
+            }
             for c in seen { out[c, default: 0] += 1 }
         }
         return out
     }
 
-    /// Heat level for a count: log scale against the peak, so a road driven
-    /// 3 times still stands out next to a commute driven 200 times.
-    static func level(count: Int, peak: Int) -> Int {
-        guard peak > 1, count > 1 else { return 0 }
-        let f = log(Double(count)) / log(Double(peak))
-        return min(levels - 1, max(1, Int((f * Double(levels - 1)).rounded())))
+    /// John's three colors: green under 3 drives, blue 3 to 9, red 10 or more.
+    static func level(count: Int) -> Int { count >= 10 ? 2 : count >= 3 ? 1 : 0 }
+
+    /// The usual number of drives around each point (the middle value within
+    /// 400 m), so a busy cross street doesn't put a red patch on a quiet road.
+    static func smoothed(_ line: [CLLocationCoordinate2D], _ counts: [Cell: Int]) -> [Int] {
+        guard let first = line.first else { return [] }
+        let n = line.map { counts[cell($0.latitude, $0.longitude)] ?? 1 }
+        let kx = 111_320 * cos(first.latitude * .pi / 180)
+        var at = [0.0]                         // metres along the line
+        for (a, b) in zip(line, line.dropFirst()) {
+            let dy = (b.latitude - a.latitude) * 111_320, dx = (b.longitude - a.longitude) * kx
+            at.append(at[at.count - 1] + (dx * dx + dy * dy).squareRoot())
+        }
+        var lo = 0, hi = 0
+        return line.indices.map { i in
+            while at[i] - at[lo] > 400 { lo += 1 }
+            while hi + 1 < line.count, at[hi + 1] - at[i] <= 400 { hi += 1 }
+            return level(count: n[lo...hi].sorted()[(hi - lo) / 2])
+        }
     }
 
     /// Points closer than this to the last one kept add nothing you can see.
@@ -73,8 +95,7 @@ enum DriveHeat {
             for stretch in newRoads(t.path, drive: n, owner: &owner) {
                 var current: [CLLocationCoordinate2D] = []
                 var currentLevel = -1
-                for p in stretch {
-                    let lv = level(count: c[cell(p.latitude, p.longitude)] ?? 1, peak: peak)
+                for (p, lv) in zip(stretch, smoothed(stretch, c)) {
                     if lv != currentLevel, !current.isEmpty {
                         current.append(p)                   // overlap one point so lines join up
                         add(current, currentLevel)
@@ -86,7 +107,7 @@ enum DriveHeat {
                 add(current, currentLevel)
             }
         }
-        // Draw cool first so hot roads sit on top; cap for huge histories.
+        // Rarely driven roads first, so the most driven sit on top; cap for huge histories.
         runs.sort { $0.level < $1.level }
         if runs.count > maxRuns { runs = Array(runs.suffix(maxRuns)) }
         crashCount("heatmap \(runs.count) lines \(runs.reduce(0) { $0 + $1.coords.count }) points, \(trips.count) drives")
@@ -146,28 +167,29 @@ enum DriveHeat {
 
     static func color(_ level: Int) -> Color {
         switch level {
-        case 0: Color(red: 0.20, green: 0.55, blue: 1.00)     // blue: driven once
-        case 1: Color(red: 0.55, green: 0.30, blue: 0.95)     // violet
-        case 2: Color(red: 0.95, green: 0.25, blue: 0.45)     // magenta-red
-        case 3: Color(red: 1.00, green: 0.60, blue: 0.10)     // orange
-        default: Color(red: 1.00, green: 0.95, blue: 0.75)    // white-hot
+        case 0: Color(red: 0.16, green: 0.72, blue: 0.32)     // green: once or twice
+        case 1: Color(red: 0.12, green: 0.47, blue: 0.95)     // blue: 3 to 9 drives
+        default: Color(red: 0.90, green: 0.16, blue: 0.16)    // red: 10 or more
         }
     }
+    static let labels = ["1–2", "3–9", "10+ drives"]
+    static let note = "The map may move a little slowly while the heatmap is on."
 }
 
 /// Legend shown on the map while the heatmap is on.
 struct DriveHeatLegend: View {
-    let peak: Int
     var body: some View {
-        HStack(spacing: 6) {
-            Text("Once").font(.caption2)
-            LinearGradient(colors: (0..<DriveHeat.levels).map(DriveHeat.color), startPoint: .leading, endPoint: .trailing)
-                .frame(width: 90, height: 6).clipShape(Capsule())
-            Text(peak > 1 ? "\(peak)×" : "Most").font(.caption2)
+        HStack(spacing: 10) {
+            ForEach(0..<DriveHeat.levels, id: \.self) { l in
+                HStack(spacing: 4) {
+                    Circle().fill(DriveHeat.color(l)).frame(width: 8, height: 8)
+                    Text(DriveHeat.labels[l]).font(.caption2)
+                }
+            }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(.ultraThinMaterial, in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Heatmap legend: blue for roads driven once, white for your most driven, \(peak) drives")
+        .accessibilityLabel("Heatmap legend: green for roads driven once or twice, blue for 3 to 9 drives, red for 10 or more")
     }
 }

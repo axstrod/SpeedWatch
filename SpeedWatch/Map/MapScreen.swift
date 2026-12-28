@@ -203,7 +203,7 @@ struct MapScreen: View {
                     whereToBar
                     BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
                     if showHeatmap && !trip.history.trips.isEmpty {
-                        DriveHeatLegend(peak: DriveHeat.cached(trip.history.trips).peak)
+                        DriveHeatLegend()
                     }
                 }
                 if trip.isActive || trip.location.auth == .denied {
@@ -727,7 +727,7 @@ struct LayerSheet: View {
                     }
                     Toggle(isOn: $heatmap) { Label("Heatmap of my drives", systemImage: "flame") }
                 } header: { Text("Layers") } footer: {
-                    Text("Camera alerts follow your alert settings, whether or not the layer is showing.")
+                    Text("\(DriveHeat.note) Camera alerts follow your alert settings, whether or not the layer is showing.")
                 }
                 Section {
                     Button(action: openCameras) {

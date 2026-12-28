@@ -45,5 +45,25 @@ final class GarageMemoryUITests: XCTestCase {
     /// year of drives, and with satellite pictures.
     func test4_HeatmapBehind() { measure("heatmap", ["-showHeatmap", "YES", "-keepMapBehind", "YES"]) }
     func test5_SatelliteHeatmapBehind() { measure("satellite heatmap", ["-showHeatmap", "YES", "-baseMap", "hybrid", "-keepMapBehind", "YES"]) }
+
+    /// The heatmap in view: memory while the map moves and zooms, and a picture of the colors.
+    func test7_HeatmapInView() {
+        app.launchArguments = ["-UITest", "-testPurchase", "YES", "-crashTest", "none", "-showHeatmap", "YES", "-baseMap", "hybrid"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Drive"].waitForExistence(timeout: 90))
+        sleep(20)
+        report("heatmap in view, just opened")
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/heatmap.png"))
+        }
+        let map = app.windows.firstMatch
+        for n in 1...4 {
+            for _ in 0..<3 { map.swipeLeft(velocity: .fast); map.swipeRight(velocity: .fast) }
+            map.pinch(withScale: 0.5, velocity: -1)
+            map.pinch(withScale: 2, velocity: 1)
+            report("heatmap in view, round \(n)")
+        }
+        XCTAssertEqual(app.state, .runningForeground)
+    }
     func test6_SatelliteHeatmapRemoved() { measure("map removed", ["-showHeatmap", "YES", "-baseMap", "hybrid"]) }
 }

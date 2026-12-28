@@ -33,6 +33,11 @@ for n in range(700):
                   "startLat": 37.25, "startLng": -122.03, "endLat": 37.5, "endLng": -122.03,
                   "isBusiness": False, "purpose": "", "cameraPasses": 1, "overLimitAlerts": 0, "maxSpeedMph": 62,
                   "path": path(1300, 2.3), "vehicleID": cars[n % len(cars)]["id"], **sync})
+# Downtown, where the map opens: 15 drives (red), 5 (blue) and 1 (green).
+for times, line in [(15, [[37.30 + 0.0003 * i, -121.895, i * 2.0] for i in range(260)]),
+                    (5, [[37.345, -121.94 + 0.0003 * i, i * 2.0] for i in range(360)]),
+                    (1, [[37.30 + 0.0003 * i, -121.875, i * 2.0] for i in range(260)])]:
+    trips += [{**trips[0], "id": uid(), "path": line} for _ in range(times)]
 json.dump({"trips": trips, "odometer": [], "vehicles": cars}, open(os.path.join(support, "history.json"), "w"))
 
 verdicts = ["good", "lateBrake", "earlyThrottle", "coasting"]
