@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// Counts how often something happens (a row redrawn, a photo read), for the
+/// crash report in test builds. Does nothing in normal builds.
+func crashCount(_ name: String) {
+    #if CRASH_REPORT
+    CrashRecorder.shared.count(name)
+    #endif
+}
+
 extension View {
     /// Notes that this part of a screen appeared, for the crash report in test
     /// builds. Does nothing in normal builds.
@@ -57,6 +65,10 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
     private var lastMainBeat = Date()
     private var active = false
     private var memory: [String] = []
+    private var counts: [String: Int] = [:]
+    /// What the memory was used for, each time it had grown a lot.
+    private var kinds: [String] = []
+    private var kindsAtMB = 300
     /// What the last session left behind, if it ended by itself.
     private(set) var previous: String?
 
@@ -133,8 +145,16 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
         }
     }
 
+    func count(_ s: String) { queue.async { self.counts[s, default: 0] += 1 } }
+
     private func save(_ header: String) {
-        memory.append("\(Self.footprintMB)/\(os_proc_available_memory() / 1_048_576)")
+        let mb = Self.footprintMB
+        memory.append("\(mb)/\(os_proc_available_memory() / 1_048_576)")
+        if mb >= kindsAtMB {
+            kindsAtMB = mb + 300
+            let done = counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+            kinds.append("\(Self.clock.string(from: Date())) \(mb) MB = \(Self.memoryByTag()) | \(done)")
+        }
         memory = memory.suffix(40)
         let frozen = Date().timeIntervalSince(lastMainBeat)
         let text = """
@@ -142,8 +162,13 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
         main thread last answered \(String(format: "%.1f", frozen)) s ago
         MB used/left, twice a second: \(memory.joined(separator: " "))
         seen: \(notes.joined(separator: " | "))
+        counts: \(counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        memory by kind (tag:MB): \(kinds.joined(separator: "\n"))
         """
         try? text.write(to: url("state.txt"), atomically: true, encoding: .utf8)
+        #if targetEnvironment(simulator)
+        try? text.write(toFile: "/tmp/curvecrew-state.txt", atomically: true, encoding: .utf8)
+        #endif
     }
 
     /// Apple's own crash details, handed over at the next launch.
@@ -177,6 +202,27 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) }
         }
         return r == KERN_SUCCESS ? Int(i.phys_footprint / 1_048_576) : -1
+    }
+
+    /// Memory in use by the kernel's own labels (mach/vm_statistics.h: 1-12 malloc,
+    /// 54 CoreGraphics data, 70 ImageIO, 100 GPU...), biggest first.
+    private static func memoryByTag() -> String {
+        var used: [UInt32: UInt64] = [:]
+        var address: vm_address_t = 0
+        var size: vm_size_t = 0
+        var depth: natural_t = 0
+        while true {
+            var info = vm_region_submap_info_data_64_t()
+            var n = mach_msg_type_number_t(MemoryLayout<vm_region_submap_info_data_64_t>.size / MemoryLayout<natural_t>.size)
+            let r = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: Int32.self, capacity: Int(n)) { vm_region_recurse_64(mach_task_self_, &address, &size, &depth, $0, &n) }
+            }
+            guard r == KERN_SUCCESS else { break }
+            if info.is_submap != 0 { depth += 1; continue }
+            used[info.user_tag, default: 0] += UInt64(info.pages_dirtied + info.pages_swapped_out) * UInt64(vm_kernel_page_size)
+            address += size
+        }
+        return used.sorted { $0.value > $1.value }.prefix(8).map { "\($0.key):\($0.value / 1_048_576)" }.joined(separator: " ")
     }
 
     /// `-crashTest exception|trap|stack|kill`: proves in CI that each kind is recorded.

@@ -6,6 +6,7 @@ struct CarCultureSection: View {
     var spots: SpotStore = .shared
 
     var body: some View {
+        let _ = crashCount("culture rows")
         Section {
             NavigationLink { BuildsScreen() } label: {
                 row("doc.text.fill", "Builds & tunes",

@@ -135,6 +135,7 @@ struct MapScreen: View {
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     var body: some View {
+        let _ = crashCount("map")
         MapReader { proxy in
         Map(position: $position, selection: $selectedPlace) {
             if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }

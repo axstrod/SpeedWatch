@@ -16,6 +16,7 @@ struct YouScreen: View {
     var community: Community = .shared
 
     var body: some View {
+        let _ = crashCount("You")
         NavigationStack {
             List {
                 Section {

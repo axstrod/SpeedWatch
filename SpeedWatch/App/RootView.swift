@@ -20,6 +20,7 @@ struct RootView: View {
     @State private var showSplash = SplashView.wanted
 
     var body: some View {
+        let _ = crashCount("root")
         TabView(selection: $router.tab) {
             MeetsScreen()
                 .tabItem { Label("Meets", systemImage: "person.3") }

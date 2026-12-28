@@ -433,6 +433,7 @@ struct ParkingGarageCard: View {
     var store: ParkingStore = .shared
 
     var body: some View {
+        let _ = crashCount("parking row")
         HStack(spacing: 12) {
             Image(systemName: "parkingsign.circle.fill").font(.title2).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 2) {
