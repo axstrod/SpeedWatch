@@ -295,7 +295,9 @@ actor ConditionsService {
         for d in ["d4", "d5"] {
             let url = URL(string: "https://cwwp2.dot.ca.gov/data/\(d)/lcs/lcsStatusToday.json")!
             guard let (data, _) = try? await URLSession.shared.data(for: request(url)) else { continue }
+            crashCount("closures \(d) \(data.count / 1_048_576) MB downloaded")
             all += Self.parseClosures(data, now: Date())
+            crashCount("closures \(d) read")
         }
         closureFeed = (Date(), all)
         return all

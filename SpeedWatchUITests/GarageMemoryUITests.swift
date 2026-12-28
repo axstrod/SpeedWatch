@@ -30,4 +30,14 @@ final class GarageMemoryUITests: XCTestCase {
 
     func test1_FullSizePhotos() { measure("full-size", ["-fullSizeThumbs", "YES"]) }
     func test2_SmallPhotos() { measure("small", []) }
+
+    /// With a watched road, opening the app reads the live Caltrans feeds.
+    func test3_WatchedRoad() {
+        let road = #"[{"id":"r1","name":"Skyline","line":[[37.36,-122.24],[37.31,-122.18],[37.25,-122.12]]}]"#
+        let hex = Data(road.utf8).map { String(format: "%02x", $0) }.joined()
+        app.launchArguments = ["-UITest", "-testPurchase", "YES", "-crashTest", "none", "-watchedRoads", "<\(hex)>"]
+        app.launch()
+        for n in 1...6 { sleep(9); report("watched road, \(n * 10) s") }
+        XCTAssertEqual(app.state, .runningForeground)
+    }
 }
