@@ -322,7 +322,11 @@ private enum ThreadSampler {
                 vm_read_overwrite(mach_task_self_, vm_address_t(fp), 16, vm_address_t(UInt(bitPattern: $0)), &got)
             }
             guard fp != 0, ok == KERN_SUCCESS, got == 16 else { return }
-            to[i] = pair.1 & 0x7F_FFFF_FFFF_FFFF   // without the pointer signature
+            #if arch(arm64)
+            to[i] = pair.1 & 0x7F_FFFF_FFFF   // without the pointer signature
+            #else
+            to[i] = pair.1
+            #endif
             guard pair.0 > fp else { return }
             fp = pair.0
         }
