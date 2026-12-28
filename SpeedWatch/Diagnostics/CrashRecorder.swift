@@ -155,7 +155,7 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
         if mb >= kindsAtMB {
             kindsAtMB = mb + 300
             let done = counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
-            busy = (busy + ["\(Self.clock.string(from: Date())) \(mb) MB\n\(ThreadSampler.busiest())"]).suffix(5)
+            if mb >= 900 { busy = (busy + ["\(Self.clock.string(from: Date())) \(mb) MB\n\(ThreadSampler.busiest())"]).suffix(5) }
             kinds.append("\(Self.clock.string(from: Date())) \(mb) MB = \(Self.memoryByTag()) | \(done)")
         }
         memory = memory.suffix(40)

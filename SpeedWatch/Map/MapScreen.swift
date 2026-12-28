@@ -139,7 +139,7 @@ struct MapScreen: View {
         #if CRASH_REPORT
         if UserDefaults.standard.bool(forKey: "keepMapBehind") { return true }   // to compare in CI
         #endif
-        return AppRouter.shared.tab == .drive
+        return AppRouter.shared.tab == .drive && !showCameras   // Cameras covers the whole screen
     }
 
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
