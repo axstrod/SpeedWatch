@@ -43,6 +43,7 @@ final class GarageMemoryUITests: XCTestCase {
 
     /// The Drive map keeps living behind the other tabs: with the heatmap of a
     /// year of drives, and with satellite pictures.
-    func test4_HeatmapBehind() { measure("heatmap", ["-showHeatmap", "YES"]) }
-    func test5_SatelliteHeatmapBehind() { measure("satellite heatmap", ["-showHeatmap", "YES", "-baseMap", "hybrid"]) }
+    func test4_HeatmapBehind() { measure("heatmap", ["-showHeatmap", "YES", "-keepMapBehind", "YES"]) }
+    func test5_SatelliteHeatmapBehind() { measure("satellite heatmap", ["-showHeatmap", "YES", "-baseMap", "hybrid", "-keepMapBehind", "YES"]) }
+    func test6_SatelliteHeatmapRemoved() { measure("map removed", ["-showHeatmap", "YES", "-baseMap", "hybrid"]) }
 }

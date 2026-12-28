@@ -132,11 +132,22 @@ struct MapScreen: View {
         trip.isActive ? trip.kind : (trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car)
     }
 
+    /// Tabs keep their screens alive, and a map with the heatmap and satellite
+    /// pictures is the app's biggest user of memory. So it's only there while
+    /// Drive is the open tab; coming back frames it again (see onAppear).
+    private var isOnScreen: Bool {
+        #if CRASH_REPORT
+        if UserDefaults.standard.bool(forKey: "keepMapBehind") { return true }   // to compare in CI
+        #endif
+        return AppRouter.shared.tab == .drive
+    }
+
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     var body: some View {
         let _ = crashCount("map")
         MapReader { proxy in
+        if isOnScreen {
         Map(position: $position, selection: $selectedPlace) {
             if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }
             if !(isGuiding && nav.puck != nil) { UserAnnotation() }
@@ -176,6 +187,7 @@ struct MapScreen: View {
             if let flyover {
                 FlyoverMap(player: flyover, line: flyover.path.coordinates).ignoresSafeArea()
             }
+        }
         }
         }
         .safeAreaInset(edge: .top) {
