@@ -40,4 +40,9 @@ final class GarageMemoryUITests: XCTestCase {
         for n in 1...6 { sleep(9); report("watched road, \(n * 10) s") }
         XCTAssertEqual(app.state, .runningForeground)
     }
+
+    /// The Drive map keeps living behind the other tabs: with the heatmap of a
+    /// year of drives, and with satellite pictures.
+    func test4_HeatmapBehind() { measure("heatmap", ["-showHeatmap", "YES"]) }
+    func test5_SatelliteHeatmapBehind() { measure("satellite heatmap", ["-showHeatmap", "YES", "-baseMap", "hybrid"]) }
 }

@@ -20,7 +20,7 @@ on:
       - '.github/workflows/garage-scroll.yml'
 
 concurrency:
-  group: garage-scroll-${{ github.ref }}
+  group: garage-scroll-${{ github.ref }}-${{ inputs.tests }}
   cancel-in-progress: true
 
 permissions:
