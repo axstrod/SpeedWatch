@@ -41,6 +41,10 @@ final class CrashRecorderUITests: XCTestCase {
         app.tabBars.buttons["Garage"].tap()
     } }
 
+    func test6_MemoryShowsWho() {
+        crash("memory", expect: ["ENDED WITHOUT A CRASH", "(main)", "SpeedWatch+0x", "memory by kind"])
+    }
+
     func test5_NormalUseIsQuiet() {
         app.launchArguments = ["-UITest", "-crashTest", "none"]
         app.launch()

@@ -69,6 +69,8 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
     /// What the memory was used for, each time it had grown a lot.
     private var kinds: [String] = []
     private var kindsAtMB = 300
+    /// What the busiest threads were doing at those moments.
+    private var busy: [String] = []
     /// What the last session left behind, if it ended by itself.
     private(set) var previous: String?
 
@@ -153,6 +155,7 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
         if mb >= kindsAtMB {
             kindsAtMB = mb + 300
             let done = counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+            busy = (busy + ["\(Self.clock.string(from: Date())) \(mb) MB\n\(ThreadSampler.busiest())"]).suffix(5)
             kinds.append("\(Self.clock.string(from: Date())) \(mb) MB = \(Self.memoryByTag()) | \(done)")
         }
         memory = memory.suffix(40)
@@ -164,6 +167,7 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
         seen: \(notes.joined(separator: " | "))
         counts: \(counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
         memory by kind (tag:MB): \(kinds.joined(separator: "\n"))
+        busiest threads: \(busy.joined(separator: "\n"))
         """
         try? text.write(to: url("state.txt"), atomically: true, encoding: .utf8)
         #if targetEnvironment(simulator)
@@ -233,12 +237,104 @@ final class CrashRecorder: NSObject, MXMetricManagerSubscriber {
             case "exception": NSException(name: .init("TestException"), reason: "on purpose", userInfo: nil).raise()
             case "trap": fatalError("trap on purpose")
             case "stack": print(Self.deep(1))
+            case "memory":
+                Thread.detachNewThread {
+                    while true { Self.fill(); usleep(100_000) }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 12) { kill(getpid(), SIGKILL) }
             case "kill": kill(getpid(), SIGKILL)   // like iOS ending the app for memory
             default: break
             }
         }
     }
+    /// 20 MB of written memory that is never freed, up to 1.2 GB.
+    @inline(never) private static func fill() {
+        guard footprintMB < 1200 else { return }
+        let p = UnsafeMutableRawPointer.allocate(byteCount: 20 << 20, alignment: 16)
+        for i in stride(from: 0, to: 20 << 20, by: 64) { p.storeBytes(of: UInt8(truncatingIfNeeded: i | 1), toByteOffset: i, as: UInt8.self) }
+    }
     @inline(never) private static func deep(_ n: Int) -> Int { n < 0 ? 0 : 1 + deep(n &+ 1) * (n % 3 + 1) }
+}
+
+/// Call stacks of the main thread and the busiest others, as "image+offset name".
+/// The offsets in SpeedWatch are read with the build's dSYM.
+private enum ThreadSampler {
+    private static let maxThreads = 64, maxFrames = 18
+    private static let pcs = UnsafeMutablePointer<UInt>.allocate(capacity: maxThreads * maxFrames)
+
+    static func busiest() -> String {
+        var list: thread_act_array_t?
+        var n: mach_msg_type_number_t = 0
+        guard task_threads(mach_task_self_, &list, &n) == KERN_SUCCESS, let list else { return "none" }
+        let me = mach_thread_self()
+        let count = min(Int(n), maxThreads)
+        pcs.update(repeating: 0, count: maxThreads * maxFrames)
+        var cpu = [Int](repeating: -1, count: count)
+        for i in 0..<count where list[i] != me {
+            var info = thread_basic_info()
+            var size = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
+            _ = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(size)) { thread_info(list[i], thread_flavor_t(THREAD_BASIC_INFO), $0, &size) }
+            }
+            cpu[i] = Int(info.cpu_usage)
+            // Nothing may allocate while another thread is held: it could own malloc's lock.
+            guard thread_suspend(list[i]) == KERN_SUCCESS else { continue }
+            walk(list[i], pcs + i * maxFrames)
+            thread_resume(list[i])
+        }
+        var out: [String] = []
+        for i in Set([0] + (0..<count).sorted { cpu[$0] > cpu[$1] }.prefix(3)).sorted(by: { cpu[$0] > cpu[$1] }) where cpu[i] >= 0 {
+            let frames = (0..<maxFrames).map { pcs[i * maxFrames + $0] }.prefix { $0 != 0 }.map(name)
+            out.append("thread \(i)\(i == 0 ? " (main)" : "") cpu \(cpu[i] / 10)%: " + frames.joined(separator: " < "))
+        }
+        for i in 0..<Int(n) { mach_port_deallocate(mach_task_self_, list[i]) }
+        mach_port_deallocate(mach_task_self_, me)
+        vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: list)), vm_size_t(Int(n) * MemoryLayout<thread_t>.stride))
+        return out.joined(separator: "\n")
+    }
+
+    /// Follows the frame pointers. Reads through the kernel, so a bad pointer can't crash.
+    private static func walk(_ t: thread_t, _ to: UnsafeMutablePointer<UInt>) {
+        #if arch(arm64)
+        var s = arm_thread_state64_t()
+        var n = mach_msg_type_number_t(MemoryLayout<arm_thread_state64_t>.size / MemoryLayout<natural_t>.size)
+        let flavor = ARM_THREAD_STATE64
+        #else
+        var s = x86_thread_state64_t()
+        var n = mach_msg_type_number_t(MemoryLayout<x86_thread_state64_t>.size / MemoryLayout<natural_t>.size)
+        let flavor = x86_THREAD_STATE64
+        #endif
+        let r = withUnsafeMutablePointer(to: &s) {
+            $0.withMemoryRebound(to: natural_t.self, capacity: Int(n)) { thread_get_state(t, thread_state_flavor_t(flavor), $0, &n) }
+        }
+        guard r == KERN_SUCCESS else { return }
+        #if arch(arm64)
+        var fp = UInt(s.__fp)
+        to[0] = UInt(s.__pc)
+        #else
+        var fp = UInt(s.__rbp)
+        to[0] = UInt(s.__rip)
+        #endif
+        for i in 1..<maxFrames {
+            var pair: (UInt, UInt) = (0, 0)
+            var got: vm_size_t = 0
+            let ok = withUnsafeMutablePointer(to: &pair) {
+                vm_read_overwrite(mach_task_self_, vm_address_t(fp), 16, vm_address_t(UInt(bitPattern: $0)), &got)
+            }
+            guard fp != 0, ok == KERN_SUCCESS, got == 16 else { return }
+            to[i] = pair.1 & 0x7F_FFFF_FFFF_FFFF   // without the pointer signature
+            guard pair.0 > fp else { return }
+            fp = pair.0
+        }
+    }
+
+    private static func name(_ pc: UInt) -> String {
+        var d = Dl_info()
+        guard dladdr(UnsafeRawPointer(bitPattern: pc), &d) != 0, let f = d.dli_fname, let base = d.dli_fbase else { return "?" }
+        let image = (String(cString: f) as NSString).lastPathComponent
+        let symbol = d.dli_sname.map { " " + String(String(cString: $0).prefix(50)) } ?? ""
+        return image + "+0x" + String(pc - UInt(bitPattern: base), radix: 16) + symbol
+    }
 }
 
 private struct CrashReportPrompt: ViewModifier {
