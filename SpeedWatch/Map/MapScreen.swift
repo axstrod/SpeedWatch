@@ -133,8 +133,8 @@ struct MapScreen: View {
     }
 
     /// Tabs keep their screens alive, and a map with the heatmap and satellite
-    /// pictures is the app's biggest user of memory. So it's only there while
-    /// Drive is the open tab; coming back frames it again (see onAppear).
+    /// pictures needs a lot of memory. So it's only there while Drive is the
+    /// open tab; coming back frames it again (see onAppear).
     private var isOnScreen: Bool {
         #if CRASH_REPORT
         if UserDefaults.standard.bool(forKey: "keepMapBehind") { return true }   // to compare in CI
@@ -188,6 +188,8 @@ struct MapScreen: View {
                 FlyoverMap(player: flyover, line: flyover.path.coordinates).ignoresSafeArea()
             }
         }
+        } else {
+            Color.clear
         }
         }
         .safeAreaInset(edge: .top) {
