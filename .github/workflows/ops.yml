@@ -10,7 +10,7 @@ on:
       task:
         type: choice
         required: true
-        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release, asc-auto-release, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture,
+        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-select-build, asc-manual-release, asc-auto-release, asc-review-draft, asc-review-submit, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture,
                   build-list, build-start, build-show, build-cancel,
                   site-status, site-deploy, db-status, db-migrate, db-function]
       argument:
@@ -47,6 +47,7 @@ jobs:
           for f in tools/ops/*.sh; do bash -n $f; done
           python3 tools/ops/test_db.py
           python3 tools/ops/test_codemagic.py
+          python3 tools/ops/test_review.py
 
   apple:
     if: github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'asc-')

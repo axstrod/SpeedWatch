@@ -9,10 +9,13 @@
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
   asc.py auto-release                 put the version on sale as soon as Apple approves it
+  asc.py review-draft                 put the version, plan group and products in one draft; sends nothing
+  asc.py review-submit <build number> SENDS that draft to Apple. Only after John's yes to this submission
   asc.py screenshots <folder>         replace the large-iPhone pictures with the folder's PNGs
 
 Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. There is deliberately no command that
-submits to Apple, releases the app or changes a product's price: those are John's to decide.
+changes a product's price. Submitting needs John's yes each time: with automatic release,
+the app goes on sale as soon as Apple approves it.
 """
 import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -427,6 +430,105 @@ def release_type(kind):
     print("Release type:", get(f"/v1/appStoreVersions/{v['id']}")["data"]["attributes"]["releaseType"])
 
 
+OPEN = ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED", "DEVELOPER_REJECTED")
+ITEM_KINDS = {"appStoreVersion": "appStoreVersions", "subscriptionGroupVersion": "subscriptionGroupVersions",
+              "subscriptionVersion": "subscriptionVersions", "inAppPurchaseVersion": "inAppPurchaseVersions"}
+
+
+def open_product_version(path, kind, relation, parent, ident):
+    """Apple reviews a version of a product. Finds the open one, or starts it."""
+    for v in get(path)["data"]:
+        if v["attributes"]["state"] in OPEN:
+            return v["id"]
+    return call("POST", f"/v1/{kind}", {"data": {
+        "type": kind, "relationships": {relation: {"data": {"type": parent, "id": ident}}}}})["data"]["id"]
+
+
+def review_wanted(app):
+    """Everything 1.0 must send together, as (relation, id, name). Stops if a piece isn't ready."""
+    v = next((x for x in versions(app)["data"] if x["attributes"]["appVersionState"] in OPEN), None)
+    if not v:
+        raise ApiError("no version is waiting to be submitted")
+    build = get(f"/v1/appStoreVersions/{v['id']}/build").get("data")
+    if not build:
+        raise ApiError("the version has no build")
+    number = build["attributes"]["version"]
+    wanted = [("appStoreVersion", v["id"], f"version {v['attributes']['versionString']}, build {number}")]
+    for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        wanted.append(("subscriptionGroupVersion", open_product_version(
+            f"/v1/subscriptionGroups/{g['id']}/versions", "subscriptionGroupVersions",
+            "subscriptionGroup", "subscriptionGroups", g["id"]), "plan group"))
+        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+            if s["attributes"]["state"] == "MISSING_METADATA":
+                raise ApiError(f"{s['attributes']['productId']} is missing something")
+            wanted.append(("subscriptionVersion", open_product_version(
+                f"/v1/subscriptions/{s['id']}/versions", "subscriptionVersions",
+                "subscription", "subscriptions", s["id"]), s["attributes"]["productId"]))
+    for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        if i["attributes"]["state"] == "MISSING_METADATA":
+            raise ApiError(f"{i['attributes']['productId']} is missing something")
+        wanted.append(("inAppPurchaseVersion", open_product_version(
+            f"/v2/inAppPurchases/{i['id']}/versions", "inAppPurchaseVersions",
+            "inAppPurchase", "inAppPurchases", i["id"]), i["attributes"]["productId"]))
+    return number, wanted
+
+
+def review_items(submission):
+    """What the draft holds, as {(relation, id)}."""
+    held = set()
+    for item in get(f"/v1/reviewSubmissions/{submission}/items", include=",".join(ITEM_KINDS), limit=50)["data"]:
+        if item["attributes"].get("state") == "REMOVED":
+            continue
+        for relation, r in item.get("relationships", {}).items():
+            if r.get("data"):
+                held.add((relation, r["data"]["id"]))
+    return held
+
+
+def review_open(app):
+    """The one submission that isn't finished, or None."""
+    found = [r for r in get(f"/v1/apps/{app}/reviewSubmissions", limit=20)["data"] if r["attributes"]["state"] != "COMPLETE"]
+    if len(found) > 1:
+        raise ApiError(f"{len(found)} submissions are open; sort that out on Apple's website")
+    if found and found[0]["attributes"]["state"] != "READY_FOR_REVIEW":
+        raise ApiError(f"a submission is already {found[0]['attributes']['state']}")
+    return found[0]["id"] if found else None
+
+
+def review_draft():
+    app = app_id()
+    _, wanted = review_wanted(app)
+    draft = review_open(app) or call("POST", "/v1/reviewSubmissions", {"data": {
+        "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]["id"]
+    held = review_items(draft)
+    for relation, ident, _ in wanted:
+        if (relation, ident) not in held:
+            call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": draft}},
+                relation: {"data": {"type": ITEM_KINDS[relation], "id": ident}}}}})
+    held = review_items(draft)
+    for relation, ident, name in wanted:
+        print(f"  {'in the draft' if (relation, ident) in held else 'MISSING'}: {name}")
+    print(f"The draft holds {len(held)} of {len(wanted)} things. Nothing was sent to Apple.")
+    if held != {(r, i) for r, i, _ in wanted}:
+        raise ApiError("the draft isn't right")
+
+
+def review_submit(number):
+    app = app_id()
+    build, wanted = review_wanted(app)
+    if build != number:
+        raise ApiError(f"the version has build {build}, not {number}")
+    draft = review_open(app)
+    if not draft or review_items(draft) != {(r, i) for r, i, _ in wanted}:
+        raise ApiError("the draft is missing or incomplete; run review-draft first")
+    call("PATCH", f"/v1/reviewSubmissions/{draft}", {"data": {
+        "type": "reviewSubmissions", "id": draft, "attributes": {"submitted": True}}})
+    a = get(f"/v1/reviewSubmissions/{draft}")["data"]["attributes"]
+    print(f"Sent to Apple with build {build}: {a['state']}, {a.get('submittedDate')}")
+
+
 def png_size(raw):
     if raw[:8] != b"\x89PNG\r\n\x1a\n":
         raise ApiError("not a PNG")
@@ -520,7 +622,8 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+COMMANDS = {"review-draft": review_draft, "review-submit": review_submit,
+            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
 
