@@ -10,7 +10,7 @@ The free plan is 250 Mac minutes a month, so nothing starts a build except "star
 John wants 30 of them always left over, so "start" refuses a build that would
 likely go past 220.
 """
-import base64, datetime, io, json, os, re, sys, urllib.error, urllib.request, zipfile
+import base64, datetime, io, json, os, re, subprocess, sys, urllib.error, urllib.request, zipfile
 
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
@@ -61,7 +61,14 @@ def picture(build, name):
                 z = zipfile.ZipFile(io.BytesIO(r.read()))
             for n in z.namelist():
                 if n.endswith("/" + name) or n == name:
-                    return base64.encodebytes(z.read(n)).decode()
+                    # Small enough for the job log.
+                    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True, env={"PATH": os.environ["PATH"]})
+                    import site; sys.path.append(site.getusersitepackages())
+                    from PIL import Image
+                    im, out = Image.open(io.BytesIO(z.read(n))).convert("RGB"), io.BytesIO()
+                    im.thumbnail((900, 1300))
+                    im.save(out, "JPEG", quality=80)
+                    return base64.encodebytes(out.getvalue()).decode()
     return "no such picture"
 
 
