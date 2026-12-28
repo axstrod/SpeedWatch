@@ -80,5 +80,7 @@ final class ConditionsTests: XCTestCase {
         XCTAssertEqual(feed.count, 2)          // the finished one is dropped
         let hits = ConditionsService.matching(feed, line: eastWest)
         XCTAssertEqual(hits, ["Lane, 1 lane(s) (paving)"])
+        XCTAssertTrue(ConditionsService.isFeed(Data(json.utf8)))
+        XCTAssertFalse(ConditionsService.isFeed(Data("<html>Error 500</html>".utf8)))
     }
 }
