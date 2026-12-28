@@ -135,6 +135,22 @@ final class WheelzGapsTests: XCTestCase {
         XCTAssertEqual(heat.runs.first?.level, 0)       // cool lines draw first
     }
 
+    /// Hundreds of drives on one road draw it once; a road that only crosses it stays whole.
+    func testHeatmapDrawsASharedRoadOnce() {
+        func trip(_ path: [[Double]]) -> TripRecord {
+            TripRecord(start: t0, end: t0 + 600, miles: 1, startLat: 37.3, startLng: -121.9, endLat: 37.4, endLng: -121.9, path: path)
+        }
+        let commute = trip((0..<500).map { [37.3 + Double($0) * 0.0002, -121.9, Double($0)] })
+        let crossing = trip((0..<500).map { [37.35, -121.95 + Double($0) * 0.0002, Double($0)] })
+        let heat = DriveHeat.build(Array(repeating: commute, count: 300) + [crossing])
+        XCTAssertEqual(heat.peak, 301)
+        XCTAssertLessThan(heat.runs.reduce(0) { $0 + $1.coords.count }, 1100)
+        let west = heat.runs.flatMap(\.coords).map(\.longitude)
+        XCTAssertEqual(west.min() ?? 0, -121.95, accuracy: 0.0005)
+        XCTAssertEqual(west.max() ?? 0, -121.8502, accuracy: 0.0005)
+        XCTAssertLessThanOrEqual(heat.runs.count, 6)
+    }
+
     func testSpeedRating() throws {
         XCTAssertEqual(SpeedRating.make(averageMph: 0, topMph: 0).score, 0)
         XCTAssertEqual(SpeedRating.make(averageMph: 60, topMph: 186).score, 100)

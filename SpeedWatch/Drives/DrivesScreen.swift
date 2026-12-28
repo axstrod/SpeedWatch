@@ -233,12 +233,12 @@ struct DriveHeatmapContent: MapContent {
     var body: some MapContent {
         let heat = DriveHeat.cached(trips)
         ForEach(heat.runs) { r in
-            MapPolyline(coordinates: r.coords)
+            MapPolyline(r.line)
                 .stroke(DriveHeat.color(r.level).opacity(0.22),
                         style: StrokeStyle(lineWidth: 6 + CGFloat(r.level) * 3, lineCap: .round, lineJoin: .round))
         }
         ForEach(heat.runs) { r in
-            MapPolyline(coordinates: r.coords)
+            MapPolyline(r.line)
                 .stroke(DriveHeat.color(r.level),
                         style: StrokeStyle(lineWidth: 2.5 + CGFloat(r.level) * 0.6, lineCap: .round, lineJoin: .round))
         }
