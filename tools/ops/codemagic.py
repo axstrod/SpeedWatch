@@ -10,7 +10,7 @@ The free plan is 250 Mac minutes a month, so nothing starts a build except "star
 John wants 30 of them always left over, so "start" refuses a build that would
 likely go past 220.
 """
-import datetime, io, json, os, re, sys, urllib.error, urllib.request, zipfile
+import base64, datetime, io, json, os, re, sys, urllib.error, urllib.request, zipfile
 
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
@@ -53,7 +53,21 @@ def report(build):
                     print(z.read(n).decode(errors="replace")[-60000:])
 
 
+def picture(build, name):
+    """A screenshot from the build's artifacts, as base64 text."""
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=60) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            for n in z.namelist():
+                if n.endswith("/" + name) or n == name:
+                    return base64.encodebytes(z.read(n)).decode()
+    return "no such picture"
+
+
 def show(build):
+    if ":" in build:                       # <build>:<picture name>
+        return print(picture(*build.split(":", 1)))
     print(json.dumps(call("GET", f"/builds/{build}"), indent=1)[:6000])
     print(json.dumps(call("GET", f"/builds/{build}/actions"), indent=1)[:12000])
     report(build)
