@@ -40,7 +40,8 @@ for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; s
 sleep 8
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
 sleep 100; pic running
-alive() { xcrun simctl spawn "$UDID" launchctl list | grep -q "$ID"; }
+# No pipe into grep -q: with pipefail the broken pipe looks like a closed app.
+alive() { local l; l=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null) || return 0; [[ $l == *"$ID"* ]]; }
 for _ in $(seq 130); do
   grep -q "COURSE finished" course.out && break
   if ! alive; then sleep 5; alive || { echo "THE APP CLOSED at $(date -u +%T)"; break; }; fi
