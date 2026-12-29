@@ -38,6 +38,14 @@ START=$(mktemp)
 launch drive
 for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; sleep 3; done
 sleep 8
+# A debugger says where the app stopped even when no crash report is written.
+if [ "${DEBUGGER:-no}" = yes ]; then
+  sudo DevToolsSecurity -enable >/dev/null 2>&1
+  APPPID=$(pgrep -nf "SpeedWatch.app/SpeedWatch"); echo "App process $APPPID"
+  sudo xcrun lldb --batch -p "$APPPID" -o "process handle SIGPIPE -n false -p true -s false" -o continue \
+    -k "thread info" -k "bt 90" > lldb.out 2>&1 &
+  sleep 25
+fi
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
 sleep 100; pic running
 # No pipe into grep -q: with pipefail the broken pipe looks like a closed app.
@@ -50,7 +58,9 @@ done
 sleep 6; pic finished
 echo "== what the app said"; grep -vE "NAV ROUTE" course.out | tail -60 | cut -c1-300
 echo "== errors"; tail -25 course.err | cut -c1-400
-sleep 15   # crash reports are written a little later
+[ -f lldb.out ] && { echo "== debugger"; grep -v "^\[" lldb.out | tail -130 | cut -c1-420; }
+sleep 45   # crash reports are written a little later
+ls -lt ~/Library/Logs/DiagnosticReports | head -8
 find ~/Library/Logs/DiagnosticReports -name "SpeedWatch*" -newer "$START" 2>/dev/null | while read -r f; do
   echo "== CRASH $f"
   python3 - "$f" <<'PY'

@@ -43,4 +43,5 @@ jobs:
         timeout-minutes: 30
         env:
           PICTURES: ${{ inputs.only_drive && 'no' || 'yes' }}
+          DEBUGGER: ${{ inputs.only_drive && 'yes' || 'no' }}
         run: tools/ci/course-drive.sh
