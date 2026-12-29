@@ -104,25 +104,41 @@ def when(text):
     return datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-def month_builds(a):
-    """(all builds listed, this month's as (workflow, status, minutes)). None if the older API refuses."""
-    # The new API lists builds for teams only, and John's account is personal, so
-    # this uses the older one.
-    req = urllib.request.Request(f"https://api.codemagic.io/builds?appId={a['id']}",
+def older_api(query):
+    req = urllib.request.Request(f"https://api.codemagic.io/builds?{query}",
                                  headers={"x-auth-token": os.environ["CODEMAGIC_API_TOKEN"].strip()})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)["builds"]
+
+
+def month_builds(a, ask=older_api):
+    """(all builds found, this month's as (workflow, status, done, minutes)). None if the minutes can't be known."""
+    # The new API lists builds for teams only, and John's account is personal, so
+    # this uses the older one. It answers with the newest 30 at most.
+    now = datetime.datetime.now(datetime.timezone.utc)
+    month = now.strftime("%Y-%m")
+    found, query = {}, f"appId={a['id']}"
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            builds = json.load(r)["builds"]
+        for page in range(20):
+            some = ask(query + (f"&skip={30 * page}" if page else ""))
+            new = [b for b in some if b["_id"] not in found]
+            found.update((b["_id"], b) for b in new)
+            print(f"page {page}: {len(some)} builds, {len(new)} new") if page else None
+            if len(some) < 30 or (some[-1].get("startedAt") or month) < month:
+                break
+            if not new:
+                print("Older builds this month can't be listed")
+                return None
     except urllib.error.HTTPError as e:
         print(f"The older API answered HTTP {e.code}")
         return None
-    now = datetime.datetime.now(datetime.timezone.utc)
+    builds = list(found.values())
     this_month = []
     for b in builds:
         begun, end = b.get("startedAt"), b.get("finishedAt")
         b["used"] = ((when(end) if end else now) - when(begun)).total_seconds() / 60 if begun else 0
         # A build that is still waiting has no start time but will use minutes too.
-        if not end or (begun or "").startswith(now.strftime("%Y-%m")):
+        if not end or (begun or "").startswith(month):
             this_month.append((b.get("fileWorkflowId") or b.get("workflowId"), b.get("status"), bool(end), b["used"]))
     return builds, this_month
 
