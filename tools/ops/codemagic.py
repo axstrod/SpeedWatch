@@ -72,7 +72,27 @@ def picture(build, name):
     return "no such picture"
 
 
+def flags(build):
+    """Which compile conditions and build number the archive was made with."""
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=60) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            print(z.namelist())
+            for n in z.namelist():
+                if n.endswith("archive.log"):
+                    log = z.read(n).decode(errors="replace")
+                    print(n, len(log), "characters")
+                    print("CRASH_REPORT mentions:", log.count("CRASH_REPORT"))
+                    print("swift compile commands:", len(re.findall(r"swiftc |swift-frontend ", log)))
+                    print("-D flags:", sorted(set(re.findall(r"\s-D\s?([A-Z_]+)", log))))
+                    print("command:", re.findall(r"xcodebuild archive.*|CURRENT_PROJECT_VERSION ?=.*", log)[:4])
+                    print("ARCHIVE SUCCEEDED" in log)
+
+
 def show(build):
+    if build.endswith(":flags"):
+        return flags(build.split(":")[0])
     if ":" in build:                       # <build>:<picture name>
         return print(picture(*build.split(":", 1)))
     print(json.dumps(call("GET", f"/builds/{build}"), indent=1)[:6000])
