@@ -1,6 +1,6 @@
 #!/bin/bash
 # Pictures of the custom drives screens, then a simulated run of the demo drive
-# (Hicks Road, three pins). Needs the debug build unit-tests.sh leaves in build/.
+# (Hicks Road, three pins, 7.9 miles). Needs the debug build unit-tests.sh leaves in build/.
 set -uo pipefail
 ID=com.axstrod.SpeedWatch
 APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
@@ -15,8 +15,8 @@ xcrun simctl install "$UDID" "$APP" || exit 1
 xcrun simctl privacy "$UDID" grant location-always $ID || true
 LINE=$(python3 - <<'PY'
 import json
-g = json.load(open("SpeedWatch/Resources/roads.geometry.json"))["roads"]["rd-hicks"]
-p = g.get("points") or g.get("line")
+g = json.load(open("SpeedWatch/Resources/drives.geometry.json"))["roads"]["sv-hicks"]
+p = g["points"]
 print(" ".join(f"{a[0]:.6f},{a[1]:.6f}" for a in p))
 PY
 )
@@ -39,7 +39,7 @@ for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; s
 sleep 8
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
 sleep 100; pic running
-for _ in $(seq 90); do grep -q "COURSE finished" course.out && break; sleep 5; done
+for _ in $(seq 130); do grep -q "COURSE finished" course.out && break; sleep 5; done
 sleep 6; pic finished
 grep -E "COURSE|NAV (LEG|REROUTE|ARRIVED|ERROR)|HISTORY" course.out
 grep -q "NAV LEG" course.out && grep -q "COURSE finished" course.out

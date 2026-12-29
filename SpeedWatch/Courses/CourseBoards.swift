@@ -223,7 +223,7 @@ final class CourseBoards {
     #if DEBUG
     /// Hicks Road from the bundled road list, for CI pictures.
     static var demoCourse: Course {
-        let line = (RoadStore.shared.road(id: "rd-hicks")?.geometry?.coordinates ?? []).map { [$0.latitude, $0.longitude] }
+        let line = (DriveCatalog.shared.geometry["sv-hicks"]?.points ?? []).map { Array($0.prefix(2)) }
         let ends = [line.first, line[safe: line.count / 2], line.last].compactMap { $0 }
         return Course(id: UUID(uuidString: "00000000-0000-0000-0000-00000000C0DE")!, name: "Reservoir Run",
                       pins: ends.enumerated().map { CoursePin(name: CourseMath.pinTitle($0.offset, of: ends.count), lat: $0.element[0], lng: $0.element[1]) },
