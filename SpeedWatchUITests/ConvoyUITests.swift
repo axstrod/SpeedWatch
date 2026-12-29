@@ -2,12 +2,22 @@ import XCTest
 
 /// The convoy map and the line on the Drive map, with made-up friends.
 final class ConvoyUITests: XCTestCase {
+    private static var answered = false
+
+    /// The location prompt can take a minute to show on a slow Mac, and a drive
+    /// can't start before it's answered: answer it once, then start fresh.
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
+        if !Self.answered {
+            app.launchArguments = ["-SWTab", "drive"]
+            app.launch()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+            if allow.waitForExistence(timeout: 120) { allow.tap(); sleep(3) }
+            app.terminate()
+            Self.answered = true
+        }
         app.launchArguments = ["-SWConvoyDemo", "YES"] + args
         app.launch()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
-        if allow.waitForExistence(timeout: 15) { allow.tap() }
         return app
     }
 
