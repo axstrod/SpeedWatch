@@ -288,7 +288,7 @@ final class ConvoySession {
                 friend("sam_miata", .away(2_900), silent: 45)]
         for (i, g) in gaps.enumerated() {
             others.append(ConvoyPosition(userID: g.id, lat: 37.338 + Double(i) * 0.004 - 0.006, lng: -121.886 + Double(i) * 0.003 - 0.004,
-                                         heading: 140, updatedAt: .now, profiles: nil))
+                                         heading: 140, updatedAt: .now, profiles: .init(handle: g.name)))
         }
         notice = ConvoyMonitor.spoken([.stopped(name: "alex", place: .behind(1_300))])
     }
