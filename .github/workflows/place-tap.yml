@@ -3,6 +3,7 @@ name: Map taps
 # Quick check that places and camera pins on the Drive map answer a tap.
 # The full suite in ios-build.yml runs these too, but takes over an hour.
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'SpeedWatch/Map/**'
