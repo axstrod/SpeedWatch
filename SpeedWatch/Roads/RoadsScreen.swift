@@ -84,8 +84,15 @@ struct RoadsScreen: View {
             .navigationDestination(for: TripsDestination.self) { _ in PremiumGate(.trips) { TripsScreen() } }
             .navigationDestination(for: BayAreaDestination.self) { _ in BayAreaRoadsScreen(origin: origin) }
             .navigationDestination(for: AreaRoadDestination.self) { d in
-                if let r = BayAreaRoads.shared.road(d.id) { AreaRoadDetail(road: r, origin: origin) }
+                if let r = BayAreaRoads.shared.road(d.id) {
+                    if BayAreaRoads.shared.isPreview(r.id) {
+                        AreaRoadDetail(road: r, origin: origin)
+                    } else {
+                        PremiumGate(.moods) { AreaRoadDetail(road: r, origin: origin) }
+                    }
+                }
             }
+            .navigationDestination(for: MoodPremiumDestination.self) { _ in PremiumGate(.moods) { BayAreaRoadsScreen(origin: origin) } }
             .navigationDestination(for: RoadAskDestination.self) { _ in PremiumGate(.ask) { RoadAskScreen(origin: origin) } }
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
@@ -343,7 +350,7 @@ struct RoadsScreen: View {
             } header: {
                 Text("\(store.roads.count) roads · sorted by \(sort.rawValue.lowercased())")
             } footer: {
-                Text("Spirited driving, not racing. Conditions change; posted limits govern.")
+                Text("Spirited driving, not racing. Conditions change; posted limits govern. \(DataCredits.short)")
             }
         }
         .listStyle(.plain)

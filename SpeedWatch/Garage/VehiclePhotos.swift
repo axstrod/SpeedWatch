@@ -1,3 +1,4 @@
+import ImageIO
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -19,10 +20,33 @@ enum VehiclePhotos {
         return UIImage(data: data)
     }
 
+    /// A small copy for lists, read once. Rows redraw often, and a full-size
+    /// photo unpacks to about 8 MB each time.
+    @MainActor static func thumbnail(_ id: UUID) -> UIImage? {
+        #if CRASH_REPORT
+        if UserDefaults.standard.bool(forKey: "fullSizeThumbs") { crashCount("photo read"); return image(id) }   // to compare in CI
+        #endif
+        if let known = thumbnails[id] { return known }
+        crashCount("photo read")
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceShouldCacheImmediately: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: 160]
+        let small = url(id)
+            .flatMap { CGImageSourceCreateWithURL($0 as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) }
+            .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options as CFDictionary) }
+            .map { UIImage(cgImage: $0) }
+        thumbnails[id] = .some(small)
+        return small
+    }
+    /// nil inside: looked, and that car has no photo.
+    @MainActor private static var thumbnails: [UUID: UIImage?] = [:]
+
     /// Scales to at most 1600 px on the long side and saves as JPEG.
-    @discardableResult
+    @MainActor @discardableResult
     static func save(_ image: UIImage, for id: UUID) -> Bool {
         guard let u = url(id) else { return false }
+        thumbnails[id] = nil
         let longSide = max(image.size.width, image.size.height)
         let scale = min(1, 1600 / max(longSide, 1))
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
@@ -33,7 +57,8 @@ enum VehiclePhotos {
         catch { return false }
     }
 
-    static func delete(_ id: UUID) {
+    @MainActor static func delete(_ id: UUID) {
+        thumbnails[id] = nil
         if let u = url(id) { try? FileManager.default.removeItem(at: u) }
     }
 }
@@ -45,7 +70,8 @@ struct VehicleThumb: View {
     var version = 0
 
     var body: some View {
-        if let img = VehiclePhotos.image(vehicle.id) {
+        let _ = crashCount("car photo row")
+        if let img = VehiclePhotos.thumbnail(vehicle.id) {
             Image(uiImage: img).resizable().scaledToFill()
                 .frame(width: size, height: size).clipShape(Circle())
                 .id(version)

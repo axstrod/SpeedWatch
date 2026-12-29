@@ -1,0 +1,68 @@
+{
+  "about": "Free preview: five roads per mood, same for every user. Premium unlocks all moods and roads. ids are from SpeedWatch/Resources/bayarea.roads.json; keep the order.",
+  "moods": {
+    "calm": [
+      "skyline",
+      "canada",
+      "silverado",
+      "nicasio",
+      "ptreyes-lighthouse"
+    ],
+    "views": [
+      "hamilton",
+      "diablo-south",
+      "panoramic",
+      "ridgecrest",
+      "skyline"
+    ],
+    "twisty": [
+      "h9",
+      "oldlahonda",
+      "kings",
+      "pagemill",
+      "skaggs"
+    ],
+    "coast": [
+      "hwy1-hmb-sc",
+      "shoreline-muir",
+      "jenner-fortross",
+      "devils-slide",
+      "headlands"
+    ],
+    "redwoods": [
+      "h9",
+      "236",
+      "kings",
+      "bohemian",
+      "oldsc"
+    ],
+    "flowing": [
+      "skyline",
+      "lahonda",
+      "hecker",
+      "sonoma-coast",
+      "silverado"
+    ],
+    "wine": [
+      "silverado",
+      "dry-creek",
+      "westside",
+      "trinity-oakville",
+      "hwy12-moon"
+    ],
+    "quiet": [
+      "mines",
+      "skaggs",
+      "san-antonio-valley",
+      "coleman-valley",
+      "marshall-petaluma"
+    ],
+    "lights": [
+      "twin-peaks",
+      "grizzly-peak",
+      "headlands",
+      "treasure-island",
+      "presidio"
+    ]
+  }
+}

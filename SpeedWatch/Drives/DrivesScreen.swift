@@ -40,7 +40,12 @@ struct DrivesScreen: View {
                     records
                     Section {
                         Toggle(isOn: $showHeatmap) {
-                            Label("Heatmap on the map", systemImage: "flame")
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Heatmap on the map")
+                                    Text(DriveHeat.note).font(.caption).foregroundStyle(.secondary)
+                                }
+                            } icon: { Image(systemName: "flame") }
                         }
                         .accessibilityIdentifier("heatmapToggle")
                         NavigationLink { HistoryList(history: history) } label: {
@@ -233,14 +238,9 @@ struct DriveHeatmapContent: MapContent {
     var body: some MapContent {
         let heat = DriveHeat.cached(trips)
         ForEach(heat.runs) { r in
-            MapPolyline(coordinates: r.coords)
-                .stroke(DriveHeat.color(r.level).opacity(0.22),
-                        style: StrokeStyle(lineWidth: 6 + CGFloat(r.level) * 3, lineCap: .round, lineJoin: .round))
-        }
-        ForEach(heat.runs) { r in
-            MapPolyline(coordinates: r.coords)
+            MapPolyline(r.line)
                 .stroke(DriveHeat.color(r.level),
-                        style: StrokeStyle(lineWidth: 2.5 + CGFloat(r.level) * 0.6, lineCap: .round, lineJoin: .round))
+                        style: StrokeStyle(lineWidth: 3 + CGFloat(r.level) * 0.75, lineCap: .round, lineJoin: .round))
         }
     }
 }
@@ -297,7 +297,7 @@ struct VehicleEditor: View {
                 CarSpecsFields(specs: Binding(get: { vehicle.specs ?? CarSpecs() }, set: { vehicle.specs = $0.isEmpty ? nil : $0 }),
                                kind: vehicle.kind, buildSheet: BuildStore.shared.builds.first { $0.vehicleID == vehicle.id })
                 Section {
-                    NavigationLink { CarRoadsScreen(vehicle: vehicle, fromEditor: true) } label: {
+                    NavigationLink { PremiumGate(.moods) { CarRoadsScreen(vehicle: vehicle, fromEditor: true) } } label: {
                         Label("Best roads for this \(vehicle.kind == .car ? "car" : "bike")", systemImage: "road.lanes.curved.right")
                     }
                     .accessibilityIdentifier("vehicleBestRoads")

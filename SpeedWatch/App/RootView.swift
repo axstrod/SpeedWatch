@@ -20,6 +20,7 @@ struct RootView: View {
     @State private var showSplash = SplashView.wanted
 
     var body: some View {
+        let _ = crashCount("root")
         TabView(selection: $router.tab) {
             MeetsScreen()
                 .tabItem { Label("Meets", systemImage: "person.3") }
@@ -38,6 +39,9 @@ struct RootView: View {
                 .tag(Tab.garage)
         }
         .onChange(of: router.tab) { _, t in
+            #if CRASH_REPORT
+            CrashRecorder.shared.note("tab \(t)")
+            #endif
             // You lives behind Garage's person button now.
             if t == .you { router.tab = .garage; router.showYou = true }
         }
@@ -66,6 +70,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
+        .modifier(DriveSummaryHost(splash: showSplash))   // tapped "Drive saved" notification
         // Auto-record can't work (Location not Always, Motion off...): say so, at most once a day.
         .task {
             try? await Task.sleep(for: .seconds(4))
@@ -104,6 +109,7 @@ struct RootView: View {
                 try? await Task.sleep(for: .seconds(4))
                 let nav = AppModel.shared.nav.phase
                 let busy = AppModel.shared.trip.isActive || nav == .navigating || showWelcome || crash.isAlerting
+                    || DriveSummaryPresenter.shared.isShowing
                 if ReviewPrompt.takeTurn(savedDrives: AppModel.shared.trip.history.trips.count, busy: busy) {
                     requestReview()
                 }

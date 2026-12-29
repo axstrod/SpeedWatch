@@ -11,12 +11,14 @@ enum BaseMap: String, CaseIterable, Identifiable {
     var icon: String {
         switch self { case .standard: "map"; case .satellite: "globe.americas"; case .hybrid: "square.2.layers.3d" }
     }
-    /// POIs stay suppressed so the camera pins own the screen.
-    var style: MapStyle {
-        switch self {
-        case .standard: .standard(elevation: .flat, pointsOfInterest: .excludingAll)
+    /// Place names only once zoomed in, so the camera pins own the city view.
+    /// Satellite is plain imagery: Apple draws no labels on it at all.
+    func style(placeNames: Bool) -> MapStyle {
+        let places: PointOfInterestCategories = placeNames ? .all : .excludingAll
+        return switch self {
+        case .standard: .standard(elevation: .flat, pointsOfInterest: places)
         case .satellite: .imagery(elevation: .flat)
-        case .hybrid: .hybrid(elevation: .flat, pointsOfInterest: .excludingAll)
+        case .hybrid: .hybrid(elevation: .flat, pointsOfInterest: places)
         }
     }
 }
@@ -49,6 +51,8 @@ struct MapScreen: View {
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
                            span: .init(latitudeDelta: 0.22, longitudeDelta: 0.22)))
     @State private var selectedID: String?
+    /// The shop, restaurant, park… you tapped on Apple's map.
+    @State private var selectedPlace: MapFeature?
     /// Guidance camera follows the arrow, heading-up, until you pan the map.
     @State private var following = true
     @State private var mapHeading: Double = 0
@@ -69,7 +73,7 @@ struct MapScreen: View {
 
     @MapContentBuilder
     private var overlays: some MapContent {
-        if showCameraLayer { CameraLayer(cameras: store.cameras) }
+        if showCameraLayer { CameraLayer(cameras: store.cameras, onTap: showCamera) }
         if showRedLights {
             ForEach(extras.redLights) { c in
                 Annotation(c.name, coordinate: c.coordinate, anchor: .center) {
@@ -112,9 +116,12 @@ struct MapScreen: View {
         }
     }
 
+    /// Neighbourhood scale: close enough for school pins and place names.
+    private var isZoomedIn: Bool { (mapRegion?.span.latitudeDelta ?? .infinity) < 0.08 }
+
     /// Schools inside the current view (with margin), so only a few dozen views exist at once.
     private var schoolsInView: [School] {
-        guard let r = mapRegion, r.span.latitudeDelta < 0.08 else { return [] }
+        guard isZoomedIn, let r = mapRegion else { return [] }
         let dLat = r.span.latitudeDelta * 0.75, dLng = r.span.longitudeDelta * 0.75
         return extras.schools.filter {
             abs($0.lat - r.center.latitude) < dLat && abs($0.lng - r.center.longitude) < dLng
@@ -125,11 +132,23 @@ struct MapScreen: View {
         trip.isActive ? trip.kind : (trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car)
     }
 
+    /// Tabs keep their screens alive, and a map with the heatmap and satellite
+    /// pictures needs a lot of memory. So it's only there while Drive is the
+    /// open tab; coming back frames it again (see onAppear).
+    private var isOnScreen: Bool {
+        #if CRASH_REPORT
+        if UserDefaults.standard.bool(forKey: "keepMapBehind") { return true }   // to compare in CI
+        #endif
+        return AppRouter.shared.tab == .drive && !showCameras   // Cameras covers the whole screen
+    }
+
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     var body: some View {
+        let _ = crashCount("map")
         MapReader { proxy in
-        Map(position: $position, selection: $selectedID) {
+        if isOnScreen {
+        Map(position: $position, selection: $selectedPlace) {
             if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }
             if !(isGuiding && nav.puck != nil) { UserAnnotation() }
             routeContent
@@ -144,7 +163,9 @@ struct MapScreen: View {
             mapRegion = ctx.region
             mapHeading = ctx.camera.heading
         }
-        .mapStyle(NightDrive.shared.isActive && baseMap == .standard ? NightDrive.mapStyle : baseMap.style)
+        .mapStyle(NightDrive.shared.isActive && baseMap == .standard ? NightDrive.mapStyle : baseMap.style(placeNames: isZoomedIn))
+        // Places only, not city names, and never in the middle of a route.
+        .mapFeatureSelectionDisabled { nav.phase != .idle || flyover != nil || $0.kind == .territory }
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -167,6 +188,9 @@ struct MapScreen: View {
                 FlyoverMap(player: flyover, line: flyover.path.coordinates).ignoresSafeArea()
             }
         }
+        } else {
+            Color.clear
+        }
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
@@ -179,7 +203,7 @@ struct MapScreen: View {
                     whereToBar
                     BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
                     if showHeatmap && !trip.history.trips.isEmpty {
-                        DriveHeatLegend(peak: DriveHeat.cached(trip.history.trips).peak)
+                        DriveHeatLegend()
                     }
                 }
                 if trip.isActive || trip.location.auth == .denied {
@@ -206,9 +230,16 @@ struct MapScreen: View {
                         }
                         .padding(.horizontal)
                     }
+                    if let place = selectedPlace, nav.phase == .idle {
+                        PlaceCard(place: place, from: trip.location.fix, isRouting: nav.isRouting,
+                                  onDrive: { item in Task { await nav.plan(to: item) } },
+                                  onClose: { selectedPlace = nil })
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                     bottomBar
                 }
                 .animation(.snappy, value: following)
+                .animation(.snappy, value: selectedPlace)
             }
         }
         .toolbar(isGuiding || flyover != nil ? .hidden : .visible, for: .tabBar)
@@ -219,6 +250,7 @@ struct MapScreen: View {
                 .presentationDetents([.large])
         }
         .onChange(of: nav.phase) { _, phase in
+            if phase != .idle { selectedPlace = nil }
             switch phase {
             case .preview: fitRoute()
             case .navigating:
@@ -278,11 +310,15 @@ struct MapScreen: View {
     #if DEBUG
     /// CI hooks: `-SWAutoTrip YES` starts a trip (for the simulated drive), `-SWShowHistory`,
     /// `-SWFlyoverTo lat,lng [-SWFlyoverMode driver]`, `-SWNavigateTo lat,lng`.
+    /// `-SWMapAt lat,lng` opens zoomed in there, close enough for place names.
     /// (Camera hooks `-SWDistrict` / `-SWSelect` live on the Cameras screen.)
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "SWAutoTrip") {
             trip.start()
+        }
+        if let c = defaults.string(forKey: "SWMapAt").flatMap(CoordinateParser.parse) {
+            position = .region(MKCoordinateRegion(center: c, latitudinalMeters: 350, longitudinalMeters: 350))
         }
         if defaults.bool(forKey: "SWShowHistory") { showHistory = true }
         if let dest = defaults.string(forKey: "SWFlyoverTo") {
@@ -459,6 +495,9 @@ struct MapScreen: View {
                   systemImage: trip.isActive ? "stop.fill" : defaultKind.icon)
                 .font(.headline.width(.condensed))
                 .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 12)      // wide fonts (serif) would touch the capsule's edge
                 .frame(minWidth: 96, minHeight: 50)
                 .foregroundStyle(trip.isActive ? .white : .black)
                 .background(trip.isActive ? Color.red : Theme.accent, in: Capsule())
@@ -594,6 +633,11 @@ struct MapScreen: View {
 
     // MARK: - Selection and framing
 
+    private func showCamera(_ cam: Camera) {
+        selectedPlace = nil
+        selectedID = cam.id
+    }
+
     private var selectedCamera: Binding<Camera?> {
         Binding(get: { selectedID.flatMap(store.camera(id:)) },
                 set: { selectedID = $0?.id })
@@ -683,7 +727,7 @@ struct LayerSheet: View {
                     }
                     Toggle(isOn: $heatmap) { Label("Heatmap of my drives", systemImage: "flame") }
                 } header: { Text("Layers") } footer: {
-                    Text("Camera alerts follow your alert settings, whether or not the layer is showing.")
+                    Text("\(DriveHeat.note) Camera alerts follow your alert settings, whether or not the layer is showing.")
                 }
                 Section {
                     Button(action: openCameras) {
@@ -691,7 +735,7 @@ struct LayerSheet: View {
                     }
                     .accessibilityIdentifier("openCameras")
                 } footer: {
-                    Text("Every San José speed camera with its limit, fines and directions.")
+                    Text("Every San José speed camera with its limit, fines and directions. Cameras: City of San José. \(DataCredits.short)")
                 }
             }
             .appBackground()

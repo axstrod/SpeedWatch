@@ -22,6 +22,7 @@ struct CoachRing: View {
     var label = "clean"
 
     var body: some View {
+        let _ = crashCount("coach ring")
         ZStack {
             Circle().stroke(Color.primary.opacity(0.1), lineWidth: size * 0.11)
             Circle()
@@ -262,6 +263,7 @@ struct CoachGarageCard: View {
     var runs: RunStore = .shared
 
     var body: some View {
+        let _ = crashCount("coach row")
         let recent: [CornerCoachNote] = !Premium.isActive ? [] : runs.records.filter { !($0.coaching ?? []).isEmpty }.prefix(10).flatMap { $0.coaching ?? [] }
         HStack(spacing: 16) {
             CoachRing(percent: CornerCoach.cleanPercent(recent), size: 84)

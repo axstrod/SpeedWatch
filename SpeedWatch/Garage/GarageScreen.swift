@@ -11,6 +11,7 @@ struct GarageScreen: View {
     @State private var router = AppRouter.shared
 
     var body: some View {
+        let _ = crashCount("Garage")
         NavigationStack {
             List {
                 GarageSection(history: history)
@@ -146,6 +147,7 @@ struct GarageSection: View {
     let history: HistoryStore
 
     var body: some View {
+        let _ = crashCount("cars list")
         Section {
             ForEach(history.vehicles) { v in
                 NavigationLink { VehicleEditor(history: history, vehicle: v) } label: {

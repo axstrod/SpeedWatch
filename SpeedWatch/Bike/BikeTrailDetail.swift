@@ -76,7 +76,7 @@ struct BikeTrailDetail: View {
             }
             Section {
                 if trail.riderReports.isEmpty {
-                    Label("Coming soon", systemImage: "hammer").font(.subheadline).foregroundStyle(.secondary)
+                    Label("No rider reports for this trail", systemImage: "text.bubble").font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     ForEach(trail.riderReports, id: \.self) { r in BikeReportView(report: r) }
                 }
@@ -89,7 +89,7 @@ struct BikeTrailDetail: View {
                     Label("Drive to the start", systemImage: "car.fill")
                 }
             } footer: {
-                Text(trail.access == .open ? "Signs on the ground beat this map." : "Not official. Ride it like a local: be chill with hikers, no new lines, leave no trace.")
+                Text(trail.access == .open ? "Signs on the ground beat this map." : "Not officially open to bikes. Being on this map isn't permission to ride: follow the signs and the land manager's rules.")
             }
             .id("bottom")
         }

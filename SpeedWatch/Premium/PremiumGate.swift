@@ -4,12 +4,13 @@ import SwiftUI
 /// marked Premium in the app). One list, used by the locked screens, the
 /// welcome page and You.
 enum PremiumFeature: String, CaseIterable, Identifiable {
-    case ask, coach, apex, obd, trips, picker, ghost, bikes
+    case ask, moods, coach, apex, obd, trips, picker, ghost, bikes
     var id: Self { self }
 
     var title: String {
         switch self {
         case .ask: "Describe your drive"
+        case .moods: "All roads by mood"
         case .coach: "Cornering coach"
         case .apex: "Apex coach"
         case .obd: "OBD-II link"
@@ -23,6 +24,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .ask: "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions. Up to 60 AI answers every 30 days; after that your phone picks the roads."
+        case .moods: "Over 100 Bay Area roads sorted by mood, area and distance, and the best ones for each car in your garage. Free shows the same five roads for each mood."
         case .coach: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs."
         case .apex: "Combos, levels, personal bests and tips for smooth, clean corners on measured roads."
         case .obd: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives."
@@ -36,6 +38,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .ask: "text.bubble.fill"
+        case .moods: "road.lanes.curved.right"
         case .coach: "gauge.with.dots.needle.67percent"
         case .apex: "trophy.fill"
         case .obd: "engine.combustion"
@@ -118,6 +121,7 @@ struct PaywallView: View {
             if store.isActive, pick != .lifetime { pick = store.plan ?? pick }
         }
         .accessibilityIdentifier("premiumLocked")
+        .crashNote("Premium page")
     }
 
     private var header: some View {
@@ -143,6 +147,12 @@ struct PaywallView: View {
                 }
                 Button("Manage or cancel subscription") { managing = true }.buttonStyle(.bordered)
             }
+            if store.canShowFreeVersion {
+                Button("Show the free version") { pick = .yearly; store.showFreeVersion() }.buttonStyle(.bordered)
+                    .accessibilityIdentifier("showFreeVersion")
+                Text("This is a test purchase. Restore purchases brings Premium back. App Store customers don't see this button.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding().frame(maxWidth: .infinity, alignment: .leading).dashPanel()
     }
@@ -164,7 +174,7 @@ struct PaywallView: View {
                     if let product = store.products[p] { row(p, price: product.displayPrice) }
                 }
                 buyButton
-                if let n = store.notice { noticeText(n) }
+                if let n = store.notice, !isRestoreNotice(n) { noticeText(n) }
             }
         }
     }
@@ -227,11 +237,14 @@ struct PaywallView: View {
         return pick.renews ? "Subscribe for \(p.displayPrice) \(pick.period)" : "Buy for \(p.displayPrice)"
     }
 
+    private func isRestoreNotice(_ n: PremiumStore.Notice) -> Bool { n == .restored || n == .nothingToRestore }
+
     private func noticeText(_ n: PremiumStore.Notice) -> some View {
         let text: String = switch n {
         case .pending: "Waiting for approval. Premium turns on by itself once it's approved."
         case .failed(let why): why
-        case .nothingToRestore: "No Premium purchase found on this Apple Account."
+        case .restored: "Your Premium is on."
+        case .nothingToRestore: "No active Premium purchase found on this Apple Account. A plan that has ended can't be restored, but you can subscribe again."
         }
         return Text(text).font(.footnote).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -261,8 +274,8 @@ struct PaywallView: View {
             Button("Restore purchases") { Task { await store.restore() } }
                 .disabled(store.isBuying)
                 .accessibilityIdentifier("restorePremium")
-            // With the plans hidden (lifetime) or not loaded, the answer shows here.
-            if store.products.isEmpty, let n = store.notice { noticeText(n) }
+            // The answer to Restore shows right under its button.
+            if let n = store.notice, isRestoreNotice(n) { noticeText(n) }
             HStack(spacing: 18) {
                 Link("Terms", destination: LegalLinks.terms)
                 Link("Privacy policy", destination: LegalLinks.privacy)

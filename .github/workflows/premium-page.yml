@@ -1,0 +1,60 @@
+name: Premium page
+
+# Scrolls the Premium page and taps Restore purchases in a Release build.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Premium/**'
+      - 'SpeedWatch/Roads/BayArea*'
+      - 'SpeedWatchUITests/PremiumPageUITests.swift'
+      - 'SpeedWatchTests/PremiumPageTests.swift'
+      - 'tools/ci/premium-tests.sh'
+      - '.github/workflows/premium-page.yml'
+
+concurrency:
+  group: premium-page-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  premium:
+    # The Intel Macs are the ones that are usually free.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel]
+        # 26.4 is what Codemagic builds TestFlight with.
+        xcode: ['26.4', newest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode ${{ matrix.xcode }}
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          for v in 26.4.0 26.4; do
+            if [ "${{ matrix.xcode }}" = 26.4 ] && [ -d "/Applications/Xcode_$v.app" ]; then XC="/Applications/Xcode_$v.app"; break; fi
+          done
+          sudo xcode-select -s "$XC"
+          swift --version
+      - name: Premium page tests
+        env:
+          NEED_STORE: 1
+        run: tools/ci/premium-tests.sh
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done
+          # Full size, for App Store Connect.
+          if [ -f uishots/premium-plans.png ]; then
+            echo "::group::FULLSIZE premium-plans (base64 png)"; base64 -i uishots/premium-plans.png; echo "::endgroup::"
+          fi
