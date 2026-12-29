@@ -22,6 +22,8 @@ final class TripSession {
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
     /// Run mode listens here (navigation owns `onFix`).
     @ObservationIgnored var onRunFix: ((CLLocation) -> Void)?
+    /// A custom drive being scored listens here (CourseSession).
+    @ObservationIgnored var onCourseFix: ((CLLocation) -> Void)?
 
     private(set) var isActive = false
     /// Started by drive auto-detection rather than the Start button.
@@ -139,6 +141,7 @@ final class TripSession {
         guard isActive else { return }
         onFix?(l)
         onRunFix?(l)
+        onCourseFix?(l)
         CrashDetector.shared.fix(l)
         if lastMovedPoint.map({ l.distance(from: $0) > 25 }) ?? true {
             lastMovedPoint = l; lastMovedAt = l.timestamp

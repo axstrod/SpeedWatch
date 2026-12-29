@@ -331,7 +331,7 @@ struct NavigationBottomBar: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let t = nav.remainingTime {
                     Text(formatDuration(t)).font(.title3.weight(.bold)).foregroundStyle(NavColor.go)
-                    Text("\(RouteProgress.shortDistance(nav.progress?.remaining ?? 0)) · \(Date().addingTimeInterval(t).formatted(date: .omitted, time: .shortened))")
+                    Text("\(RouteProgress.shortDistance(nav.remainingDistance)) · \(Date().addingTimeInterval(t).formatted(date: .omitted, time: .shortened))")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
@@ -359,7 +359,7 @@ struct ArrivedCard: View {
             Image(systemName: "flag.checkered").font(.title2).foregroundStyle(NavColor.go)
             VStack(alignment: .leading) {
                 Text("You've arrived").font(.headline)
-                if let n = nav.destination?.name { Text(n).font(.subheadline).foregroundStyle(.secondary) }
+                if let n = CourseSession.shared.course?.name ?? nav.destination?.name { Text(n).font(.subheadline).foregroundStyle(.secondary) }
             }
             Spacer()
             Button("Done") { nav.end() }.buttonStyle(.borderedProminent).tint(NavColor.go)

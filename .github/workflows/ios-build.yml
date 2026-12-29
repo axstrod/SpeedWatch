@@ -226,6 +226,9 @@ jobs:
           shot leaderboard -SWTab garage -SWGarage leaderboard -SWBoardDemo YES
           shot my-drives -SWTab garage -SWGarage mydrives
           shot rank-card -SWTab garage -SWGarage rankcard
+          shot courses -SWTab roads -SWCourses list
+          shot course-detail -SWTab roads -SWCourses detail
+          shot course-builder -SWTab roads -SWCourses builder
           shot clubs -SWTab garage -SWGarage clubs
           shot crash-settings -SWTab garage -SWGarage crash
           shot crash-alert -SWCrashDemo YES

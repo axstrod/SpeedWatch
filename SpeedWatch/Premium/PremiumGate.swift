@@ -4,13 +4,14 @@ import SwiftUI
 /// marked Premium in the app). One list, used by the locked screens, the
 /// welcome page and You.
 enum PremiumFeature: String, CaseIterable, Identifiable {
-    case ask, moods, coach, apex, obd, trips, picker, ghost, bikes
+    case ask, moods, courses, coach, apex, obd, trips, picker, ghost, bikes
     var id: Self { self }
 
     var title: String {
         switch self {
         case .ask: "Describe your drive"
         case .moods: "All roads by mood"
+        case .courses: "Custom drives"
         case .coach: "Cornering coach"
         case .apex: "Apex coach"
         case .obd: "OBD-II link"
@@ -25,6 +26,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         switch self {
         case .ask: "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions. Up to 60 AI answers every 30 days; after that your phone picks the roads."
         case .moods: "Over 100 Bay Area roads sorted by mood, area and distance, and the best ones for each car in your garage. Free shows the same five roads for each mood."
+        case .courses: "Drop two or more pins, save the route as your own drive, and publish it so others can go for its course record. Records go to the smoothest run, never the fastest. Driving published drives is free."
         case .coach: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs."
         case .apex: "Combos, levels, personal bests and tips for smooth, clean corners on measured roads."
         case .obd: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives."
@@ -39,6 +41,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         switch self {
         case .ask: "text.bubble.fill"
         case .moods: "road.lanes.curved.right"
+        case .courses: "mappin.and.ellipse"
         case .coach: "gauge.with.dots.needle.67percent"
         case .apex: "trophy.fill"
         case .obd: "engine.combustion"

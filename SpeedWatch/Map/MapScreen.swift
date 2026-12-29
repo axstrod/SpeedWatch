@@ -199,6 +199,9 @@ struct MapScreen: View {
                 } else if nav.phase == .navigating {
                     NavigationBanner(nav: nav)
                     GhostPill()
+                    CourseRunBanner(nav: nav)
+                } else if nav.phase == .arrived {
+                    CourseRunBanner(nav: nav)
                 } else if nav.phase == .idle || nav.phase == .searching {
                     whereToBar
                     BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
@@ -345,6 +348,13 @@ struct MapScreen: View {
     /// Planned route(s): alternates in grey underneath, the chosen one in blue.
     @MapContentBuilder
     private var routeContent: some MapContent {
+        if isGuiding {
+            // A custom drive's road after the next pin.
+            ForEach(Array(nav.upcomingLines.enumerated()), id: \.offset) { _, line in
+                MapPolyline(coordinates: line)
+                    .stroke(NavColor.route.opacity(0.45), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            }
+        }
         if isGuiding && !nav.aheadLine.isEmpty {
             // Covered stretch fades to pale blue; the road ahead stays strong.
             if nav.traveledLine.count >= 2 {
