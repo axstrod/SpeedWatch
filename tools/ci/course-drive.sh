@@ -44,21 +44,28 @@ if [ "${DEBUGGER:-no}" = yes ]; then
   APPPID=$(pgrep -nf "SpeedWatch.app/SpeedWatch"); echo "App process $APPPID"
   sudo xcrun lldb --batch -p "$APPPID" -o "process handle SIGPIPE -n false -p true -s false" -o continue \
     -k "thread info" -k "bt 90" > lldb.out 2>&1 &
+  LLDB=$!
   sleep 25
+  tail -n +1 -f lldb.out | cut -c1-420 & TAIL=$!
 fi
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
 sleep 100; pic running
 # No pipe into grep -q: with pipefail the broken pipe looks like a closed app.
 alive() { local l; l=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null) || return 0; [[ $l == *"$ID"* ]]; }
-for _ in $(seq 130); do
+END=$((SECONDS + 840))
+while [ $SECONDS -lt $END ]; do
   grep -q "COURSE finished" course.out && break
+  P=$(pgrep -nf "SpeedWatch.app/SpeedWatch")
+  echo "$(date -u +%T) app ${P:-gone} MB $(ps -o rss= -p "${P:-0}" | awk '{print int($1/1024)}') cpu $(ps -o %cpu= -p "${P:-0}") said: $(grep -v "NAV ROUTE" course.out | tail -1 | cut -c1-90)"
+  [ -n "${LLDB:-}" ] && ! kill -0 "$LLDB" 2>/dev/null && { echo "THE DEBUGGER ENDED"; break; }
   if ! alive; then sleep 5; alive || { echo "THE APP CLOSED at $(date -u +%T)"; break; }; fi
-  sleep 5
+  sleep 8
 done
+grep -q "COURSE finished" course.out || sudo sample "$(pgrep -nf "SpeedWatch.app/SpeedWatch")" 2 2>/dev/null | head -70
+[ -n "${TAIL:-}" ] && kill "$TAIL" 2>/dev/null
 sleep 6; pic finished
 echo "== what the app said"; grep -vE "NAV ROUTE" course.out | tail -60 | cut -c1-300
 echo "== errors"; tail -25 course.err | cut -c1-400
-[ -f lldb.out ] && { echo "== debugger"; grep -v "^\[" lldb.out | tail -130 | cut -c1-420; }
 sleep 45   # crash reports are written a little later
 ls -lt ~/Library/Logs/DiagnosticReports | head -8
 find ~/Library/Logs/DiagnosticReports -name "SpeedWatch*" -newer "$START" 2>/dev/null | while read -r f; do
