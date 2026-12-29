@@ -223,6 +223,9 @@ jobs:
           shot story-card -SWTab garage -SWGarage story
           shot obd -SWTab garage -SWGarage obd
           shot badges -SWTab garage -SWGarage badges
+          shot leaderboard -SWTab garage -SWGarage leaderboard -SWBoardDemo YES
+          shot my-drives -SWTab garage -SWGarage mydrives
+          shot rank-card -SWTab garage -SWGarage rankcard
           shot clubs -SWTab garage -SWGarage clubs
           shot crash-settings -SWTab garage -SWGarage crash
           shot crash-alert -SWCrashDemo YES

@@ -90,6 +90,10 @@ final class HistoryStore {
         save()
     }
 
+    #if DEBUG
+    func setDemo(_ t: [TripRecord]) { trips = t }
+    #endif
+
     func trip(id: UUID) -> TripRecord? { trips.first { $0.id == id } }
 
     // MARK: Garage
