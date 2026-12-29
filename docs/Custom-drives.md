@@ -2,8 +2,8 @@
 
 Twisties > Custom drives and course records.
 
-- **Make a drive (Premium)**: tap 2 to 12 pins, or search. Apple Maps finds the road between them. Saved on the phone.
-- **Publish (Premium, checked by the server)**: name, note, road and pins. Pin names stay on the phone.
+- **Make a drive**: tap 2 to 12 pins, or search. Apple Maps finds the road between them. Saved on the phone. Free accounts keep 3 at a time; Premium has no limit.
+- **Publish**: an account's first 3 are free, counted for good, then Premium (John, 2026-12-28). The server counts and checks. Sends the name, note, road and pins. Pin names stay on the phone.
 - **Drive any published drive (free)**: guidance goes to the start, then pin to pin. All legs are fetched first, so losing signal doesn't stop it.
 - **Course record**: the smoothest run. A tie stays with the earlier one. Everyone's best is ranked; top 25 plus you.
 - **Your runs**: score, driving time and top speed, on the phone only.
@@ -28,8 +28,8 @@ Before publishing, pins within a quarter mile of a place where 3 or more drives 
 
 1. Merge after `claude/project-thread-x5c7bg` (Leaderboard); this branch contains it and needs migration 0019.
 2. Run `0021_courses.sql`. Adds only. Until then the app says published drives aren't open yet.
-3. Privacy page, "What you share": "If you publish a drive, our server stores its name, note, road and pins, and other signed-in users see them with your handle. If you put a score on a drive's leaderboard, it stores your best smoothness, how many runs you sent, and when your best and latest runs were; others see your handle, car, best score and its date. It never gets your speed or how long a run took. Stopping publishing deletes the drive and its leaderboard, and you can take your own score off."
-4. Terms #premium, App Store text and review notes: add "Custom drives" to the Premium list.
+3. Privacy page, "What you share": "If you publish a drive, our server stores its name, note, road and pins, and other signed-in users see them with your handle. If you put a score on a drive's leaderboard, it stores your best smoothness, how many runs you sent, how many drives you have published, and when your best and latest runs were; others see your handle, car, best score and its date. It never gets your speed or how long a run took. Stopping publishing deletes the drive and its leaderboard, and you can take your own score off."
+4. Terms #premium, App Store text and review notes: add "More custom drives" to the Premium list, with "first 3 published drives free" (the app's wording is in `PremiumGate.swift`).
 5. Update the App Store Premium feature list picture if it shows every feature.
 
 Tests: `SpeedWatchTests/CourseTests.swift`, `supabase/tests/courses.sql`.

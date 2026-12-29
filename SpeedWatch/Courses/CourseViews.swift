@@ -15,7 +15,7 @@ struct CoursesScreen: View {
     var body: some View {
         List {
             Section {
-                NavigationLink { PremiumGate(.courses) { CourseBuilderScreen(origin: origin) } } label: {
+                NavigationLink { MakeCourseGate(origin: origin, hasRoom: hasRoom) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
@@ -23,17 +23,17 @@ struct CoursesScreen: View {
                             Text("Drop two or more pins on the map.").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        PremiumCrown()
+                        if !hasRoom { PremiumCrown() }
                     }
                 }
                 .accessibilityIdentifier("newCourse")
             } footer: {
-                Text("Driving published drives is free. Making and publishing your own is Premium.")
+                Text("Driving published drives is free. So are your first \(CourseMath.freeDrives) drives, saved and published. Premium adds more.")
             }
             if !store.records.isEmpty {
                 Section("Your drives") {
                     ForEach(store.records.sorted { $0.createdAt > $1.createdAt }) { c in
-                        NavigationLink { PremiumGate(.courses) { CourseDetailView(source: .saved(c.id), origin: origin) } } label: { savedRow(c) }
+                        NavigationLink { CourseDetailView(source: .saved(c.id), origin: origin) } label: { savedRow(c) }
                     }
                 }
             }
@@ -65,10 +65,22 @@ struct CoursesScreen: View {
         }
         .onAppear {
             // CI: -SWCourses list | detail | builder
-            if let d = UserDefaults.standard.string(forKey: "SWCourses"), d != "list", debug == nil { debug = d }
+            if let d = UserDefaults.standard.string(forKey: "SWCourses"), d != "list", d != "drive", debug == nil { debug = d }
+        }
+        // CI: -SWCourses drive guides through the demo drive while the simulator moves along it.
+        .task {
+            guard UserDefaults.standard.string(forKey: "SWCourses") == "drive", !CourseSession.shared.isOn else { return }
+            let c = CourseBoards.demoCourse
+            guard let here = await OneShotLocation().fix(), let plan = await CourseRouter.plan(c, from: here.coordinate) else {
+                print("SpeedWatch COURSE no plan"); fflush(stdout); return
+            }
+            print("SpeedWatch COURSE plan legs=\(plan.legs.count) covered=\(plan.covered)"); fflush(stdout)
+            CourseSession.shared.drive(c, legs: plan.legs, post: false)
         }
         #endif
     }
+
+    private var hasRoom: Bool { store.records.count < CourseMath.freeDrives }
 
     private func refresh() async {
         await boards.send()
@@ -113,6 +125,22 @@ struct PublishedCourseRow: View {
 }
 
 // MARK: - Making one
+
+/// The first few drives are free to make; after that it's Premium. What was
+/// true on opening holds, so saving the third one doesn't flash the plans page.
+private struct MakeCourseGate: View {
+    let origin: CLLocationCoordinate2D
+    @State private var allowed: Bool
+
+    init(origin: CLLocationCoordinate2D, hasRoom: Bool) {
+        self.origin = origin
+        _allowed = State(initialValue: hasRoom)
+    }
+
+    var body: some View {
+        if allowed || Premium.isActive { CourseBuilderScreen(origin: origin) } else { PaywallView(feature: .courses) }
+    }
+}
 
 struct CourseBuilderScreen: View {
     let origin: CLLocationCoordinate2D
@@ -645,6 +673,8 @@ struct PublishCourseSheet: View {
     @State private var working = false
     @State private var problem: String?
     @State private var needsProfile = false
+    @State private var quota: CourseBoards.Quota?
+    @State private var showPlans = false
     @Environment(\.dismiss) private var dismiss
 
     init(course: Course, history: HistoryStore = .shared, done: @escaping () -> Void) {
@@ -675,11 +705,22 @@ struct PublishCourseSheet: View {
                     Toggle("Every pin is a public place, not anyone's home or work", isOn: $publicPlaces)
                         .accessibilityIdentifier("publicPlaces")
                 } header: { Text("Keep homes private") }
+                if case .left(let n) = quota, !Premium.isActive {
+                    Section {
+                        if n > 0 {
+                            Text("This uses 1 of your \(n) free published drive\(n == 1 ? "" : "s") left. Taking it down later doesn't give it back.")
+                                .font(.subheadline)
+                        } else {
+                            Text("You've used your \(CourseMath.freeDrives) free published drives.").font(.subheadline)
+                            Button { showPlans = true } label: { Label("Publish more with Premium", systemImage: "crown.fill") }
+                        }
+                    }
+                }
                 Section {
                     Button { Task { await publish() } } label: {
                         Group { if working { ProgressView() } else { Text("Publish") } }.font(.headline).frame(maxWidth: .infinity)
                     }
-                    .disabled(working || !publicPlaces || !(3...60).contains(trimmed.count))
+                    .disabled(working || !publicPlaces || (quota == .left(0) && !Premium.isActive) || !(3...60).contains(trimmed.count))
                     .accessibilityIdentifier("confirmPublish")
                     if let problem { Text(problem).font(.footnote).foregroundStyle(.orange) }
                 } footer: {
@@ -690,6 +731,8 @@ struct PublishCourseSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .sheet(isPresented: $needsProfile) { ProfileSetupSheet(community: .shared) { Task { await publish() } } }
+            .sheet(isPresented: $showPlans) { PaywallSheet(feature: .courses) }
+            .task { quota = await CourseBoards.shared.quota() }
         }
     }
 

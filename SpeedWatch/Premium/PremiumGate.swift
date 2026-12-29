@@ -11,7 +11,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         switch self {
         case .ask: "Describe your drive"
         case .moods: "All roads by mood"
-        case .courses: "Custom drives"
+        case .courses: "More custom drives"
         case .coach: "Cornering coach"
         case .apex: "Apex coach"
         case .obd: "OBD-II link"
@@ -26,7 +26,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         switch self {
         case .ask: "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions. Up to 60 AI answers every 30 days; after that your phone picks the roads."
         case .moods: "Over 100 Bay Area roads sorted by mood, area and distance, and the best ones for each car in your garage. Free shows the same five roads for each mood."
-        case .courses: "Drop two or more pins, save the route as your own drive, and publish it so others can go for its course record. Records go to the smoothest run, never the fastest. Driving published drives is free."
+        case .courses: "Make and publish as many of your own drives as you like, and let others go for the course record. Free includes 3 saved drives and your first 3 published. Driving other people's is always free."
         case .coach: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs."
         case .apex: "Combos, levels, personal bests and tips for smooth, clean corners on measured roads."
         case .obd: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives."

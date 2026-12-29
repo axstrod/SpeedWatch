@@ -32,8 +32,19 @@ set local role authenticated;
 select t.refused('select * from courses', 'permission denied');
 select t.refused('select * from course_efforts', 'permission denied');
 select t.refused('select valid_points(''[]'', 0, 1)', 'permission denied');
-select t.act(3); select t.refused('select t.pub(1)', 'needs Premium');
-select t.act(2); select t.refused('select t.pub(1)', 'needs Premium');          -- ran out yesterday
+select t.refused('select * from course_publish_counts', 'permission denied');
+-- Three free, counted for good; Premium that ran out yesterday is the same as none.
+select t.act(2);
+select t.want(free_course_publishes_left() = 3, 'three free to start');
+select t.pub(1) as f \gset
+select t.want(t.pub(1) = :'f' and free_course_publishes_left() = 2, 'a retry does not use up a free one');
+select unpublish_course(:'f');
+select t.want(free_course_publishes_left() = 2, 'taking one down does not give it back');
+select t.pub(2), t.pub(3) as g \gset
+select t.refused('select t.pub(4)', 'more needs Premium');
+select t.want(t.pub(3) = :'g', 'a retry of the last free one still works');
+select t.want(free_course_publishes_left() = 0, 'none left');
+select unpublish_course(id) from course_feed(37.3, -121.9);
 select t.act(40); select t.refused('select t.pub(1)', 'pick a handle');
 select t.act(1);
 select t.refused($q$select t.pub(1, line => '[[37.2,-121.8]]')$q$, 'can''t be published');
@@ -42,6 +53,7 @@ select t.refused($q$select t.pub(1, line => '[[37.2,-121.8],["x",-121.8]]')$q$, 
 select t.refused($q$select t.pub(1, line => '{"a":1}')$q$, 'can''t be published');
 select t.refused($q$select t.pub(1, title => ' a ')$q$, 'check constraint');
 select t.refused($q$select t.pub(1, title => 'fuuuck this road')$q$, 'words we don''t allow');
+select t.want(free_course_publishes_left() is null, 'no limit with Premium');
 select t.pub(1) as c \gset
 select t.want(t.pub(1) = :'c', 'publishing twice gives the same drive');
 select t.want((select count(*) = 1 and bool_and(status = 'visible') and bool_and(local_id is not null) from course_feed(37.3, -121.9)), 'author sees it once');

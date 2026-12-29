@@ -134,6 +134,16 @@ final class CourseBoards {
 
     // MARK: Publish
 
+    enum Quota: Equatable { case unlimited, left(Int) }
+
+    /// How many free published drives are left. nil when the server can't be asked.
+    func quota() async -> Quota? {
+        if Premium.isActive { return .unlimited }
+        guard let d = try? await call("free_course_publishes_left"),
+              let n = try? JSONSerialization.jsonObject(with: d, options: .fragmentsAllowed) else { return nil }
+        return (n as? Int).map(Quota.left) ?? .unlimited
+    }
+
     /// Sends the road and pins without the pins' names.
     func publish(_ c: Course, blurb: String) async throws {
         try await Community.shared.ensureSignedIn()

@@ -68,6 +68,8 @@ final class CourseStore: RecordStore {
 enum CourseMath {
     static let metresPerMile = 1609.344
     static let maxPins = 12
+    /// Free accounts: this many saved drives at a time, and as many published ever.
+    static let freeDrives = 3
     static let publishMiles = 1.0...150.0
     static let publishCorners = 3
     /// A pin this close to where drives keep starting or ending may be a home.

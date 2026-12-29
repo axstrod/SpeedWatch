@@ -1,10 +1,11 @@
 -- CurveCrew backend, migration 0021: custom drives and course records.
---   * Premium members publish a drive they made from pins; anyone can drive it
+--   * People publish drives they made from pins; anyone can drive them for free.
+--     Each account's first 3 published drives are free, more need Premium.
 --   * Each published drive has a course record: the SMOOTHEST run. Never the
 --     fastest. No time and no speed is sent, stored or shown.
 --   * Published drives can be reported, hidden and blocked like other posts
 -- Paste into Supabase > SQL Editor > New query, Run once. Safe to re-run.
--- Only adds things: 2 tables, their functions, and 'course' as something you can report.
+-- Only adds things: 3 tables, their functions, and 'course' as something you can report.
 -- Needs 0012, 0016, 0017 and 0019.
 
 create table if not exists public.courses (
@@ -42,6 +43,15 @@ create table if not exists public.course_efforts (
 create index if not exists course_efforts_user on public.course_efforts (user_id);
 alter table public.course_efforts enable row level security;
 revoke all on public.course_efforts from anon, authenticated;
+
+-- How many drives each account has ever published. Taking one down doesn't give
+-- the free one back. No policies: only publish_course writes it.
+create table if not exists public.course_publish_counts (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  published int not null default 0
+);
+alter table public.course_publish_counts enable row level security;
+revoke all on public.course_publish_counts from anon, authenticated;
 
 -- Posting limit (0011) and word filter (0017).
 create index if not exists courses_poster_time on public.courses (author, created_at desc);
@@ -109,7 +119,14 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.can_see_course(uuid) from public, anon, authenticated;
 
--- ---------------------------------------------------------------- publish (Premium)
+-- ---------------------------------------------------------------- publish (3 free, then Premium)
+-- How many of your 3 free ones are left, or null with Premium (no limit but the 50).
+create or replace function public.free_course_publishes_left() returns int
+language sql stable security definer set search_path = public as $$
+  select case when public.premium_purchase(auth.uid()) is not null or public.is_admin() then null
+         else greatest(0, 3 - coalesce((select published from course_publish_counts where user_id = auth.uid()), 0)) end
+$$;
+
 create or replace function public.publish_course(p_local_id uuid, p_name text, p_blurb text, p_line jsonb, p_pins jsonb,
                                                  p_miles numeric, p_corners int, p_expected_seconds int)
 returns uuid language plpgsql security definer set search_path = public as $$
@@ -117,7 +134,6 @@ declare me uuid := auth.uid(); new_id uuid;
 begin
   if me is null then raise exception 'not signed in'; end if;
   if not exists (select 1 from profiles where id = me) then raise exception 'pick a handle first'; end if;
-  if public.premium_purchase(me) is null and not public.is_admin() then raise exception 'publishing drives needs Premium'; end if;
   if not public.valid_points(p_line, 2, 4000) or not public.valid_points(p_pins, 2, 25) then
     raise exception 'that route can''t be published';
   end if;
@@ -125,11 +141,16 @@ begin
   -- A double tap, or a retry after a lost answer: the drive is already up.
   select id into new_id from courses where author = me and local_id = p_local_id;
   if found then return new_id; end if;
+  if public.free_course_publishes_left() = 0 then
+    raise exception 'you''ve used your 3 free published drives. Publishing more needs Premium';
+  end if;
   if (select count(*) from courses where author = me) >= 50 then raise exception 'you have 50 published drives already'; end if;
   insert into courses (author, local_id, name, blurb, line, pins, start_lat, start_lng, miles, corners, expected_seconds)
   values (me, p_local_id, btrim(p_name), nullif(btrim(p_blurb), ''), p_line, p_pins,
           (p_line -> 0 ->> 0)::float8, (p_line -> 0 ->> 1)::float8, p_miles, p_corners, p_expected_seconds)
   returning id into new_id;
+  insert into course_publish_counts (user_id, published) values (me, 1)
+  on conflict (user_id) do update set published = course_publish_counts.published + 1;
   -- Same approval rule as posts and builds.
   if (select value from app_settings where key = 'auto_approve') = 'true' then
     update courses set status = 'visible' where id = new_id;
@@ -256,7 +277,7 @@ $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['publish_course(uuid, text, text, jsonb, jsonb, numeric, int, int)', 'unpublish_course(uuid)',
+  foreach f in array array['publish_course(uuid, text, text, jsonb, jsonb, numeric, int, int)', 'unpublish_course(uuid)', 'free_course_publishes_left()',
                            'course_feed(double precision, double precision, int, int)', 'course_route(uuid)',
                            'course_board(uuid)', 'submit_course_effort(uuid, numeric, int, timestamptz)', 'remove_course_effort(uuid)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon';

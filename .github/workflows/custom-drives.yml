@@ -1,0 +1,33 @@
+name: Custom drives
+
+# Unit tests, pictures of the custom drives screens and a simulated run.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Courses/**'
+      - 'SpeedWatchTests/CourseTests.swift'
+      - 'tools/ci/course-drive.sh'
+      - '.github/workflows/custom-drives.yml'
+
+concurrency:
+  group: custom-drives-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  drives:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - name: Unit tests
+        id: unit
+        run: tools/ci/unit-tests.sh
+      - name: Pictures and a simulated run
+        if: ${{ !cancelled() && hashFiles('build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist') != '' }}
+        timeout-minutes: 30
+        run: tools/ci/course-drive.sh
