@@ -30,12 +30,22 @@ pic() {
 }
 launch() {
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
-  xcrun simctl launch --stdout="$PWD/course.out" --stderr="$PWD/course.err" "$UDID" $ID -SWTab roads -SWCourses "$1" >/dev/null &
+  xcrun simctl launch --stdout="$PWD/course.out" --stderr="$PWD/course.err" "$UDID" $ID -SWTab roads -SWCourses "$@" >/dev/null &
 }
 START=$(mktemp)
 [ "${PICTURES:-yes}" = yes ] && for s in list detail builder; do launch $s; sleep 45; pic "$s"; done
 : > course.out
-launch drive
+# The live map gets its own short picture; a long moving map crashes the test Mac's
+# simulated graphics (SimMetalHost) and iOS then closes the app.
+if [ "${PICTURES:-yes}" = yes ]; then
+  launch drive
+  for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; sleep 3; done
+  xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
+  sleep 50; pic running
+  xcrun simctl location "$UDID" set "${LINE%% *}"
+fi
+: > course.out
+if [ "${DEBUGGER:-no}" = yes ]; then launch drive; else launch drive -SWCoursesNoMap YES; fi
 for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; sleep 3; done
 sleep 8
 # A debugger says where the app stopped even when no crash report is written.
@@ -50,7 +60,6 @@ if [ "${DEBUGGER:-no}" = yes ]; then
   tail -n +1 -f lldb.out | cut -c1-420 & TAIL=$!
 fi
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
-[ "${DEBUGGER:-no}" = yes ] || sleep 100; pic running
 # No pipe into grep -q: with pipefail the broken pipe looks like a closed app.
 alive() { local l; l=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null) || return 0; [[ $l == *"$ID"* ]]; }
 END=$((SECONDS + $([ "${DEBUGGER:-no}" = yes ] && echo 300 || echo 840)))

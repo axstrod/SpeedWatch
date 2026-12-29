@@ -76,6 +76,17 @@ struct CoursesScreen: View {
             }
             print("SpeedWatch COURSE plan legs=\(plan.legs.count) covered=\(plan.covered)"); fflush(stdout)
             CourseSession.shared.drive(c, legs: plan.legs, post: false)
+            // The test Macs' simulated graphics give out on a long moving map, which ends
+            // the app. So the whole run is driven from another tab, back on the map at the end.
+            guard UserDefaults.standard.bool(forKey: "SWCoursesNoMap") else { return }
+            Task { @MainActor in
+                AppRouter.shared.tab = .garage
+                while CourseSession.shared.isOn {
+                    if case .done = CourseSession.shared.phase { break }
+                    try? await Task.sleep(for: .seconds(1))
+                }
+                AppRouter.shared.tab = .drive
+            }
         }
         #endif
     }
