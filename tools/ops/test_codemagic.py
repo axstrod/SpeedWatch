@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
 """Checks that a build is refused when it would eat into the spare minutes."""
-import contextlib, io
+import contextlib, datetime, io
 import codemagic as c
+
+# The older API answers with 30 builds at a time; all of this month's must count.
+month = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m")
+many = [{"_id": n, "status": "finished", "workflowId": "tests", "startedAt": f"{month}-01T00:00:00+00:00",
+         "finishedAt": f"{month}-01T00:02:00+00:00"} for n in range(65)]
+with contextlib.redirect_stdout(io.StringIO()):
+    pages = c.month_builds({"id": "a"}, lambda q: many[int(q.partition("&skip=")[2] or 0):][:30])
+    stuck = c.month_builds({"id": "a"}, lambda q: many[:30])
+assert len(pages[0]) == 65 and round(c.likely_total(pages[1])) == 130
+assert stuck is None                                               # can't see them all
 
 sent = []
 c.app = lambda: {"id": "a"}
