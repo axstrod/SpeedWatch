@@ -18,6 +18,9 @@ struct RootView: View {
     @State private var night = NightDrive.shared
     @Environment(\.requestReview) private var requestReview
     @State private var showSplash = SplashView.wanted
+    #if DEBUG
+    @State private var showConvoyDemo = false
+    #endif
 
     var body: some View {
         let _ = crashCount("root")
@@ -126,6 +129,7 @@ struct RootView: View {
             }
         }
         #if DEBUG
+        .fullScreenCover(isPresented: $showConvoyDemo) { ConvoyMapView { showConvoyDemo = false } }
         .task { applyDebugLaunchArguments() }
         #endif
     }
@@ -151,6 +155,11 @@ struct RootView: View {
         case "you": router.tab = .garage; router.showYou = true
         case "bike": router.tab = .bike
         default: break
+        }
+        if d.bool(forKey: "SWConvoyDemo") {
+            ConvoySession.shared.demo()
+            // NO leaves the map closed, to see the line on the Drive map.
+            if d.object(forKey: "SWConvoyMap") == nil { showConvoyDemo = true } else { AppModel.shared.trip.start() }
         }
         if d.bool(forKey: "SWCrashDemo") { CrashDetector.shared.trigger(test: true) }
         if d.bool(forKey: "SWScenicCheck") {

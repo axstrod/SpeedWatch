@@ -165,6 +165,14 @@ final class ConvoySession {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var startedTrip = false
     @ObservationIgnored private var lastSent: CLLocation?
+    @ObservationIgnored private var lastSentAt = Date.distantPast
+    @ObservationIgnored private var ticking = false
+    @ObservationIgnored private var monitor = ConvoyMonitor()
+    /// Everyone else's place in the convoy, front first.
+    private(set) var gaps: [ConvoyGap] = []
+    /// The latest heads-up ("Alex dropped back..."), cleared after 15 seconds.
+    private(set) var notice: String?
+    @ObservationIgnored private var noticeAt = Date.distantPast
     var api: Supabase { .shared }
     var isLeader: Bool { convoy.map { $0.leader.uuidString.lowercased() == api.session?.userID.lowercased() } ?? false }
 
@@ -196,6 +204,7 @@ final class ConvoySession {
 
     private func begin(_ v: Convoy) {
         convoy = v
+        clear()
         let trip = AppModel.shared.trip
         if !trip.isActive { trip.start(); startedTrip = trip.isActive }
         timer?.invalidate()
@@ -210,32 +219,84 @@ final class ConvoySession {
         guard let v = convoy else { return }
         timer?.invalidate(); timer = nil
         _ = await call("rpc/leave_convoy", ["p_convoy": v.id.uuidString])
-        convoy = nil; others = []
+        convoy = nil; clear()
         if startedTrip { AppModel.shared.trip.stop(); startedTrip = false }
     }
 
+    private func clear() {
+        others = []; gaps = []; notice = nil
+        monitor = ConvoyMonitor()
+        lastSent = nil; lastSentAt = .distantPast
+    }
+
+    /// Works out the gaps and says who dropped back or stopped.
+    private func updateGaps(now: Date = Date()) {
+        if now.timeIntervalSince(noticeAt) > 15 { notice = nil }
+        let me = AppModel.shared.trip.location.fix.flatMap { l -> ConvoyMonitor.Me? in
+            // A parked phone gets no new fixes, but it's still there now. At road
+            // speed, no new fix means GPS is lost and the gaps would be wrong.
+            let parked = l.speed < 8
+            guard parked || now.timeIntervalSince(l.timestamp) < 15 else { return nil }
+            return ConvoyMonitor.Me(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
+                                    course: l.course >= 0 ? l.course : nil, at: parked ? now : l.timestamp)
+        }
+        let reports = others.map {
+            ConvoyMonitor.Report(id: $0.userID, name: $0.profiles?.handle ?? "A friend",
+                                 lat: $0.lat, lng: $0.lng, heading: $0.heading, at: $0.updatedAt)
+        }
+        let r = monitor.update(me: me, friends: reports, now: now)
+        gaps = r.gaps
+        if let text = ConvoyMonitor.spoken(r.alerts) {
+            notice = text; noticeAt = now
+            AppModel.shared.trip.speak(text)
+        }
+    }
+
     private func tick() async {
-        guard let v = convoy else { return }
+        guard let v = convoy, !ticking else { return }
+        ticking = true
+        defer { ticking = false }
         if let l = AppModel.shared.trip.location.fix, l.horizontalAccuracy < 100,
-           lastSent.map({ l.distance(from: $0) > 5 || l.timestamp.timeIntervalSince($0.timestamp) > 20 }) ?? true {
+           ConvoyMonitor.shouldSend(moved: lastSent.map { l.distance(from: $0) }, sinceSent: Date().timeIntervalSince(lastSentAt),
+                                    fixAge: Date().timeIntervalSince(l.timestamp), fixSpeed: l.speed) {
             let ok = await call("rpc/update_convoy_position", [
                 "p_convoy": v.id.uuidString, "p_lat": l.coordinate.latitude, "p_lng": l.coordinate.longitude,
                 "p_heading": l.course >= 0 ? (l.course as Any) : (NSNull() as Any),
             ]) != nil
-            if ok { lastSent = l }
+            if ok { lastSent = l; lastSentAt = Date() }
             if !ok, errorText?.contains("ended") == true { await endedByLeader() ; return }
         }
         do {
             let d = try await api.rest("convoy_positions?select=user_id,lat,lng,heading,updated_at,profiles(handle,car)&convoy_id=eq.\(v.id)")
             let me = api.session?.userID.lowercased()
+            guard convoy?.id == v.id else { return }   // left while this was loading
             others = ((try? Community.decoder.decode([ConvoyPosition].self, from: d)) ?? [])
                 .filter { $0.userID.uuidString.lowercased() != me }
         } catch {}
+        guard convoy?.id == v.id else { return }
+        updateGaps()
     }
+
+    #if DEBUG
+    /// Made-up friends for screenshots (-SWConvoyDemo YES).
+    func demo() {
+        func friend(_ name: String, _ place: ConvoyGap.Place, stopped: Bool = false, silent: Int? = nil) -> ConvoyGap {
+            ConvoyGap(id: UUID(), name: name, place: place, stopped: stopped, silent: silent)
+        }
+        convoy = Convoy(id: UUID(), name: "Sunday Hicks run", leader: UUID(), code: "K7M2QX", startedAt: .now)
+        gaps = [friend("maya_gr86", .ahead(700)), friend("k20_dan", .together), friend("alex", .behind(1_300), stopped: true),
+                friend("sam_miata", .away(2_900), silent: 45)]
+        for (i, g) in gaps.enumerated() {
+            others.append(ConvoyPosition(userID: g.id, lat: 37.338 + Double(i) * 0.004 - 0.006, lng: -121.886 + Double(i) * 0.003 - 0.004,
+                                         heading: 140, updatedAt: .now, profiles: nil))
+        }
+        notice = ConvoyMonitor.spoken([.stopped(name: "alex", place: .behind(1_300))])
+    }
+    #endif
 
     private func endedByLeader() async {
         timer?.invalidate(); timer = nil
-        convoy = nil; others = []
+        convoy = nil; clear()
         if startedTrip { AppModel.shared.trip.stop(); startedTrip = false }
         AppModel.shared.trip.speak("The convoy has ended.")
     }
@@ -280,7 +341,7 @@ struct ClubsScreen: View {
             } header: {
                 Text("Convoy")
             } footer: {
-                Text("Everyone in the convoy sees each other on the map. Positions are shared only with them, only while it runs, and deleted when it ends.")
+                Text("Everyone in the convoy sees each other on the map and how far ahead or behind they are. You hear when someone drops back or stops. Speeds are never shown. Positions are shared only with them, only while it runs, and deleted when it ends.")
             }
             Section("Your clubs") {
                 if store.clubs.isEmpty { Text("No clubs yet.").foregroundStyle(.secondary) }
@@ -430,13 +491,22 @@ struct ConvoyMapView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            HStack(spacing: 12) {
-                Button { onClose() } label: { Text("Hide map").frame(maxWidth: .infinity, minHeight: 50) }
-                    .buttonStyle(.bordered)
-                Button(role: .destructive) { confirmLeave = true } label: {
-                    Text(convoy.isLeader ? "End convoy" : "Leave").frame(maxWidth: .infinity, minHeight: 50)
+            VStack(spacing: 10) {
+                if let n = convoy.notice {
+                    Label(n, systemImage: "bell.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12).dashPanel()
                 }
-                .buttonStyle(.borderedProminent).tint(.red)
+                if !convoy.gaps.isEmpty { ConvoyGapList(gaps: convoy.gaps) }
+                HStack(spacing: 12) {
+                    Button { onClose() } label: { Text("Hide map").frame(maxWidth: .infinity, minHeight: 50) }
+                        .buttonStyle(.bordered)
+                    Button(role: .destructive) { confirmLeave = true } label: {
+                        Text(convoy.isLeader ? "End convoy" : "Leave").frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.borderedProminent).tint(.red)
+                }
             }
             .padding()
         }
@@ -445,5 +515,83 @@ struct ConvoyMapView: View {
         }
         .preferredColorScheme(.dark)
         .onChange(of: convoy.convoy == nil) { _, ended in if ended { onClose() } }
+    }
+}
+
+/// Everyone else in the convoy, front first, with how far ahead or behind they are.
+struct ConvoyGapList: View {
+    let gaps: [ConvoyGap]
+    /// Four rows; a bigger convoy scrolls.
+    private static let shown = 4
+
+    var body: some View {
+        Group {
+            if gaps.count > Self.shown {
+                ScrollView { rows }.frame(height: 176)
+            } else {
+                rows
+            }
+        }
+        .dashPanel()
+        .accessibilityIdentifier("convoyGaps")
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(gaps) { g in
+                HStack(spacing: 10) {
+                    Image(systemName: Self.icon(g))
+                        .foregroundStyle(g.silent != nil ? Color.secondary : g.stopped ? Color.orange : Theme.accent)
+                        .frame(width: 24)
+                    Text("@\(g.name)").font(.headline).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(g.text)
+                        .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(g.silent != nil ? Color.secondary : g.stopped ? Color.orange : Color.primary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    static func icon(_ g: ConvoyGap) -> String {
+        if g.silent != nil { return "antenna.radiowaves.left.and.right.slash" }
+        if g.stopped { return "pause.circle.fill" }
+        switch g.place {
+        case .together: return "car.2.fill"
+        case .ahead: return "arrow.up"
+        case .behind: return "arrow.down"
+        case .away: return "arrow.triangle.branch"
+        }
+    }
+}
+
+/// One line for the Drive map while a convoy runs: the nearest friend ahead
+/// and the nearest behind.
+struct ConvoyStrip: View {
+    let gaps: [ConvoyGap]
+
+    var body: some View {
+        if let line = Self.line(gaps) {
+            Label(line, systemImage: "car.2.fill")
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("convoyStrip")
+        }
+    }
+
+    static func line(_ gaps: [ConvoyGap]) -> String? {
+        let heard = gaps.filter { $0.silent == nil }
+        let ahead = heard.last { if case .ahead = $0.place { true } else { false } }
+        let behind = heard.first { if case .behind = $0.place { true } else { false } }
+        let picks = [ahead, behind].compactMap { $0 }
+        guard !picks.isEmpty else {
+            return heard.contains { $0.place == .together } ? "Convoy together" : nil
+        }
+        return picks.map { "\($0.name) \($0.placeText)" }.joined(separator: " · ")
     }
 }
