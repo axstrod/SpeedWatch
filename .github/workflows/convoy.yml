@@ -1,0 +1,35 @@
+name: Convoy gaps
+
+# Quick check of the convoy distances and heads-ups, with two screenshots.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Community/Clubs.swift'
+      - 'SpeedWatch/Community/ConvoyGaps.swift'
+      - 'SpeedWatchTests/ConvoyGapsTests.swift'
+      - 'SpeedWatchUITests/ConvoyUITests.swift'
+      - 'tools/ci/convoy-tests.sh'
+      - '.github/workflows/convoy.yml'
+
+concurrency:
+  group: convoy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  convoy:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, shots]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/convoy-tests.sh
