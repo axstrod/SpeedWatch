@@ -65,6 +65,11 @@ done
 grep -q "COURSE finished" course.out || sudo sample "$(pgrep -nf "SpeedWatch.app/SpeedWatch")" 2 2>/dev/null | head -70
 [ -n "${TAIL:-}" ] && kill "$TAIL" 2>/dev/null
 sleep 6; pic finished
+# Why iOS ended the app, when it did (no crash report is written for that).
+grep -q "COURSE finished" course.out || { echo "== what iOS said about the app"
+  xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate '(process == "SpringBoard" OR process == "runningboardd" OR process == "ReportCrash" OR process == "launchd_sim") AND eventMessage CONTAINS[c] "axstrod" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "kill" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "signal")' 2>&1 | tail -30 | cut -c1-700
+  echo "== last errors in the app"
+  xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'process == "SpeedWatch" AND messageType >= 16' 2>&1 | tail -30 | cut -c1-500; }
 echo "== what the app said"; grep -vE "NAV ROUTE" course.out | tail -60 | cut -c1-300
 echo "== errors"; tail -25 course.err | cut -c1-400
 sleep 45   # crash reports are written a little later
