@@ -27,6 +27,16 @@ enum TripStitch {
             out.stoppedSeconds = (prev.stoppedSeconds ?? 0) + (next.stoppedSeconds ?? 0) + gap
         }
         out.repairedGaps = nil
+        if let a = prev.smooth, let b = next.smooth {
+            let n = Double(prev.smoothInputs ?? 1), m = Double(next.smoothInputs ?? 1)
+            out.smooth = (a * n + b * m) / max(1, n + m)
+        } else {
+            out.smooth = prev.smooth ?? next.smooth
+        }
+        if out.smooth != nil {
+            out.smoothInputs = (prev.smoothInputs ?? 0) + (next.smoothInputs ?? 0)
+            out.turns = (prev.turns ?? 0) + (next.turns ?? 0)
+        }
         out.isBusiness = prev.isBusiness || next.isBusiness
         out.updatedAt = Date()
         return out

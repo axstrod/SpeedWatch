@@ -21,11 +21,88 @@ workflows:
   tests:
     name: CurveCrew tests
     instance_type: mac_mini_m2
-    max_build_duration: 30
+    max_build_duration: 40
     environment:
       xcode: 26.4
     scripts:
       - name: Run the unit tests
         script: tools/ci/unit-tests.sh
+      - name: Tap places, cameras and drive notifications
+        script: tools/ci/tap-tests.sh
     artifacts:
       - unit.log
+      - taps.log
+      - uishots/*.png
+
+  premium:
+    name: CurveCrew Premium page
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+      vars:
+        NEED_STORE: 1
+    scripts:
+      - name: Scroll the Premium page and restore, in a Release build
+        script: tools/ci/premium-tests.sh
+    artifacts:
+      - premium.log
+      - crashes/*.ips
+      - uishots/*.png
+
+  youpage:
+    name: CurveCrew You page
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: 27.0
+      vars:
+        AS_SDK: 26.4
+        TESTS: YouPageUITests
+    scripts:
+      - name: Open and scroll You on iOS 27
+        script: tools/ci/garage-tests.sh
+    artifacts:
+      - report.txt
+      - garage.log
+      - memory.csv
+      - crashes/*.ips
+      - uishots/*.png
+
+  # The heatmap's colors (picture) and its memory, on the Drive map and behind Garage.
+  heatmap:
+    name: CurveCrew heatmap
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: 26.4
+      vars:
+        TESTS: GarageMemoryUITests/test7_HeatmapInView GarageMemoryUITests/test6_SatelliteHeatmapRemoved
+    scripts:
+      - name: Heatmap colors and memory
+        script: tools/ci/garage-tests.sh
+    artifacts:
+      - report.txt
+      - garage.log
+      - memory.csv
+      - uishots/*.png
+
+  # A test build that explains why it closed. Never pick it for the App Store.
+  crashreport:
+    name: CurveCrew crash report build
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+      vars:
+        CRASH_REPORT: "1"
+      groups:
+        - appstore
+    scripts:
+      - name: Build the app
+        script: tools/ci/testflight.sh archive
+      - name: Sign and upload to TestFlight
+        script: tools/ci/testflight.sh upload
+    artifacts:
+      - archive.log
+      - SpeedWatch.dSYM.zip

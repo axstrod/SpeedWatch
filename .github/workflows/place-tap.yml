@@ -1,0 +1,51 @@
+name: Map taps
+
+# Quick check that places and camera pins on the Drive map answer a tap.
+# The full suite in ios-build.yml runs these too, but takes over an hour.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Map/**'
+      - 'SpeedWatch/Cameras/CameraLayer.swift'
+      - 'SpeedWatchUITests/PlaceTapUITests.swift'
+      - 'SpeedWatchUITests/DriveSummaryUITests.swift'
+      - 'SpeedWatch/History/DriveSummary.swift'
+      - 'SpeedWatch/Trip/DriveNotifier.swift'
+      - 'tools/ci/tap-tests.sh'
+      - '.github/workflows/place-tap.yml'
+
+concurrency:
+  group: place-tap-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  taps:
+    # Any kind of Mac can be out of stock for hours, so ask for all.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+      - name: Tap tests
+        timeout-minutes: 65
+        run: tools/ci/tap-tests.sh
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done

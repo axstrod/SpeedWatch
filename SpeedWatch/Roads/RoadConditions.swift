@@ -292,13 +292,21 @@ actor ConditionsService {
     private func closures() async throws -> [Closure] {
         if let (at, c) = closureFeed, Date().timeIntervalSince(at) < 600 { return c }
         var all: [Closure] = []
-        for d in ["d4", "d5"] {
-            let url = URL(string: "https://cwwp2.dot.ca.gov/data/\(d)/lcs/lcsStatusToday.json")!
-            guard let (data, _) = try? await URLSession.shared.data(for: request(url)) else { continue }
+        for (d, dd) in [("d4", "D04"), ("d5", "D05")] {
+            let url = URL(string: "https://cwwp2.dot.ca.gov/data/\(d)/lcs/lcsStatus\(dd).json")!
+            // A failed read must not look like "No closures", so it throws.
+            let (data, response) = try await URLSession.shared.data(for: request(url))
+            guard (response as? HTTPURLResponse)?.statusCode == 200, Self.isFeed(data) else { throw URLError(.badServerResponse) }
+            crashCount("closures \(d) \(data.count / 1_048_576) MB downloaded")
             all += Self.parseClosures(data, now: Date())
+            crashCount("closures \(d) read")
         }
         closureFeed = (Date(), all)
         return all
+    }
+
+    static func isFeed(_ data: Data) -> Bool {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["data"] is [Any]
     }
 
     /// Lenient parse of the Caltrans LCS feed: keeps closures in effect now
@@ -358,6 +366,7 @@ struct ConditionsCard: View {
     @State private var verdict: RoadVerdict?
     @State private var loading = false
     @State private var checkedAt: Date?
+    @State private var closuresChecked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -403,7 +412,8 @@ struct ConditionsCard: View {
 
     private var footer: String {
         let when = checkedAt.map { "Checked \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
-        return when + ". National Weather Service forecast" + ", Caltrans closures and chain controls"
+        return when + ". National Weather Service forecast"
+            + (closuresChecked ? ", Caltrans closures and chain controls" : " (couldn't check Caltrans closures)")
             + ", sun position. Surface and gravel aren't live: look before you commit."
     }
 
@@ -420,6 +430,7 @@ struct ConditionsCard: View {
         verdict = RoadVerdict.make(input: input, line: line, cyclists: cyclists)
         checkedAt = Date()
         loading = false
+        closuresChecked = input.closuresChecked
         print("SpeedWatch CONDITIONS \(verdict?.call.rawValue ?? "-") hours=\(input.hours.count) closures=\(input.closures.count) weatherFailed=\(input.weatherFailed)"); fflush(stdout)
     }
 }

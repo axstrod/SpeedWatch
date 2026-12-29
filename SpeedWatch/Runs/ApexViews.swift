@@ -179,6 +179,7 @@ struct ApexScreen: View {
 struct ApexCard: View {
     var store: ApexStore = .shared
     var body: some View {
+        let _ = crashCount("apex row")
         HStack(spacing: 14) {
             Image(systemName: "trophy.fill").font(.system(size: 30)).foregroundStyle(.orange)
                 .frame(width: 56, height: 56).background(Color.orange.opacity(0.15), in: Circle())

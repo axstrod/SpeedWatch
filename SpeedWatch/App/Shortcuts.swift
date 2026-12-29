@@ -30,6 +30,9 @@ struct FindRoadIntent: AppIntent {
         AppRouter.shared.tab = .roads
         AppRouter.shared.openBayArea = true
         let m = RoadMood(rawValue: mood.rawValue) ?? .twisty
+        guard Premium.isActive else {
+            return .result(dialog: "Here are \(BayAreaRoads.shared.preview(for: m).count) \(m.title.lowercased()) roads to try. Premium has them all.")
+        }
         let n = BayAreaRoads.shared.count(m)
         return .result(dialog: "Here are \(n) \(m.title.lowercased()) roads.")
     }

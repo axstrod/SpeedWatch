@@ -5,6 +5,10 @@ struct SpeedWatchApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        #if CRASH_REPORT
+        CrashRecorder.shared.start()
+        CrashRecorder.shared.crashOnPurpose()
+        #endif
         let store = CameraStore.shared
         print("SpeedWatch: CameraStore loaded \(store.cameras.count) cameras")
         fflush(stdout)   // stdout is block-buffered when redirected (CI reads it from a file)
@@ -12,11 +16,15 @@ struct SpeedWatchApp: App {
         NotificationRouter.shared.install()   // "Still in traffic?" buttons
         PremiumStore.shared.start()
         _ = AppModel.shared   // starts drive auto-detection on background relaunches too
+        #if DEBUG
+        DriveNotifier.debugSavedDrive()
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .crashReportPrompt()
                 // Email sign-in links come back as speedwatch://auth-callback#access_token=…
                 .onOpenURL { url in Task { await Supabase.shared.handleAuthCallback(url) } }
         }

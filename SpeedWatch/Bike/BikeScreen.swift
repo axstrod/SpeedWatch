@@ -429,8 +429,8 @@ struct BikeRankingsView: View {
                 }
             } else {
                 Section {
-                    Label("Coming soon", systemImage: "hammer").font(.subheadline.weight(.semibold))
-                    Text("We'll fill this in as riders post.").font(.caption).foregroundStyle(.secondary)
+                    Label("Not enough rider reports to rank these", systemImage: "text.bubble").font(.subheadline.weight(.semibold))
+                    Text("Trails are ranked here once riders have reported on them.").font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -491,7 +491,7 @@ struct BikeInfoView: View {
                 }
             }
             Section {
-                Text("Unsanctioned trails aren't officially open to bikes, but riders have used them for years and enforcement is rare: riders report tickets are very uncommon. Be chill with hikers, don't cut new lines, and leave no trace. Signs on the ground beat this map.")
+                Text("Unsanctioned trails aren't officially open to bikes, and riding them can get you a ticket. Being on this map isn't permission to ride. Follow the signs and the land manager's rules, yield to hikers, and leave no trace.")
                     .font(.caption)
                 Text("Map data © OpenStreetMap contributors. Elevation: USGS.").font(.caption2).foregroundStyle(.secondary)
             } header: { Text("Ride it right") }

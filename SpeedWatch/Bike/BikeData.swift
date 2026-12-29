@@ -80,7 +80,7 @@ struct BikeTrail: Codable, Identifiable, Hashable {
         /// The full label shown wherever an unsanctioned trail appears.
         var label: String {
             switch self {
-            case .unsanctioned: "Unsanctioned: not official, riding tolerated, rarely enforced"
+            case .unsanctioned: "Unsanctioned: not officially open to bikes"
             case .unknown: "Access unknown: check before riding"
             case .disputed: "Access disputed: sources disagree, check signs"
             default: title

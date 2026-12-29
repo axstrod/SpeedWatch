@@ -10,7 +10,7 @@ The free plan is 250 Mac minutes a month, so nothing starts a build except "star
 John wants 30 of them always left over, so "start" refuses a build that would
 likely go past 220.
 """
-import datetime, json, os, re, sys, urllib.error, urllib.request
+import base64, datetime, io, json, os, re, subprocess, sys, urllib.error, urllib.request, zipfile
 
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
@@ -42,9 +42,62 @@ def app():
     return match[0]
 
 
+def report(build):
+    """report.txt from the build's artifacts: what the test script printed."""
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=120) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            for n in z.namelist():
+                if n.endswith("report.txt"):
+                    print(z.read(n).decode(errors="replace")[-60000:])
+
+
+def picture(build, name):
+    """A screenshot from the build's artifacts, as base64 text."""
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=60) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            for n in z.namelist():
+                if n.endswith("/" + name) or n == name:
+                    # Small enough for the job log.
+                    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True, env={"PATH": os.environ["PATH"]})
+                    import site; sys.path.append(site.getusersitepackages())
+                    from PIL import Image
+                    im, out = Image.open(io.BytesIO(z.read(n))).convert("RGB"), io.BytesIO()
+                    im.thumbnail((900, 1300))
+                    im.save(out, "JPEG", quality=80)
+                    return base64.encodebytes(out.getvalue()).decode()
+    return "no such picture"
+
+
+def flags(build):
+    """Which compile conditions and build number the archive was made with."""
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=60) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            print(z.namelist())
+            for n in z.namelist():
+                if n.endswith("archive.log"):
+                    log = z.read(n).decode(errors="replace")
+                    print(n, len(log), "characters")
+                    print("CRASH_REPORT mentions:", log.count("CRASH_REPORT"))
+                    print("swift compile commands:", len(re.findall(r"swiftc |swift-frontend ", log)))
+                    print("-D flags:", sorted(set(re.findall(r"\s-D\s?([A-Z_]+)", log))))
+                    print("command:", re.findall(r"xcodebuild archive.*|CURRENT_PROJECT_VERSION ?=.*", log)[:4])
+                    print("ARCHIVE SUCCEEDED" in log)
+
+
 def show(build):
+    if build.endswith(":flags"):
+        return flags(build.split(":")[0])
+    if ":" in build:                       # <build>:<picture name>
+        return print(picture(*build.split(":", 1)))
     print(json.dumps(call("GET", f"/builds/{build}"), indent=1)[:6000])
     print(json.dumps(call("GET", f"/builds/{build}/actions"), indent=1)[:12000])
+    report(build)
 
 
 def when(text):

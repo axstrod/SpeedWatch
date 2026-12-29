@@ -18,6 +18,15 @@ final class CommunityTests: XCTestCase {
         XCTAssertNil(AuthSession.from(json: ["msg": "nope"]))
     }
 
+    /// The server's word filter (migration 0017) answers with a sentence for the user.
+    func testWordFilterMessageIsShownAsIs() {
+        let line = "That includes words we don't allow here. Please change it and try again."
+        let body = Data(#"{"code":"P0001","details":null,"hint":"content_filter","message":"\#(line)"}"#.utf8)
+        let error = SupabaseError.http(400, SupabaseError.message(from: body))
+        XCTAssertEqual(error.localizedDescription, line)
+        XCTAssertEqual(MeetsModel.friendly(error), line)
+    }
+
     func testEmailTakenIsRecognised() {
         let body = Data(#"{"code":422,"error_code":"email_exists","msg":"A user with this email address has already been registered"}"#.utf8)
         XCTAssertTrue(SupabaseError.http(422, SupabaseError.message(from: body)).isEmailTaken)

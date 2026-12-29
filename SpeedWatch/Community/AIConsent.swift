@@ -45,6 +45,13 @@ enum AIConsent {
     }
 }
 
+/// Credit for the open data the app is built on (OpenStreetMap's license requires it).
+enum DataCredits {
+    static let short = "Road data © OpenStreetMap contributors."
+    static let text = "Road and trail lines and speed limits © OpenStreetMap contributors, under the Open Database License. Cameras and school zones: City of San José. Weather: National Weather Service. Road closures: Caltrans. Elevation: Open-Meteo and USGS. None of them endorse CurveCrew."
+    static let osm = URL(string: "https://www.openstreetmap.org/copyright")!
+}
+
 /// Published policy pages (source in website/).
 enum LegalLinks {
     static let privacy = URL(string: "https://curvecrew.com/privacy")!

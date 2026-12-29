@@ -48,10 +48,17 @@ enum PremiumPlan: String, CaseIterable, Identifiable {
 final class PremiumStore {
     static let shared = PremiumStore()
 
-    enum Notice: Equatable { case pending, failed(String), nothingToRestore }
+    enum Notice: Equatable { case pending, failed(String), restored, nothingToRestore }
 
     /// What this Apple Account owns now. A lifetime purchase wins over a subscription.
-    private(set) var plan: PremiumPlan?
+    var plan: PremiumPlan? { showingFreeVersion ? nil : owned }
+    private(set) var owned: PremiumPlan?
+    /// With a free test purchase (TestFlight, App Review) you can look at the
+    /// free version, because a lifetime test purchase never ends. It only hides
+    /// Premium on this phone; Restore purchases or reopening the app ends it.
+    /// App Store purchases never show it (docs/AppReviewNotes.md mentions it).
+    private(set) var showingFreeVersion = false
+    private(set) var canShowFreeVersion = false
     /// Also paying for a subscription (so it can be cancelled after buying lifetime).
     private(set) var hasSubscription = false
     private(set) var products: [PremiumPlan: Product] = [:]
@@ -94,21 +101,36 @@ final class PremiumStore {
 
     /// Re-reads what's owned. Runs at launch, on every return to the app and after purchases.
     func refresh() async {
-        var owned: Set<PremiumPlan> = []
+        crashCount("premium check")
+        var plans: Set<PremiumPlan> = []
+        var sandbox = false
         var jws: [String] = []
         // Apple's own list: leaves out expired and refunded ones, keeps the billing grace period.
         for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil,
                   let p = PremiumPlan(productID: t.productID) else { continue }
-            owned.insert(p)
+            plans.insert(p)
+            if t.environment != .production { sandbox = true }
             jws.append(result.jwsRepresentation)
         }
-        let best = Self.best(owned)
-        if plan != best { plan = best }
-        hasSubscription = owned.contains { $0.renews }
+        #if DEBUG
+        // `-testPurchase YES`: UI tests get a lifetime test purchase, as on John's TestFlight.
+        if UserDefaults.standard.bool(forKey: "testPurchase") { plans.insert(.lifetime); sandbox = true }
+        #endif
+        let best = Self.best(plans)
+        if owned != best { owned = best }
+        hasSubscription = plans.contains { $0.renews }
+        if canShowFreeVersion != sandbox { canShowFreeVersion = sandbox }
         signed = jws.sorted()
         if best == nil { OBDLink.shared.premiumEnded() }
         await sync()
+    }
+
+    func showFreeVersion() {
+        guard canShowFreeVersion else { return }
+        notice = nil
+        showingFreeVersion = true
+        OBDLink.shared.premiumEnded()
     }
 
     nonisolated static func best(_ owned: Set<PremiumPlan>) -> PremiumPlan? {
@@ -135,6 +157,7 @@ final class PremiumStore {
                     notice = .failed("Apple couldn't verify this purchase. Try Restore purchases.")
                     return
                 }
+                showingFreeVersion = false
                 await refresh()
                 await t.finish()
             case .pending: notice = .pending
@@ -146,19 +169,17 @@ final class PremiumStore {
         }
     }
 
+    /// Reads what this Apple Account owns. iOS keeps that list up to date by
+    /// itself, on new phones too. Don't call AppStore.sync() here: it opens
+    /// Apple's sign-in, and the TestFlight app crashed there (2026-12-25).
     func restore() async {
         guard !isBuying else { return }
         isBuying = true
         notice = nil
         defer { isBuying = false }
-        do {
-            try await AppStore.sync()   // asks for the Apple Account password
-            await refresh()
-            if plan == nil { notice = .nothingToRestore }
-        } catch StoreKitError.userCancelled {
-        } catch {
-            notice = .failed(error.localizedDescription)
-        }
+        await refresh()
+        showingFreeVersion = false
+        notice = plan == nil ? .nothingToRestore : .restored
     }
 
     /// Shows the server our Apple-signed purchases, once per account and receipt.

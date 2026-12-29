@@ -22,6 +22,8 @@ final class TripSession {
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
     /// Run mode listens here (navigation owns `onFix`).
     @ObservationIgnored var onRunFix: ((CLLocation) -> Void)?
+    /// A custom drive being scored listens here (CourseSession).
+    @ObservationIgnored var onCourseFix: ((CLLocation) -> Void)?
 
     private(set) var isActive = false
     /// Started by drive auto-detection rather than the Start button.
@@ -111,7 +113,7 @@ final class TripSession {
 
     func stop() {
         if isActive, travelMode.recordsHistory, let record = recorder.finish() { history.add(record) }
-        if isActive { Task { await CrewDrives.shared.pingEnd(); await CrewDrives.shared.uploadWeek() } }
+        if isActive { Task { await CrewDrives.shared.pingEnd(); await CrewDrives.shared.uploadWeek(); await DriverBoard.shared.upload() } }
         travelMode = .car
         recorder = TripRecorder()
         DriveLiveActivity.shared.end()
@@ -139,13 +141,15 @@ final class TripSession {
         guard isActive else { return }
         onFix?(l)
         onRunFix?(l)
+        onCourseFix?(l)
         CrashDetector.shared.fix(l)
         if lastMovedPoint.map({ l.distance(from: $0) > 25 }) ?? true {
             lastMovedPoint = l; lastMovedAt = l.timestamp
         }
         recorder.add(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                            speed: l.speed, time: l.timestamp, speedAccuracy: l.speedAccuracy,
-                           altitude: l.verticalAccuracy > 0 && l.verticalAccuracy < 50 ? l.altitude : nil))
+                           altitude: l.verticalAccuracy > 0 && l.verticalAccuracy < 50 ? l.altitude : nil,
+                           course: l.course))
         tripMiles = recorder.miles
         movingSeconds = recorder.movingSeconds
         stoppedSeconds = recorder.stoppedSeconds
