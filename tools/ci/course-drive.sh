@@ -30,16 +30,37 @@ pic() {
 }
 launch() {
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
-  xcrun simctl launch --stdout="$PWD/course.out" "$UDID" $ID -SWTab roads -SWCourses "$1" >/dev/null &
+  xcrun simctl launch --stdout="$PWD/course.out" --stderr="$PWD/course.err" "$UDID" $ID -SWTab roads -SWCourses "$1" >/dev/null &
 }
-for s in list detail builder; do launch $s; sleep 45; pic "$s"; done
+START=$(mktemp)
+[ "${PICTURES:-yes}" = yes ] && for s in list detail builder; do launch $s; sleep 45; pic "$s"; done
 : > course.out
 launch drive
 for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; sleep 3; done
 sleep 8
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
 sleep 100; pic running
-for _ in $(seq 130); do grep -q "COURSE finished" course.out && break; sleep 5; done
+alive() { xcrun simctl spawn "$UDID" launchctl list | grep -q "$ID"; }
+for _ in $(seq 130); do
+  grep -q "COURSE finished" course.out && break
+  if ! alive; then sleep 5; alive || { echo "THE APP CLOSED at $(date -u +%T)"; break; }; fi
+  sleep 5
+done
 sleep 6; pic finished
-grep -E "COURSE|NAV (LEG|REROUTE|ARRIVED|ERROR)|HISTORY" course.out
+echo "== what the app said"; grep -vE "NAV ROUTE" course.out | tail -60 | cut -c1-300
+echo "== errors"; tail -25 course.err | cut -c1-400
+sleep 15   # crash reports are written a little later
+find ~/Library/Logs/DiagnosticReports -name "SpeedWatch*" -newer "$START" 2>/dev/null | while read -r f; do
+  echo "== CRASH $f"
+  python3 - "$f" <<'PY'
+import json, sys
+r = json.loads(open(sys.argv[1]).read().split("\n", 1)[1])
+print(r.get("captureTime"), r.get("exception"), r.get("termination"), r.get("asi"), r.get("osVersion"))
+im = r["usedImages"]
+for th in r["threads"]:
+    if th.get("triggered"):
+        for fr in th["frames"][:60]:
+            print("  ", im[fr["imageIndex"]].get("name"), fr.get("symbol"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
+PY
+done
 grep -q "NAV LEG" course.out && grep -q "COURSE finished" course.out

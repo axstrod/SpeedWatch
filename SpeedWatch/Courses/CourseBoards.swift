@@ -238,7 +238,7 @@ final class CourseBoards {
                             miles: mi, corners: turns, startLat: 37.2, startLng: -121.9, away: away, status: "visible", drivers: drivers,
                             record: rec, recordHandle: by, myBest: me)
         }
-        return [one(1, "canyon_carver", "Reservoir Run", 6.4, 38, 8.2, 23, 88.6, "slow_in", 84.1),
+        return [one(1, "canyon_carver", "Reservoir Run", 7.9, 79, 8.2, 23, 88.6, "slow_in", 84.1),
                 one(2, "eastbay_ed", "Sunset over the bay", 14.2, 71, 19.4, 9, 86.3, "eastbay_ed", nil),
                 one(3, "two_wheels", "Redwoods loop", 27.8, 160, 31.0, 0, nil, nil, nil)]
     }()
