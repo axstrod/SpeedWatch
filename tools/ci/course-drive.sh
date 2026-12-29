@@ -40,6 +40,7 @@ for _ in $(seq 60); do grep -q "COURSE \(plan\|no plan\)" course.out && break; s
 sleep 8
 # A debugger says where the app stopped even when no crash report is written.
 if [ "${DEBUGGER:-no}" = yes ]; then
+  LINE="${*:128}"   # from about half a mile before pin 2: only the move to the next pin
   sudo DevToolsSecurity -enable >/dev/null 2>&1
   APPPID=$(pgrep -nf "SpeedWatch.app/SpeedWatch"); echo "App process $APPPID"
   sudo xcrun lldb --batch -p "$APPPID" -o "process handle SIGPIPE -n false -p true -s false" -o continue \
@@ -49,10 +50,10 @@ if [ "${DEBUGGER:-no}" = yes ]; then
   tail -n +1 -f lldb.out | cut -c1-420 & TAIL=$!
 fi
 xcrun simctl location "$UDID" start --speed=22 --interval=1 $LINE
-sleep 100; pic running
+[ "${DEBUGGER:-no}" = yes ] || sleep 100; pic running
 # No pipe into grep -q: with pipefail the broken pipe looks like a closed app.
 alive() { local l; l=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null) || return 0; [[ $l == *"$ID"* ]]; }
-END=$((SECONDS + 840))
+END=$((SECONDS + $([ "${DEBUGGER:-no}" = yes ] && echo 300 || echo 840)))
 while [ $SECONDS -lt $END ]; do
   grep -q "COURSE finished" course.out && break
   P=$(pgrep -nf "SpeedWatch.app/SpeedWatch")

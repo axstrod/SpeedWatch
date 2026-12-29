@@ -8,6 +8,10 @@ on:
         description: Only the simulated run (build without the unit tests or pictures)
         type: boolean
         default: false
+      debugger:
+        description: Short run past pin 2 with a debugger attached
+        type: boolean
+        default: false
   push:
     paths:
       - 'SpeedWatch/Courses/**'
@@ -43,5 +47,5 @@ jobs:
         timeout-minutes: 30
         env:
           PICTURES: ${{ inputs.only_drive && 'no' || 'yes' }}
-          DEBUGGER: ${{ inputs.only_drive && 'yes' || 'no' }}
+          DEBUGGER: ${{ inputs.debugger && 'yes' || 'no' }}
         run: tools/ci/course-drive.sh
