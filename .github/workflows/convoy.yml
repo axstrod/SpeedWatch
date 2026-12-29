@@ -8,6 +8,7 @@ on:
       - 'SpeedWatch/Community/Clubs.swift'
       - 'SpeedWatch/Community/ConvoyGaps.swift'
       - 'SpeedWatchTests/ConvoyGapsTests.swift'
+      - 'SpeedWatchUITests/ConvoyUITests.swift'
       - 'tools/ci/convoy-tests.sh'
       - '.github/workflows/convoy.yml'
 
