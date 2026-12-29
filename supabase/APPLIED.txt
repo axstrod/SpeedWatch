@@ -21,3 +21,4 @@
 0018_premium_no_handle.sql
 0019_driver_board.sql
 0020_us_roads.sql
+0021_courses.sql
