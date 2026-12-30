@@ -20,7 +20,7 @@ The reason is the backroads list, not the weather. To list roads near the driver
 
 The weather lookup isn't collection under [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/). Nothing reaches our server, and the National Weather Service isn't a "third-party partner", which Apple limits to vendors whose code is in the app. The privacy page still has to mention it.
 
-What to enter, before 1.2 goes to Apple:
+Enter this on the day 1.2 goes to Apple, not earlier. Version 1.0 doesn't collect it, and Apple asks for answers that match the version on sale:
 
 1. Open CurveCrew in App Store Connect and click App Privacy in the sidebar.
 2. Next to Data Types, click Edit. Tick Coarse Location, leave everything else as it is, and click Save.
