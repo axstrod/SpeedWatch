@@ -2,6 +2,8 @@
 # Opens roads by mood in different parts of the country on a simulator, prints
 # what each list found, and saves pictures in the log. Uses the app that
 # unit-tests.sh built.
+#   roads-shots.sh        everything
+#   roads-shots.sh live   only the 12 places from the live server (about 10 minutes)
 set -uo pipefail
 APP=build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
 [ -x "$APP/SpeedWatch" ] || { echo "::error::no app to run"; exit 1; }
@@ -16,9 +18,11 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl privacy "$UDID" grant location $ID || true
+if [ "${1:-}" != live ]; then
 # The first test files (OpenStreetMap based, public). The real list is private, so CI never sees it.
 curl -sSfL -o us-roads.tar.gz https://github.com/axstrod/SpeedWatch/releases/download/us-roads/us-roads.tar.gz && tar xzf us-roads.tar.gz
 ROADS="file://$PWD/tiles/"
+fi
 fail=0
 shot() {   # name, seconds to wait, app launch args
   name=$1; wait=$2; shift 2
@@ -32,12 +36,14 @@ shot() {   # name, seconds to wait, app launch args
   echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "$name.jpg"; echo "::endgroup::"
 }
 # The first launch only wakes the simulator up; it opens no list, so it prints nothing.
-shot warmup 60 -SWTab roads
+ROADS="${ROADS:-}" shot warmup 60 -SWTab roads
+if [ "${1:-}" != live ]; then
 shot la-twisty 45 -SWTab roads -SWBayArea twisty -SWOrigin 34.05,-118.24
 shot sandiego-calm 35 -SWTab roads -SWBayArea calm -SWOrigin 32.72,-117.16
 shot smokies-views 35 -SWTab roads -SWBayArea views -SWOrigin 35.6,-83.5
 shot bay-redwoods 35 -SWTab roads -SWBayArea redwoods -SWOrigin 37.3382,-121.8863
 shot la-free 35 -SWTab roads -SWBayArea coast -SWOrigin 34.05,-118.24 -SWPremium NO
+fi
 # The real, private list from the server, around the country. This log is public, so it
 # gets counts only; pictures are encrypted for the project's key (tools/ops/report-cert.pem).
 mkdir -p live
@@ -48,7 +54,7 @@ live() {   # name, mood, origin, fewest roads that make sense there
   for _ in $(seq 30); do sleep 2; grep -q NEARBY live.out 2>/dev/null && break; done
   sleep 6
   sed -n -E "s/ first=.*//; s/^.*(USROADS|NEARBY)/live $1: \1/p" live.out
-  grep -q "USROADS squares=[1-9]" live.out && ! grep -q "failed=true\|limited=true" live.out || { echo "live $1: didn't load from the server"; fail=1; }
+  grep -q "USROADS squares=[1-9]" live.out && ! grep -qE "failed=true|limited=true" live.out || { echo "live $1: didn't load from the server"; fail=1; }
   n=$(sed -n -E 's/.* total=([0-9]+).*/\1/p' live.out | tail -1)
   [ "${n:-0}" -ge "$4" ] || { echo "live $1: only ${n:-0} roads"; fail=1; }
   xcrun simctl io "$UDID" screenshot shot.png >/dev/null 2>&1

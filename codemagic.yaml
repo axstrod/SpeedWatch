@@ -34,6 +34,20 @@ workflows:
       - taps.log
       - uishots/*.png
 
+  roads:
+    # Roads near you in 12 places, from the live server. Prints counts only and keeps
+    # no pictures here: they're in the log, encrypted for the project's key.
+    name: CurveCrew nationwide roads
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: 26.4
+    scripts:
+      - name: Build and run the roads tests
+        script: ONLY=SpeedWatchTests/USRoadsTests tools/ci/unit-tests.sh
+      - name: Open 12 places
+        script: tools/ci/roads-shots.sh live
+
   signs:
     name: CurveCrew signs and stats
     instance_type: mac_mini_m2
