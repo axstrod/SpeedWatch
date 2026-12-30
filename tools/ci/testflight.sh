@@ -8,6 +8,16 @@ set -euo pipefail
 WORK="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 ARCHIVE="$WORK/app.xcarchive"
 
+# Stops unless the app carries the entitlement that lets curvecrew.com links open it.
+has_links() {
+  local e
+  e="$(codesign -d --entitlements - --xml "$1" 2>/dev/null || true)"
+  case "$e" in
+    *applinks:curvecrew.com*) echo "entitlement applinks:curvecrew.com is in $(basename "$1")" ;;
+    *) echo "::error::$(basename "$1") has no curvecrew.com link entitlement"; exit 1 ;;
+  esac
+}
+
 case "${1:-}" in
 archive)
   xcodebuild -version
@@ -39,8 +49,7 @@ archive)
   find "$APP" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' -o -name '*.app' \) ! -path "$APP" -print0 |
     while IFS= read -r -d '' f; do codesign --force --sign - "$f"; done
   codesign --force --sign - --entitlements tools/ci/AppStore.entitlements "$APP"
-  codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "applinks:curvecrew.com" || { echo "::error::The app has no curvecrew.com link entitlement"; exit 1; }
-  echo "entitlement applinks:curvecrew.com is in"
+  has_links "$APP"
   [ -z "${CRASH_REPORT:-}" ] || ditto -c -k --keepParent "$ARCHIVE/dSYMs/SpeedWatch.app.dSYM" SpeedWatch.dSYM.zip
   ;;
 upload)
@@ -57,23 +66,34 @@ lines = [body[i:i + 64] for i in range(0, len(body), 64)]
 print("\n".join(["-----BEGIN PRIVATE KEY-----", *lines, "-----END PRIVATE KEY-----"]))
 ' > "$KEY")
   openssl pkey -in "$KEY" -noout 2>/dev/null || { echo "::error::ASC_KEY_P8 is not a valid key file"; exit 1; }
-  cat > "$WORK/export.plist" <<PLIST
+  options() { cat > "$WORK/export-$1.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>$1</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>$(echo "$APPLE_TEAM_ID" | tr -d '[:space:]')</string>
   <key>manageAppVersionAndBuildNumber</key><false/>
   <key>uploadSymbols</key><true/>
 </dict></plist>
 PLIST
-  xcodebuild -exportArchive -archivePath "$ARCHIVE" \
-    -exportOptionsPlist "$WORK/export.plist" -exportPath "$WORK/export" \
+  }
+  export_app() {
+    options "$1"
+    rm -rf "$WORK/$1"
+    xcodebuild -exportArchive -archivePath "$ARCHIVE" \
+    -exportOptionsPlist "$WORK/export-$1.plist" -exportPath "$WORK/$1" \
     -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
     -authenticationKeyID "$(echo "$ASC_KEY_ID" | tr -d '[:space:]')" \
     -authenticationKeyIssuerID "$(echo "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+  }
+  # Apple's signature must keep the link entitlement: sign to a file, look, then upload.
+  export_app export
+  rm -rf "$WORK/ipa"; mkdir "$WORK/ipa"
+  ditto -x -k "$(ls "$WORK"/export/*.ipa | head -1)" "$WORK/ipa"
+  has_links "$(ls -d "$WORK"/ipa/Payload/*.app)"
+  export_app upload
   ;;
 *) echo "usage: $0 archive|upload"; exit 2 ;;
 esac
