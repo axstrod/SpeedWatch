@@ -95,7 +95,7 @@ final class ReplaySound {
                 engine.attach(node)
                 engine.connect(node, to: engine.mainMixerNode, format: format)
                 node.volume = 0
-                node.scheduleBuffer(b, at: nil, options: .loops)
+                node.scheduleBuffer(b, at: nil, options: .loops, completionHandler: nil)
                 nodes[kind] = node
             }
             loading = false
