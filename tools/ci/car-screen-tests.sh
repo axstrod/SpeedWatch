@@ -63,11 +63,17 @@ end tell
 end run
 AS
 }
-filled() { grep -E "CAR SCREEN (connected|size)" nav.out | tail -1 | grep -q 1920x1080; }
+# The size the app drew at, and the size iOS says the screen has.
+drawn() { grep -E "CAR SCREEN (connected|size)" nav.out | tail -1 | awk '{print $NF}'; }
+offered() { grep "CAR SCREEN modes now" nav.out | tail -1 | sed 's/.*modes now \([^ ]*\).*/\1/'; }
 pick 1080
 sleep 15
-# Simulator sometimes offers the app 720x480 for a 1080p display. See if plugging it in again helps.
-filled || { echo "first connection:"; grep "CAR SCREEN" nav.out; pick Disabled; sleep 6; pick 1080; }
+# On some runs Simulator tells the app a 1080p display is 720x480 and has no other mode,
+# and plugging it in again doesn't help (2026-12-30). Then try its 720p display.
+if [ "$(offered)" != 1920x1080 ]; then
+  echo "::warning title=Simulator::a 1080p display was offered to the app as $(offered)"
+  pick Disabled; sleep 6; pick 1280
+fi
 sleep 15
 xcrun simctl io "$UDID" enumerate 2>/dev/null | grep -iE "class|display" | head -40
 ROUTE=$(grep -m1 "NAV ROUTE" nav.out | sed 's/.*NAV ROUTE //')
@@ -79,7 +85,8 @@ xcrun simctl location "$UDID" clear || true
 grep -v "NAV ROUTE" nav.out | tail -40
 grep -q "CAR SCREEN connected" nav.out && echo "CAR SCREEN ok" || { echo "::error title=Car screen::the external display never reached the app"; status=1; }
 # A screen can connect small and then grow: the view has to end up filling it.
-filled || { echo "::error title=Car screen::the view does not fill the screen"; status=1; }
+echo "drawn $(drawn), offered $(offered)"
+[ -n "$(drawn)" ] && [ "$(drawn)" = "$(offered)" ] || { echo "::error title=Car screen::the view does not fill the screen"; status=1; }
 screencapture -x uishots/mac.png || true
 for f in uishots/*.png; do
   [ -f "$f" ] || continue
