@@ -140,6 +140,10 @@ struct TripDetailView: View {
                 }
                 SpeedRatingCard(trip: t)
                 DriveSmoothnessCard(trip: t)
+                DrivingDetailSections(trip: t) { e in
+                    history.removeEvent(e, from: id)
+                    trip = history.trip(id: id)
+                }
                 Section {
                     LabeledContent("Date", value: t.start.formatted(date: .abbreviated, time: .omitted))
                     LabeledContent("Time", value: "\(t.start.formatted(date: .omitted, time: .shortened)) – \(t.end.formatted(date: .omitted, time: .shortened))")
@@ -218,6 +222,7 @@ struct TripMap: View {
             if coords.count >= 2 {
                 MapPolyline(coordinates: coords).stroke(NavColor.route, lineWidth: 4)
             }
+            DriveMomentMarks(detail: trip.detail)
             if let a = coords.first { Marker("Start", systemImage: "circle.fill", coordinate: a).tint(.green) }
             if let b = coords.last { Marker("End", systemImage: "flag.checkered", coordinate: b).tint(.red) }
         }

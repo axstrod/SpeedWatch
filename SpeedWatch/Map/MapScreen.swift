@@ -46,6 +46,7 @@ struct MapScreen: View {
     @AppStorage("showHeatmap") private var showHeatmap = false
     @AppStorage("layerCameras") private var showCameraLayer = true
     @AppStorage("layerRedLights") private var showRedLights = true
+    @State private var signs = TrafficSignLayer()
     private let extras = ExtrasStore.shared
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
@@ -101,6 +102,7 @@ struct MapScreen: View {
                 .annotationTitles(.hidden)
             }
         }
+        TrafficSignPins(pins: signs.pins)
         DriveReportPins(hazards: HazardStore.shared.hazards)
         ForEach(bookmarks.records) { b in
             Annotation(b.name, coordinate: b.coordinate, anchor: .bottom) {
@@ -162,6 +164,7 @@ struct MapScreen: View {
             guard flyover == nil else { return }
             mapRegion = ctx.region
             mapHeading = ctx.camera.heading
+            updateSigns()
         }
         .mapStyle(NightDrive.shared.isActive && baseMap == .standard ? NightDrive.mapStyle : baseMap.style(placeNames: isZoomedIn))
         // Places only, not city names, and never in the middle of a route.
@@ -208,6 +211,7 @@ struct MapScreen: View {
                     if showHeatmap && !trip.history.trips.isEmpty {
                         DriveHeatLegend()
                     }
+                    TrafficSignHint(status: signs.status, zoomIn: zoomToSigns)
                 }
                 if trip.isActive || trip.location.auth == .denied {
                     TripBanner(trip: trip)
@@ -266,7 +270,9 @@ struct MapScreen: View {
             }
         }
         .onChange(of: nav.selectedRoute) { fitRoute() }
-        .onChange(of: nav.puck) { follow(animated: true) }
+        .onChange(of: nav.puck) { follow(animated: true); if isGuiding { updateSigns() } }
+        .onChange(of: signs.isOn) { updateSigns() }
+        .onChange(of: signs.shown) { updateSigns() }
         .onChange(of: position) {
             // A drag, pinch or twist hands the map to you; Re-center takes it back.
             if isGuiding && position.positionedByUser { following = false }
@@ -281,7 +287,7 @@ struct MapScreen: View {
         #endif
         .sheet(isPresented: $showLayers) {
             LayerSheet(baseMap: $baseMap, cameras: $showCameraLayer, redLights: $showRedLights,
-                       schools: $showSchools, heatmap: $showHeatmap,
+                       schools: $showSchools, heatmap: $showHeatmap, signs: signs,
                        cameraCount: store.cameras.count, hasSchools: !extras.schools.isEmpty,
                        openCameras: { showLayers = false; showCameras = true })
                 .presentationDetents([.medium, .large])
@@ -464,7 +470,7 @@ struct MapScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Map layers")
-            .accessibilityHint("Map style, speed cameras, red-light cameras, schools and heatmap")
+            .accessibilityHint("Map style, speed cameras, red-light cameras, schools, traffic signs and heatmap")
             .accessibilityIdentifier("mapStyleMenu")
             Button { showCameras = true } label: {
                 VStack(alignment: .leading, spacing: 0) {
@@ -598,6 +604,25 @@ struct MapScreen: View {
         }
     }
 
+    // MARK: - Traffic signs
+
+    private func updateSigns() {
+        if isGuiding, following, let p = nav.puck {
+            signs.update(lat: p.lat, lng: p.lng)
+        } else {
+            signs.update(region: mapRegion)
+        }
+    }
+
+    /// Closer in on the middle of the map, until the signs fit.
+    private func zoomToSigns() {
+        guard let r = mapRegion else { return }
+        let span = min(0.02, r.span.latitudeDelta / 2)
+        withAnimation {
+            position = .region(MKCoordinateRegion(center: r.center, span: .init(latitudeDelta: span, longitudeDelta: span)))
+        }
+    }
+
     // MARK: - Guidance camera
 
     private func recenter() {
@@ -714,6 +739,7 @@ struct LayerSheet: View {
     @Binding var redLights: Bool
     @Binding var schools: Bool
     @Binding var heatmap: Bool
+    @Bindable var signs: TrafficSignLayer
     let cameraCount: Int
     let hasSchools: Bool
     var openCameras: () -> Void
@@ -735,6 +761,14 @@ struct LayerSheet: View {
                     if hasSchools {
                         Toggle(isOn: $schools) { Label("School zones", systemImage: "figure.and.child.holdinghands") }
                     }
+                    Toggle(isOn: $signs.isOn) { Label("Traffic signs and lights", systemImage: "octagon.fill") }
+                        .accessibilityIdentifier("signLayerToggle")
+                    if signs.isOn {
+                        NavigationLink { TrafficSignPicker(layer: signs) } label: {
+                            LabeledContent("Choose which signs", value: "\(signs.types.filter(signs.isShown).count) of \(signs.types.count)")
+                        }
+                        .accessibilityIdentifier("chooseSigns")
+                    }
                     Toggle(isOn: $heatmap) { Label("Heatmap of my drives", systemImage: "flame") }
                 } header: { Text("Layers") } footer: {
                     Text("\(DriveHeat.note) Camera alerts follow your alert settings, whether or not the layer is showing.")
@@ -745,8 +779,9 @@ struct LayerSheet: View {
                     }
                     .accessibilityIdentifier("openCameras")
                 } footer: {
-                    Text("Every San José speed camera with its limit, fines and directions. Cameras: City of San José. \(DataCredits.short)")
+                    Text("Every San José speed camera with its limit, fines and directions.")
                 }
+                Section { CreditBar() }
             }
             .appBackground()
             .navigationTitle("Layers")

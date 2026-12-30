@@ -262,10 +262,22 @@ extension HistoryStore {
             ("Los Gatos", "Santa Cruz", 24.6, 88, 58), ("Palo Alto", "Half Moon Bay", 21.3, 84, 55),
             ("Oakland", "Orinda", 12.8, 91, 47), ("Livermore", "Fremont", 31.2, 79, 63), ("Napa", "Calistoga", 27.0, 86, 54),
         ]
+        let now = Date()
         h.setDemo(drives.enumerated().map { i, d in
-            let start = Date(timeIntervalSince1970: 1_798_000_000 - Double(i) * 90_000)
+            let start = now.addingTimeInterval(-7200 - Double(i) * 4 * 86_400)
+            var x = DriveDetail(peakBrake: 0.42, peakLaunch: 0.27, peakCorner: 0.44, lostBrake: 420, lostLaunch: 120, lostCorner: 210, stopSigns: 9)
+            // Made-up path through downtown San José.
+            let path: [[Double]] = (0..<120).map { n in
+                let k = Double(n)
+                return [37.3300 + k * 0.00027, -121.8950 + 0.002 * sin(k / 9), k * 5 + 3 * sin(k / 5)]
+            }
+            x.events = [.init(kind: .brake, t: 95, lat: path[19][0], lng: path[19][1], value: 0.42),
+                        .init(kind: .corner, t: 260, lat: path[52][0], lng: path[52][1], value: 0.44),
+                        .init(kind: .stopSign, t: 430, lat: path[86][0], lng: path[86][1], value: 14, heading: 10)]
+            x.lights = [10, 34, 60, 101].map { .init(t: path[$0][2], lat: path[$0][0], lng: path[$0][1], wait: $0 == 34 ? 41 : 0) }
             return TripRecord(start: start, end: start + d.2 * 100, miles: d.2, startLat: 0, startLng: 0, endLat: 0, endLng: 0,
-                              startAddress: d.0, endAddress: d.1, maxSpeedMph: d.4, smooth: d.3, smoothInputs: 60, turns: 20)
+                              startAddress: d.0, endAddress: d.1, maxSpeedMph: d.4, path: path,
+                              movingSeconds: d.2 * 88, stoppedSeconds: d.2 * 12, smooth: d.3, smoothInputs: 60, turns: 20, detail: x)
         })
         return h
     }()

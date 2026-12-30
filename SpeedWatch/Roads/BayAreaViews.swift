@@ -84,7 +84,7 @@ struct BayAreaRoadsScreen: View {
                     if catalog.loading {
                         HStack(spacing: 8) { ProgressView(); Text("Finding roads nearby…").font(.subheadline).foregroundStyle(.secondary) }
                     } else if catalog.loadFailed {
-                        Button { Task { await catalog.load(near: center, radiusMi: 100); fit() } } label: {
+                        Button { Task { await catalog.load(for: mood, near: center, radiusMi: radius); fit() } } label: {
                             Label("Couldn't load every road nearby. Try again", systemImage: "arrow.clockwise").font(.subheadline)
                         }
                         .accessibilityIdentifier("roadsRetry")
@@ -114,7 +114,7 @@ struct BayAreaRoadsScreen: View {
                     }
                 } footer: {
                     Text((shown.radiusMi > radius && !list.isEmpty ? "Few roads fit within \(Int(radius)) miles, so this looks out to \(Int(shown.radiusMi)). " : "")
-                        + "Roads marked Estimated were found and rated from map data, and nobody at CurveCrew has checked them. Some may be unpaved, private or gated. Obey gates and signs. Conditions change. Posted limits govern. \(DataCredits.short)")
+                        + "Roads marked Estimated were found and rated from map data, and nobody at CurveCrew has checked them. Some may be unpaved, private or gated. Obey gates and signs. Conditions change. Posted limits govern.")
                 }
                 Section {
                     NavigationLink(value: RoadAskDestination()) {
@@ -131,6 +131,7 @@ struct BayAreaRoadsScreen: View {
                     }
                     .accessibilityIdentifier("roadAskLink")
                 }
+                Section { CreditBar() }
             }
             .listStyle(.plain)
         }
@@ -146,9 +147,9 @@ struct BayAreaRoadsScreen: View {
         .sheet(isPresented: $choosingPlace) {
             PlacePicker { name, at in place = (name, at) }
         }
-        .task(id: "\(center.latitude.rounded()) \(center.longitude.rounded()) \(place?.name ?? "")") {
+        .task(id: "\(center.latitude.rounded()) \(center.longitude.rounded()) \(place?.name ?? "") \(mood.rawValue) \(radius)") {
             catalog.lookingFrom = place == nil && center.latitude == origin.latitude ? nil : center
-            await catalog.load(near: center, radiusMi: 100)
+            await catalog.load(for: mood, near: center, radiusMi: radius)
             if !hasAreas { region = "" }
             fit()
             print("SpeedWatch NEARBY mood=\(mood.rawValue) showing=\(nearby.roads.count) total=\(nearby.total) first=\(nearby.roads.first?.name ?? "-")"); fflush(stdout)
