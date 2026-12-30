@@ -39,7 +39,7 @@ WATCH=$!
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" run -only-testing:SpeedWatchUITests/TrafficSignsUITests \
   -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 > ui.log 2>&1 || status=$?
 kill "$WATCH"
-grep -E "error:|Test Case .*(passed|failed)|Executed [0-9]+ test" ui.log | sort -u | cut -c1-500 | head -30
+grep -E "MEMORY PINS|error:|Test Case .*(passed|failed)|Executed [0-9]+ test" ui.log | sort -u | cut -c1-500 | head -30
 python3 - <<'PY'
 import re
 m = [tuple(map(int, l.split())) for l in open("memory.txt") if len(l.split()) == 2]

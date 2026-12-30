@@ -47,13 +47,29 @@ workflows:
         script: PART=shots tools/ci/signs-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d' | tee report.txt; exit ${PIPESTATUS[0]}
         ignore_failure: true
       - name: Private driving stats pictures
-        script: PART=shots tools/ci/driving-stats-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d'; exit ${PIPESTATUS[0]}
+        script: PART=shots tools/ci/driving-stats-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d'; cp ./*.png uishots/
     artifacts:
       - unit.log
       - report.txt
       - ui.log
       - uishots/*.png
-      - "*.png"
+
+  pictures:
+    name: CurveCrew sign and stats pictures
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: 26.4
+    scripts:
+      - name: Traffic signs pictures and map memory
+        script: PART=shots tools/ci/signs-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d' | tee report.txt; exit ${PIPESTATUS[0]}
+        ignore_failure: true
+      - name: Private driving stats pictures
+        script: PART=shots tools/ci/driving-stats-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d'; cp ./*.png uishots/
+    artifacts:
+      - report.txt
+      - ui.log
+      - uishots/*.png
 
   premium:
     name: CurveCrew Premium page

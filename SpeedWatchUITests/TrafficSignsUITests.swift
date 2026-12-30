@@ -12,6 +12,9 @@ final class TrafficSignsUITests: XCTestCase {
         sleep(10)
     }
 
+    /// Every common type on, whatever an earlier test switched off (the app remembers).
+    private let manySigns = ["-layerSigns", "YES", "-signTypesShown", "(stop, allway, partstop, yield, light, pedsignal)", "-baseMap", "hybrid"]
+
     private func save(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/\(name).png"))
@@ -66,7 +69,7 @@ final class TrafficSignsUITests: XCTestCase {
 
     /// Signs over satellite pictures with street names, on both maps that show them.
     func test1b_Hybrid() {
-        launch(["-layerSigns", "YES", "-baseMap", "hybrid"])
+        launch(manySigns)
         XCTAssertTrue(pins("stop").firstMatch.waitForExistence(timeout: 15))
         save("signs-hybrid")
         app.terminate()
@@ -85,15 +88,19 @@ final class TrafficSignsUITests: XCTestCase {
     private func move(_ name: String) {
         let map = app.windows.firstMatch
         print("MEMORY START \(name) \(Int(Date().timeIntervalSince1970))")
-        for _ in 0..<8 {
+        var most = 0
+        for round in 0..<8 {
             for _ in 0..<3 { map.swipeLeft(velocity: .fast); map.swipeUp(velocity: .fast) }
             map.pinch(withScale: 0.4, velocity: -1)
+            if round % 3 == 0 { most = max(most, app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'signPin-'")).count) }
             map.pinch(withScale: 2.5, velocity: 1)
         }
         print("MEMORY END \(name) \(Int(Date().timeIntervalSince1970))")
+        print("MEMORY PINS \(name) \(most)")
         XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(name == "off" ? most == 0 : most > 20, "\(most) signs on screen")
         save("signs-moved-\(name)")
     }
     func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO", "-baseMap", "hybrid"]); move("off") }
-    func test3_MoveWithSigns() { launch(["-layerSigns", "YES", "-baseMap", "hybrid"]); move("on") }
+    func test3_MoveWithSigns() { launch(manySigns); move("on") }
 }
