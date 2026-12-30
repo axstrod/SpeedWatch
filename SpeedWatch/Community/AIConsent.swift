@@ -49,6 +49,8 @@ enum AIConsent {
 enum DataCredits {
     static let short = "Road data © OpenStreetMap contributors."
     static let text = "Road and trail lines, stop signs and speed limits © OpenStreetMap contributors, under the Open Database License. Cameras, school zones, intersections and some traffic lights: City of San José. Weather: National Weather Service. Road closures: Caltrans. Elevation: Open-Meteo and USGS. None of them endorse CurveCrew."
+    /// For the traffic signs layer. Name every source whose records are in the files.
+    static let signs = "Signs and lights © OpenStreetMap contributors (added by the community), plus City of San José records."
     static let osm = URL(string: "https://www.openstreetmap.org/copyright")!
 }
 
