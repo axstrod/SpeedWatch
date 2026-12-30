@@ -10,8 +10,8 @@ SV = "https://gis.sunnyvale.ca.gov/arcgis/rest/services/DPW/Transportation/MapSe
 
 SJT = dict(agency="City of San José", app="yes", license="CC BY and CC0 are both named on the dataset page",
            credit="City of San José")
-CUT = dict(agency="City of Cupertino", app="ask", license="none stated", credit="City of Cupertino")
-CAT = dict(agency="City of Campbell", app="ask", license="none stated; website says all rights reserved", credit="City of Campbell")
+CUT = dict(agency="City of Cupertino", app="approved", license="none stated", credit="City of Cupertino")
+CAT = dict(agency="City of Campbell", app="approved", license="none stated; website says all rights reserved", credit="City of Campbell")
 SVT = dict(agency="City of Sunnyvale", app="ask", license="unchecked: service is down", credit="City of Sunnyvale")
 
 MV = "https://maps.mountainview.gov/arcgis/rest/services/Public/"
@@ -19,10 +19,10 @@ SR = "https://gis.sanramon.ca.gov/server/rest/services/Infrastructure/"
 SO = "https://socogis.sonomacounty.ca.gov/map/rest/services/TPWPublic/"
 OK = "https://services.arcgis.com/9tC74aDHuml0x5Yz/ArcGIS/rest/services/"
 MVT = dict(agency="City of Mountain View", app="yes", license="as is; the city lets anyone copy, distribute and use it", credit="City of Mountain View")
-SRT = dict(agency="City of San Ramon", app="ask", license="none stated", credit="City of San Ramon")
-SOT = dict(agency="County of Sonoma", app="ask", license="attribution, share-alike", credit="County of Sonoma")
+SRT = dict(agency="City of San Ramon", app="approved", license="none stated", credit="City of San Ramon")
+SOT = dict(agency="County of Sonoma", app="approved", license="attribution, share-alike", credit="County of Sonoma")
 SFT = dict(agency="City and County of San Francisco", app="yes", license="PDDL 1.0 (public domain)", credit="City and County of San Francisco")
-OKT = dict(agency="City of Oakland", app="ask", license="none stated", credit="City of Oakland")
+OKT = dict(agency="City of Oakland", app="approved", license="none stated", credit="City of Oakland")
 
 
 def S(id, layer, url, parser, terms, kind="arcgis", key="GlobalID", **more):
@@ -61,7 +61,7 @@ SOURCES = [
     S("sonoma_signs", "All Signage", SO + "Signage_All/FeatureServer/0", "so_sign", SOT, key="SV_NUM", position="worked out by the county from road and postmile"),
     S("sonoma_signs_regulatory", "Regulatory Signage", SO + "Signage_Regulatory/FeatureServer/0", "so_sign", SOT, key="SV_NUM", position="worked out by the county from road and postmile"),
     S("sonoma_signals", "Signalized Intersections", SO + "Lighting_Intersections/MapServer/0", "simple",
-      {**SOT, "app": "ask", "license": "none stated for this layer"}, key="SignalID", type="TRAFFIC_SIGNAL_INTERSECTION", place="SignalLoc"),
+      {**SOT, "license": "none stated for this layer"}, key="SignalID", type="TRAFFIC_SIGNAL_INTERSECTION", place="SignalLoc"),
     S("sanfrancisco_stops", "Stop Signs", "https://data.sf.gov/resource/4542-gpa3.json", "sf_stop", SFT, kind="socrata", key="objectid", position="middle of the junction, not the sign"),
     S("sanfrancisco_signals", "Traffic Signals", "https://data.sf.gov/resource/ybh5-27n2.json", "sf_signal", SFT, kind="socrata", key="objectid"),
     S("oakland_signals", "TrafficSignals", OK + "TrafficSignals/FeatureServer/0", "ok_signal", OKT, key="FACILITYID"),

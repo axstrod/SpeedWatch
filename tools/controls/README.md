@@ -32,8 +32,9 @@ tried again every time.
 
 ## App files
 
-`export` uses only sources marked `app="yes"` in `sources.py`. `controls.<type>.<gov|osm>.bin`: UInt32 count, Int32 latitudes x 1e5
+`export` uses sources marked `app="yes"` (their terms allow it) or `app="approved"` (no clear license; the app's owner chose on
+2026-12-30 to show them with credit) in `sources.py`. `ask` and `no` stay out. `controls.<type>.<gov|osm>.bin`: UInt32 count, Int32 latitudes x 1e5
 (sorted), Int32 longitudes x 1e5, then one byte of travel direction (256 = full turn; 0 also means unknown). `controls.json` has
-the credits. `--with-unlicensed` adds cities that state no license: do not ship that without permission.
+the credits. `--licensed-only` leaves the approved ones out.
 
 To add a source, add it to `sources.py` and a parser to `rules.py`, after checking its terms.

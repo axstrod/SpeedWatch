@@ -4,7 +4,7 @@
   python3 controls.py fetch  [source ...]      download into DATA/raw (all sources unless named)
   python3 controls.py build                    load the newest downloads, place them, find duplicates
   python3 controls.py report                   write DATA/report.md and DATA/counts.xlsx
-  python3 controls.py export OUT               app files, only from sources whose terms allow it
+  python3 controls.py export OUT               app files, from sources marked yes or approved
   python3 controls.py refresh                  fetch + build + report
 """
 import collections, concurrent.futures as cf, glob, gzip, hashlib, json, math, os, shutil, sqlite3, struct, sys, urllib.request
@@ -374,7 +374,7 @@ def near(rs, d):
     return list(G.values())
 
 
-def export(out, allow=("yes",)):
+def export(out, allow=("yes", "approved")):
     import shapely
     c = db()
     c.execute("delete from exports")
@@ -435,6 +435,6 @@ if __name__ == "__main__":
         import report
         report.write(db(), DATA)
     if cmd == "export":
-        export(a[0], ("yes", "ask") if "--with-unlicensed" in a else ("yes",))
+        export(a[0], ("yes",) if "--licensed-only" in a else ("yes", "approved"))
     if cmd not in ("fetch", "build", "report", "export", "refresh"):
         print(__doc__)
