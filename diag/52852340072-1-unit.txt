@@ -1,0 +1,467 @@
+2026-12-30 23:24:12.258285+0000 SpeedWatch[17319:295929] [MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000c03a0>) for <MKCoreLocationProvider: 0x600003502680> did fail with error: Error Domain=kCLErrorDomain Code=0 "(null)"
+2026-12-30 23:24:14.550342+0000 SpeedWatch[17319:295929] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:24:15.392819+0000 SpeedWatch[17319:296195] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:24:27.978093+0000 SpeedWatch[17319:295700] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:24:28.370613+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+/Users/runner/work/SpeedWatch/SpeedWatch/SpeedWatchTests/NotificationTapTests.swift:21: error: -[SpeedWatchTests.NotificationTapTests testTapsFinishOnMainThread] : Asynchronous wait failed: Exceeded timeout of 5 seconds, with unfulfilled expectations: "com.apple.UNNotificationDefaultActionIdentifier driveCheck", "com.apple.UNNotificationDefaultActionIdentifier ", "driveCheck.keep driveCheck", "driveCheck.end driveCheck".
+Test Case '-[SpeedWatchTests.NotificationTapTests testTapsFinishOnMainThread]' failed (7.196 seconds).
+Test Suite 'NotificationTapTests' failed at 2026-12-30 23:25:46.323.
+2026-12-30 23:26:07.894215+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:09.525523+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:10.594494+0000 SpeedWatch[17319:295923] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:11.381870+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:13.650806+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:14.363843+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:16.619162+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:17.370994+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:19.708954+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:20.430771+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:22.678297+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:23.201966+0000 SpeedWatch[17319:295923] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:26.393889+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:27.269665+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:28.351671+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:28.677249+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:31.078515+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:31.829848+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:34.069327+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:34.609695+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:36.859831+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:37.379153+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:39.605727+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:40.341763+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:56.447435+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.211505+0000 SpeedWatch[17319:295923] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.393470+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.897202+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.974865+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:58.454379+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:58.478040+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+ts testLengthAndInterpolation]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testLengthAndInterpolation]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testPlayerSeek]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testPlayerSeek]' passed (0.524 seconds).
+Test Case '-[SpeedWatchTests.FlyoverPathTests testUpcomingManeuver]' started.
+Test Case '-[SpeedWatchTests.FlyoverPathTests testUpcomingManeuver]' passed (0.002 seconds).
+Test Suite 'FlyoverPathTests' passed at 2026-12-30 23:25:37.521.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.553 (0.566) seconds
+Test Suite 'GoldenHourTests' started at 2026-12-30 23:25:37.522.
+Test Case '-[SpeedWatchTests.GoldenHourTests testCompass]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testCompass]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.GoldenHourTests testHighPoint]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testHighPoint]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.GoldenHourTests testNextRollsToTomorrowMorning]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testNextRollsToTomorrowMorning]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.GoldenHourTests testSanJoseDecemberWindows]' started.
+Test Case '-[SpeedWatchTests.GoldenHourTests testSanJoseDecemberWindows]' passed (0.006 seconds).
+Test Suite 'GoldenHourTests' passed at 2026-12-30 23:25:37.546.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.019 (0.024) seconds
+Test Suite 'HazardAlertTests' started at 2026-12-30 23:25:37.547.
+Test Case '-[SpeedWatchTests.HazardAlertTests testChainControlParse]' started.
+Test Case '-[SpeedWatchTests.HazardAlertTests testChainControlParse]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.HazardAlertTests testIgnoresBehindAndUnspokenKinds]' started.
+Test Case '-[SpeedWatchTests.HazardAlertTests testIgnoresBehindAndUnspokenKinds]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.HazardAlertTests testNightDarkness]' started.
+Test Case '-[SpeedWatchTests.HazardAlertTests testNightDarkness]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.HazardAlertTests testThin]' started.
+Test Case '-[SpeedWatchTests.HazardAlertTests testThin]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.HazardAlertTests testWarnsOnceOnApproachAhead]' started.
+Test Case '-[SpeedWatchTests.HazardAlertTests testWarnsOnceOnApproachAhead]' passed (0.003 seconds).
+Test Suite 'HazardAlertTests' passed at 2026-12-30 23:25:38.132.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.014 (0.586) seconds
+Test Suite 'LiveGhostTests' started at 2026-12-30 23:25:38.134.
+Test Case '-[SpeedWatchTests.LiveGhostTests testFindPicksMostRecentMatchingTrip]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testFindPicksMostRecentMatchingTrip]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testGapText]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testGapText]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testOldTripsHaveNoGhost]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testOldTripsHaveNoGhost]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testPositionInterpolates]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testPositionInterpolates]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testRecorderStoresTimes]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testRecorderStoresTimes]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.LiveGhostTests testTimeNear]' started.
+Test Case '-[SpeedWatchTests.LiveGhostTests testTimeNear]' passed (0.002 seconds).
+Test Suite 'LiveGhostTests' passed at 2026-12-30 23:25:38.169.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.030 (0.035) seconds
+Test Suite 'LocalRoadsTests' started at 2026-12-30 23:25:38.170.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testDenoiseDropsWobbleButKeepsRealClimb]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testDenoiseDropsWobbleButKeepsRealClimb]' passed (0.093 seconds).
+Test Case '-[SpeedWatchTests.LocalRoadsTests testMilpitasBundleLoadsAndEveryRoadIsMeasured]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testMilpitasBundleLoadsAndEveryRoadIsMeasured]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRankingsAreOrdered]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRankingsAreOrdered]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRoadBecomesDriveEntry]' started.
+Test Case '-[SpeedWatchTests.LocalRoadsTests testRoadBecomesDriveEntry]' passed (0.003 seconds).
+Test Suite 'LocalRoadsTests' passed at 2026-12-30 23:25:38.291.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.116 (0.121) seconds
+Test Suite 'MeetTypesTests' started at 2026-12-30 23:25:38.291.
+Test Case '-[SpeedWatchTests.MeetTypesTests testBundledVenuesLoadWithKinds]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testBundledVenuesLoadWithKinds]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.MeetTypesTests testCalendarEventAtVenue]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testCalendarEventAtVenue]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.MeetTypesTests testLiveStatePriority]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testLiveStatePriority]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.MeetTypesTests testMeetTimeRules]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testMeetTimeRules]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.MeetTypesTests testNoStreetTakeoverListings]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testNoStreetTakeoverListings]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.MeetTypesTests testOldServerRowsDecodeAndMerge]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testOldServerRowsDecodeAndMerge]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.MeetTypesTests testServerTimesColumn]' started.
+Test Case '-[SpeedWatchTests.MeetTypesTests testServerTimesColumn]' passed (0.008 seconds).
+Test Suite 'MeetTypesTests' passed at 2026-12-30 23:25:39.020.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.044 (0.729) seconds
+Test Suite 'MeetsTests' started at 2026-12-30 23:25:39.021.
+Test Case '-[SpeedWatchTests.MeetsTests testAgo]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testAgo]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testDriveOrderForScene]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testDriveOrderForScene]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testFriendlyErrors]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testFriendlyErrors]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testGate]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testGate]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testSceneOrdering]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testSceneOrdering]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testStatusDecodeAndSummary]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testStatusDecodeAndSummary]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.MeetsTests testUnits]' started.
+Test Case '-[SpeedWatchTests.MeetsTests testUnits]' passed (0.003 seconds).
+Test Suite 'MeetsTests' passed at 2026-12-30 23:25:39.106.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.034 (0.085) seconds
+Test Suite 'NotificationTapTests' started at 2026-12-30 23:25:39.106.
+Test Case '-[SpeedWatchTests.NotificationTapTests testSavedDriveNotificationNamesThatDrive]' started.
+Test Case '-[SpeedWatchTests.NotificationTapTests testSavedDriveNotificationNamesThatDrive]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.NotificationTapTests testSummaryShowsTheDrivesNumbers]' started.
+Test Case '-[SpeedWatchTests.NotificationTapTests testSummaryShowsTheDrivesNumbers]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.NotificationTapTests testTapsFinishOnMainThread]' started.
+/Users/runner/work/SpeedWatch/SpeedWatch/SpeedWatchTests/NotificationTapTests.swift:21: error: -[SpeedWatchTests.NotificationTapTests testTapsFinishOnMainThread] : Asynchronous wait failed: Exceeded timeout of 5 seconds, with unfulfilled expectations: "com.apple.UNNotificationDefaultActionIdentifier driveCheck", "com.apple.UNNotificationDefaultActionIdentifier ", "driveCheck.keep driveCheck", "driveCheck.end driveCheck".
+Test Case '-[SpeedWatchTests.NotificationTapTests testTapsFinishOnMainThread]' failed (7.196 seconds).
+Test Suite 'NotificationTapTests' failed at 2026-12-30 23:25:46.323.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 7.214 (7.216) seconds
+Test Suite 'PremiumPageTests' started at 2026-12-30 23:25:46.324.
+Test Case '-[SpeedWatchTests.PremiumPageTests testScrollAndRestore]' started.
+2026-12-30 23:26:07.894215+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:09.525523+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:10.594494+0000 SpeedWatch[17319:295923] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:11.381870+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:13.650806+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:14.363843+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:16.619162+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:17.370994+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:19.708954+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:20.430771+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:22.678297+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:23.201966+0000 SpeedWatch[17319:295923] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:26.393889+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:27.269665+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:28.351671+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:28.677249+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:31.078515+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:31.829848+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:34.069327+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:34.609695+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:36.859831+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:37.379153+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:39.605727+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:40.341763+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+Test Case '-[SpeedWatchTests.PremiumPageTests testScrollAndRestore]' passed (69.200 seconds).
+Test Suite 'PremiumPageTests' passed at 2026-12-30 23:26:55.525.
+	 Executed 1 test, with 0 failures (0 unexpected) in 69.200 (69.201) seconds
+Test Suite 'PremiumTests' started at 2026-12-30 23:26:55.526.
+Test Case '-[SpeedWatchTests.PremiumTests testBestPlanAndSavings]' started.
+Test Case '-[SpeedWatchTests.PremiumTests testBestPlanAndSavings]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.PremiumTests testBuyingUnlocksAndRefundLocks]' started.
+2026-12-30 23:26:56.447435+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.211505+0000 SpeedWatch[17319:295923] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.393470+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.897202+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:57.974865+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:58.454379+0000 SpeedWatch[17319:297257] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:58.478040+0000 SpeedWatch[17319:298069] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-30 23:26:58.940160+0000 SpeedWatch[17319:296211] [connection] nw_socket_set_connection_idle [C1.1.2.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+Test Case '-[SpeedWatchTests.PremiumTests testBuyingUnlocksAndRefundLocks]' passed (4.054 seconds).
+Test Case '-[SpeedWatchTests.PremiumTests testProductIDs]' started.
+Test Case '-[SpeedWatchTests.PremiumTests testProductIDs]' passed (0.002 seconds).
+Test Suite 'PremiumTests' passed at 2026-12-30 23:26:59.587.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.059 (4.062) seconds
+Test Suite 'RecordStoreTests' started at 2026-12-30 23:26:59.588.
+Test Case '-[SpeedWatchTests.RecordStoreTests testBookmarkStoreInMemory]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testBookmarkStoreInMemory]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.RecordStoreTests testLegacyTripDecodesWithSeamDefaults]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testLegacyTripDecodesWithSeamDefaults]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.RecordStoreTests testSeamFieldsRoundTrip]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testSeamFieldsRoundTrip]' passed (0.067 seconds).
+Test Case '-[SpeedWatchTests.RecordStoreTests testUpsertStampsAndMarksSyncedRecordsPending]' started.
+Test Case '-[SpeedWatchTests.RecordStoreTests testUpsertStampsAndMarksSyncedRecordsPending]' passed (0.003 seconds).
+Test Suite 'RecordStoreTests' passed at 2026-12-30 23:26:59.674.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.083 (0.086) seconds
+Test Suite 'RoadAnalysisTests' started at 2026-12-30 23:26:59.675.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testBestTimeAvoidsWeekendMorningsOnNine]' started.
+SpeedWatch: RoadStore loaded 22 roads, 18 with geometry
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testBestTimeAvoidsWeekendMorningsOnNine]' passed (0.126 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testCleanRunPenalisesEnforcementAndBikes]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testCleanRunPenalisesEnforcementAndBikes]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testHairpinRight]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testHairpinRight]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testMetricsCountsPerMile]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testMetricsCountsPerMile]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testNinetyDegreeLeftAt40mIsLeft3]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testNinetyDegreeLeftAt40mIsLeft3]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testPunishmentOrdersRoughOverSmooth]' started.
+SpeedWatch: RoadStore loaded 22 roads, 18 with geometry
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testPunishmentOrdersRoughOverSmooth]' passed (0.102 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSeedLoadsAllRoads]' started.
+SpeedWatch: RoadStore loaded 22 roads, 18 with geometry
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSeedLoadsAllRoads]' passed (0.098 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSimplifyKeepsEndsAndShape]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testSimplifyKeepsEndsAndShape]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testStraightRoadHasNoCorners]' started.
+Test Case '-[SpeedWatchTests.RoadAnalysisTests testStraightRoadHasNoCorners]' passed (0.005 seconds).
+Test Suite 'RoadAnalysisTests' passed at 2026-12-30 23:27:00.032.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.346 (0.357) seconds
+Test Suite 'RouteProgressTests' started at 2026-12-30 23:27:00.037.
+Test Case '-[SpeedWatchTests.RouteProgressTests testAnnouncementsInOrderOncePerTier]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testAnnouncementsInOrderOncePerTier]' passed (0.025 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testBearingFollowsTheLine]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testBearingFollowsTheLine]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testBriefGPSJumpDoesNotReroute]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testBriefGPSJumpDoesNotReroute]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testDistanceFormatting]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testDistanceFormatting]' passed (0.022 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testManeuverIcons]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testManeuverIcons]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testNoRepeatWhenStationary]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testNoRepeatWhenStationary]' passed (0.021 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testOffRouteTriggersRerouteAfterThreeFixesWithCooldown]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testOffRouteTriggersRerouteAfterThreeFixesWithCooldown]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testOpeningAnnouncementIsNotRepeated]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testOpeningAnnouncementIsNotRepeated]' passed (0.024 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitAtEnds]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitAtEnds]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitMeetsAtCutPoint]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitMeetsAtCutPoint]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testTotalLengthAndProjection]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testTotalLengthAndProjection]' passed (0.003 seconds).
+Test Suite 'RouteProgressTests' passed at 2026-12-30 23:27:00.213.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.144 (0.176) seconds
+Test Suite 'RunGuideTests' started at 2026-12-30 23:27:00.213.
+Test Case '-[SpeedWatchTests.RunGuideTests testCalloutPan]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCalloutPan]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCleanRunScore]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCleanRunScore]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCornerCalloutsChainAndLead]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCornerCalloutsChainAndLead]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCountdownUnder300Feet]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCountdownUnder300Feet]' passed (0.070 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testFinish]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testFinish]' passed (0.041 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testGpsLossFreezesAndResumesSilently]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testGpsLossFreezesAndResumesSilently]' passed (0.016 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testJunctionFarAndNearThenStayOn]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testJunctionFarAndNearThenStayOn]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testMissedTurnRoutesBackToJunction]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testMissedTurnRoutesBackToJunction]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testNoSignalLossWhileStopped]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testNoSignalLossWhileStopped]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testRoadNameParsing]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testRoadNameParsing]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testTemplatesAreComplete]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testTemplatesAreComplete]' passed (0.005 seconds).
+Test Suite 'RunGuideTests' passed at 2026-12-30 23:27:00.516.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.173 (0.303) seconds
+Test Suite 'SmoothnessTests' started at 2026-12-30 23:27:00.517.
+Test Case '-[SpeedWatchTests.SmoothnessTests testCornersGetScoresAndOverallWeighsTheWorst]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testCornersGetScoresAndOverallWeighsTheWorst]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.SmoothnessTests testFilterRemovesBuzz]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testFilterRemovesBuzz]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.SmoothnessTests testSteadyCornerScoresHigherThanJerkyOne]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testSteadyCornerScoresHigherThanJerkyOne]' passed (0.005 seconds).
+Test Suite 'SmoothnessTests' passed at 2026-12-30 23:27:00.807.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.016 (0.290) seconds
+Test Suite 'TrafficSignLayerTests' started at 2026-12-30 23:27:00.808.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testBundledSignsDowntown]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testBundledSignsDowntown]' passed (0.364 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testEmptyAreaSaysSo]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testEmptyAreaSaysSo]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testNeverMorePinsThanTheLimit]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testNeverMorePinsThanTheLimit]' passed (0.016 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOffUntilSwitchedOnAndRemembered]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOffUntilSwitchedOnAndRemembered]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOnlyTypesWithRecordsGetASwitchAndOnlyChosenOnesShow]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOnlyTypesWithRecordsGetASwitchAndOnlyChosenOnesShow]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testRecordsStackedOnOneSpotAreOnePin]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testRecordsStackedOnOneSpotAreOnePin]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testSameSignInTwoListsShowsOnceButOppositeSidesBothShow]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testSameSignInTwoListsShowsOnceButOppositeSidesBothShow]' passed (0.009 seconds).
+Test Suite 'TrafficSignLayerTests' passed at 2026-12-30 23:27:01.308.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.427 (0.500) seconds
+Test Suite 'TrafficTests' started at 2026-12-30 23:27:01.309.
+Test Case '-[SpeedWatchTests.TrafficTests testAsksBeforeEndingWhenUnsure]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testAsksBeforeEndingWhenUnsure]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testHistoryStoreJoinsSplitDrive]' started.
+SpeedWatch HISTORY saved trip 5.0 mi
+SpeedWatch HISTORY joined trip with the previous one, 9.0 mi
+SpeedWatch HISTORY saved trip 9.0 mi
+Test Case '-[SpeedWatchTests.TrafficTests testHistoryStoreJoinsSplitDrive]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testJamDoesNotEndDrive]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testJamDoesNotEndDrive]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testParkingEndsDrive]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testParkingEndsDrive]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testSplitDriveIsStitched]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testSplitDriveIsStitched]' passed (0.003 seconds).
+Test Suite 'TrafficTests' passed at 2026-12-30 23:27:01.330.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.015 (0.021) seconds
+Test Suite 'TripTests' started at 2026-12-30 23:27:01.331.
+Test Case '-[SpeedWatchTests.TripTests testCatalogLoadsAndIsInCalifornia]' started.
+Test Case '-[SpeedWatchTests.TripTests testCatalogLoadsAndIsInCalifornia]' passed (0.028 seconds).
+Test Case '-[SpeedWatchTests.TripTests testDetoursPickNearRoadsAndDirection]' started.
+Test Case '-[SpeedWatchTests.TripTests testDetoursPickNearRoadsAndDirection]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testDuration]' started.
+Test Case '-[SpeedWatchTests.TripTests testDuration]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TripTests testGasPointsCarryMiles]' started.
+Test Case '-[SpeedWatchTests.TripTests testGasPointsCarryMiles]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TripTests testInsertAndRemoveScenicPair]' started.
+Test Case '-[SpeedWatchTests.TripTests testInsertAndRemoveScenicPair]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TripTests testLikelyClosed]' started.
+Test Case '-[SpeedWatchTests.TripTests testLikelyClosed]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TripTests testSamplesAlongLine]' started.
+Test Case '-[SpeedWatchTests.TripTests testSamplesAlongLine]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testTripStorePersists]' started.
+Test Case '-[SpeedWatchTests.TripTests testTripStorePersists]' passed (0.062 seconds).
+Test Suite 'TripTests' passed at 2026-12-30 23:27:01.494.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.105 (0.163) seconds
+Test Suite 'USRoadsTests' started at 2026-12-30 23:27:01.495.
+Test Case '-[SpeedWatchTests.USRoadsTests testBayAreaKeepsItsRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testBayAreaKeepsItsRoads]' passed (0.638 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testCaltransDistricts]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testCaltransDistricts]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testChangingMoodKeepsTheDownload]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testChangingMoodKeepsTheDownload]' passed (0.330 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testDailyLimitKeepsWhatYouHave]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testDailyLimitKeepsWhatYouHave]' passed (0.008 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testDownloadsTheWiderAreaOnlyWhenNeeded]' started.
+SpeedWatch USROADS squares=6 failed=false limited=false roads=12 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=12 seconds=0.0
+Test Case '-[SpeedWatchTests.USRoadsTests testDownloadsTheWiderAreaOnlyWhenNeeded]' passed (0.017 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testKeepsSquaresForOffline]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testKeepsSquaresForOffline]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testLooksFartherOnlyWhenThereAreFewRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testLooksFartherOnlyWhenThereAreFewRoads]' passed (0.469 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testNoRoadsFromAnotherStateWhileLoading]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testNoRoadsFromAnotherStateWhileLoading]' passed (0.517 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testParsesARoad]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testParsesARoad]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testReadsTheServersAnswer]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testReadsTheServersAnswer]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSouthernCaliforniaSeesOnlyRoadsNearby]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testSouthernCaliforniaSeesOnlyRoadsNearby]' passed (0.526 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSquaresAroundASpot]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testSquaresAroundASpot]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSuggestsMoodsWithMoreRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testSuggestsMoodsWithMoreRoads]' passed (0.630 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testTryAgainAfterNoSignal]' started.
+SpeedWatch USROADS squares=6 failed=false limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=0 failed=true limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=1 seconds=0.0
+Test Case '-[SpeedWatchTests.USRoadsTests testTryAgainAfterNoSignal]' passed (0.034 seconds).
+Test Suite 'USRoadsTests' passed at 2026-12-30 23:27:04.710.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 3.201 (3.215) seconds
+Test Suite 'VoiceModeTests' started at 2026-12-30 23:27:04.711.
+Test Case '-[SpeedWatchTests.VoiceModeTests testCycleAndWhatIsSpoken]' started.
+Test Case '-[SpeedWatchTests.VoiceModeTests testCycleAndWhatIsSpoken]' passed (0.003 seconds).
+Test Suite 'VoiceModeTests' passed at 2026-12-30 23:27:04.715.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WeeklyRecapTests' started at 2026-12-30 23:27:04.716.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testAYearOfDrivesIsQuick]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testAYearOfDrivesIsQuick]' passed (0.575 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testBestDriveIsTheSmoothestWithoutSpeeding]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testBestDriveIsTheSmoothestWithoutSpeeding]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testFirstWeekHasNoHistory]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testFirstWeekHasNoHistory]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLateNightDriveGetsItsReminderInTheMorning]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLateNightDriveGetsItsReminderInTheMorning]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLongestDriveStandsInWhenNothingScored]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLongestDriveStandsInWhenNothingScored]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLostGPSIsNotANewRoad]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLostGPSIsNotANewRoad]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNamesARoadOnceMostOfItIsDriven]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNamesARoadOnceMostOfItIsDriven]' passed (0.036 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNotificationTextHasNoPlacesOrSpeeds]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNotificationTextHasNoPlacesOrSpeeds]' passed (0.015 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRecapNotificationsOpenTheRecap]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRecapNotificationsOpenTheRecap]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRoadsNeverDrivenCount]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRoadsNeverDrivenCount]' passed (0.024 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpeningTheAppNeitherLosesNorRepeatsTheReminder]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpeningTheAppNeitherLosesNorRepeatsTheReminder]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpensOnTheWeekThatIsDone]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpensOnTheWeekThatIsDone]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderIsSundayAtSix]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderIsSundayAtSix]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderWaitsForTheEndOfADrive]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderWaitsForTheEndOfADrive]' passed (0.016 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSafetyComesBeforeSmoothness]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSafetyComesBeforeSmoothness]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSameRoadTwiceInAWeekAndTheWayBackCountOnce]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSameRoadTwiceInAWeekAndTheWayBackCountOnce]' passed (0.018 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipComparesRatesNotCounts]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipComparesRatesNotCounts]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipNamesWhatCostTheMostAndWhere]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipNamesWhatCostTheMostAndWhere]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipStaysQuietWithoutEnoughOrWhenAllIsWell]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipStaysQuietWithoutEnoughOrWhenAllIsWell]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTrendComparesThisWeekWithEarlierOnes]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTrendComparesThisWeekWithEarlierOnes]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeekRunsMondayThroughSundayEvenOnAUSPhone]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeekRunsMondayThroughSundayEvenOnAUSPhone]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeeksStepAcrossClockChanges]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeeksStepAcrossClockChanges]' passed (0.003 seconds).
+Test Suite 'WeeklyRecapTests' passed at 2026-12-30 23:27:05.477.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 0.741 (0.761) seconds
+Test Suite 'WheelzGapsTests' started at 2026-12-30 23:27:05.480.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testAutoRecordModeMigratesOldSwitch]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testAutoRecordModeMigratesOldSwitch]' passed (0.016 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCarLinkOnlyAllowsPairedStereoOrCarPlay]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCarLinkOnlyAllowsPairedStereoOrCarPlay]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testClusterClock]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testClusterClock]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCrewWeekTotalsAndAlerts]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCrewWeekTotalsAndAlerts]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testGapDetectionAndSplice]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testGapDetectionAndSplice]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatLevelsAndRuns]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatLevelsAndRuns]' passed (0.088 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatmapDrawsASharedRoadOnce]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatmapDrawsASharedRoadOnce]' passed (0.421 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testInaccurateSpeedIsIgnored]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testInaccurateSpeedIsIgnored]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testPairingIsRememberedPerCar]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testPairingIsRememberedPerCar]' passed (0.030 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testRecentDestinationsDedupeAndCap]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testRecentDestinationsDedupeAndCap]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testReviewPromptWaitsForRealUse]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testReviewPromptWaitsForRealUse]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSingleSpeedSpikeIsNotTopSpeed]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSingleSpeedSpikeIsNotTopSpeed]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedRating]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedRating]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedThatDisagreesWithDistanceIsIgnored]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedThatDisagreesWithDistanceIsIgnored]' passed (0.004 seconds).
+Test Suite 'WheelzGapsTests' passed at 2026-12-30 23:27:06.110.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.594 (0.630) seconds
+Test Suite 'SpeedWatchTests.xctest' failed at 2026-12-30 23:27:06.111.
+	 Executed 388 tests, with 1 failure (0 unexpected) in 152.827 (157.406) seconds
+Test Suite 'All tests' failed at 2026-12-30 23:27:06.114.
+	 Executed 388 tests, with 1 failure (0 unexpected) in 152.827 (157.418) seconds
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/SpeedWatch/SpeedWatch/build/Logs/Test/Test-SpeedWatch-2026.12.30_23-19-51-+0000.xcresult
+
+Testing started
