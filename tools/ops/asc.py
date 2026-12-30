@@ -3,10 +3,12 @@
 
   asc.py status                       read only: version, build, products, prices, pictures
   asc.py crashes                      read only: TestFlight crash reports with their logs
+  asc.py new-version <1.2>            start the next version, on sale as soon as Apple approves it; sends nothing
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
   asc.py associated-domains           let curvecrew.com links open the app (turns on one App ID capability)
+  asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
   asc.py auto-release                 put the version on sale as soon as Apple approves it
@@ -253,6 +255,21 @@ def crashes():
             print(log["data"]["attributes"]["logText"])
 
 
+def new_version(number):
+    app = app_id()
+    old = versions(app)["data"]
+    for v in old:
+        a = v["attributes"]
+        if a["versionString"] == number or a["appVersionState"] != "READY_FOR_DISTRIBUTION" and a["appVersionState"] != "REPLACED_WITH_NEW_VERSION":
+            raise ApiError(f"version {a['versionString']} is already there: {a['appVersionState']}")
+    copyright = next((v["attributes"]["copyright"] for v in old if v["attributes"].get("copyright")), None)
+    made = call("POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions",
+        "attributes": {"platform": "IOS", "versionString": number, "releaseType": "AFTER_APPROVAL", "copyright": copyright},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]["attributes"]
+    print(f"Started version {made['versionString']}: {made['appVersionState']}, release type {made['releaseType']}")
+
+
 def select_build(number):
     app = app_id()
     v = editable_version(app)
@@ -291,7 +308,7 @@ def listing(path):
             print(f"NOT saved: {label}: {e}")
 
     [loc] = localizations(v["id"])
-    text = ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")
+    text = ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl") + (("whatsNew",) if "whatsNew" in want else ())
     step("version text", lambda: update("appStoreVersionLocalizations", loc["id"], {k: want[k] for k in text}))
 
     info = next(i for i in get(f"/v1/apps/{app}/appInfos")["data"] if i["attributes"]["state"] in EDITABLE)
@@ -347,6 +364,53 @@ def associated_domains():
         "type": "bundleIdCapabilities", "attributes": {"capabilityType": "ASSOCIATED_DOMAINS", "settings": []},
         "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": ids[0]}}}}})
     print("Associated Domains is", "on" if on() else "STILL OFF")
+
+
+def lifetime_codes():
+    """John asked for two on 2026-12-30. Apple makes at least 500 at a time, so this makes one
+    batch and shows two. The product's price doesn't change."""
+    app, name = app_id(), "Lifetime free, two single uses"
+    [life] = [i for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"] if i["attributes"]["productId"].endswith(".lifetime")]
+    offer = next((o for o in get(f"/v2/inAppPurchases/{life['id']}/offerCodes", limit=50)["data"] if o["attributes"]["name"] == name), None)
+    if not offer:
+        free = [p for p in get(f"/v2/inAppPurchases/{life['id']}/pricePoints", filter__territory="USA", limit=8000)["data"]
+                if float(p["attributes"]["customerPrice"]) == 0]
+        links = {"territory": {"data": {"type": "territories", "id": "USA"}}}
+        if free:
+            links["pricePoint"] = {"data": {"type": "inAppPurchasePricePoints", "id": free[0]["id"]}}
+        print("free price point:", "found" if free else "none listed")
+        offer = call("POST", "/v1/inAppPurchaseOfferCodes", {
+            "data": {"type": "inAppPurchaseOfferCodes",
+                     "attributes": {"name": name, "customerEligibilities": ["NON_SPENDER", "ACTIVE_SPENDER", "CHURNED_SPENDER"]},
+                     "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": life["id"]}},
+                                       "prices": {"data": [{"type": "inAppPurchaseOfferPrices", "id": "${usa}"}]}}},
+            "included": [{"type": "inAppPurchaseOfferPrices", "id": "${usa}", "relationships": links}]})["data"]
+    where = f"/v1/inAppPurchaseOfferCodes/{offer['id']}"
+    for p in get(where + "/prices", include="pricePoint,territory", limit=50).get("included", []):
+        print("offer:", p["id"] if p["type"] == "territories" else "$" + p["attributes"]["customerPrice"])
+    batches = get(where + "/oneTimeUseCodes")["data"]
+    if not batches:
+        batches = [call("POST", "/v1/inAppPurchaseOfferCodeOneTimeUseCodes", {"data": {
+            "type": "inAppPurchaseOfferCodeOneTimeUseCodes",
+            "attributes": {"numberOfCodes": 500, "expirationDate": "2027-01-31"},
+            "relationships": {"offerCode": {"data": {"type": "inAppPurchaseOfferCodes", "id": offer["id"]}}}}})["data"]]
+    [batch] = batches
+    a = batch["attributes"]
+    print(f"batch of {a['numberOfCodes']}, active {a['active']}, ends {a['expirationDate']}")
+    for _ in range(4):      # Apple takes a moment to make them
+        req = urllib.request.Request(f"{API}/v1/inAppPurchaseOfferCodeOneTimeUseCodes/{batch['id']}/values")
+        req.add_header("Authorization", "Bearer " + token())
+        req.add_header("Accept", "text/csv")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                lines = [x for x in r.read().decode().splitlines() if x.strip()]
+            if len(lines) >= 2:
+                print(len(lines), "lines; the first two codes are John's:")
+                return print("\n".join(lines[:3]))
+        except urllib.error.HTTPError as e:
+            print("not ready:", e.code, e.read().decode(errors="replace")[:300])
+        time.sleep(10)
+    raise ApiError("the codes aren't ready yet; run this again")
 
 
 def us_only():
@@ -480,7 +544,8 @@ def open_product_version(path, kind, relation, parent, ident):
 
 
 def review_wanted(app):
-    """Everything 1.0 must send together, as (relation, id, name). Stops if a piece isn't ready."""
+    """Everything to send together, as (relation, id, name): the version, and any product Apple
+    hasn't approved yet. Stops if a piece isn't ready."""
     v = next((x for x in versions(app)["data"] if x["attributes"]["appVersionState"] in OPEN), None)
     if not v:
         raise ApiError("no version is waiting to be submitted")
@@ -490,16 +555,22 @@ def review_wanted(app):
     number = build["attributes"]["version"]
     wanted = [("appStoreVersion", v["id"], f"version {v['attributes']['versionString']}, build {number}")]
     for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        plans = [s for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]
+                 if s["attributes"]["state"] != "APPROVED"]
+        if not plans:
+            continue
         wanted.append(("subscriptionGroupVersion", open_product_version(
             f"/v1/subscriptionGroups/{g['id']}/versions", "subscriptionGroupVersions",
             "subscriptionGroup", "subscriptionGroups", g["id"]), "plan group"))
-        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+        for s in plans:
             if s["attributes"]["state"] == "MISSING_METADATA":
                 raise ApiError(f"{s['attributes']['productId']} is missing something")
             wanted.append(("subscriptionVersion", open_product_version(
                 f"/v1/subscriptions/{s['id']}/versions", "subscriptionVersions",
                 "subscription", "subscriptions", s["id"]), s["attributes"]["productId"]))
     for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        if i["attributes"]["state"] == "APPROVED":
+            continue
         if i["attributes"]["state"] == "MISSING_METADATA":
             raise ApiError(f"{i['attributes']['productId']} is missing something")
         wanted.append(("inAppPurchaseVersion", open_product_version(
@@ -658,7 +729,7 @@ def screenshots(folder):
 
 
 COMMANDS = {"associated-domains": associated_domains, "review-draft": review_draft, "review-submit": review_submit,
-            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
 
