@@ -64,6 +64,22 @@ final class TrafficSignsUITests: XCTestCase {
         save("credits")
     }
 
+    /// Signs over satellite pictures with street names, on both maps that show them.
+    func test1b_Hybrid() {
+        launch(["-layerSigns", "YES", "-baseMap", "hybrid"])
+        XCTAssertTrue(pins("stop").firstMatch.waitForExistence(timeout: 15))
+        save("signs-hybrid")
+        app.terminate()
+        app.launchArguments = ["-SWTab", "garage", "-SWGarage", "stopsigns"]
+        app.launch()
+        let hybrid = app.segmentedControls.buttons["Hybrid"].firstMatch
+        XCTAssertTrue(hybrid.waitForExistence(timeout: 60))
+        hybrid.tap()
+        sleep(12)
+        XCTAssertTrue(hybrid.isSelected)
+        save("stats-map-hybrid")
+    }
+
     /// The script logs the app's memory while this pans and zooms; once with the
     /// layer on, once without, to compare.
     private func move(_ name: String) {
