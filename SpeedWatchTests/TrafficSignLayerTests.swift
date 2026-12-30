@@ -6,13 +6,13 @@ import XCTest
 @MainActor
 final class TrafficSignLayerTests: XCTestCase {
     private var defaults: UserDefaults!
-    private var name = ""
+    private var suite = ""
 
     override func setUp() async throws {
-        name = "signs-\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: name)
+        suite = "signs-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)
     }
-    override func tearDown() async throws { UserDefaults().removePersistentDomain(forName: name) }
+    override func tearDown() async throws { UserDefaults().removePersistentDomain(forName: suite) }
 
     private func list(_ signs: [StopSign]) -> TrafficSignLayer.Lookup {
         let m = StopSignMap(signs, defaults: defaults)
