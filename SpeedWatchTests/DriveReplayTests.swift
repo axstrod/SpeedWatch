@@ -94,6 +94,15 @@ final class DriveWeatherTests: XCTestCase {
         XCTAssertEqual(DriveWeather(samples: [s], final: true).short, "59°F, Light Rain")
     }
 
+    func testPrefersAReadingThatSaysTheSky() throws {
+        let bare = "\"textDescription\":\"\",\"temperature\":{\"unitCode\":\"wmoUnit:degC\",\"value\":10}"
+        let both = feed([("2026-12-29T19:58:00+00:00", bare), ("2026-12-29T19:50:00+00:00", full)])
+        XCTAssertEqual(DriveWeather.reading(both, near: noon, t: 0, lat: 37.35, lng: -121.9)?.text, "Light Rain")
+        let only = try XCTUnwrap(DriveWeather.reading(feed([("2026-12-29T19:58:00+00:00", bare)]), near: noon, t: 0, lat: 37.35, lng: -121.9))
+        XCTAssertEqual(DriveWeather.icon(only), "thermometer.medium")   // never a sun it doesn't know about
+        XCTAssertEqual(DriveWeather(samples: [only], final: true).short, "50°F")
+    }
+
     func testAReadingFromAnotherTimeIsNotUsed() {
         XCTAssertNil(DriveWeather.reading(feed([("2026-12-29T17:00:00+00:00", full)]), near: noon, t: 0, lat: 37.35, lng: -121.9))
         XCTAssertNil(DriveWeather.reading(Data("<html>".utf8), near: noon, t: 0, lat: 37.35, lng: -121.9))

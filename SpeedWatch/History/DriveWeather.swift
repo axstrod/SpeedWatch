@@ -54,6 +54,7 @@ struct DriveWeather: Codable, Equatable {
     }
 
     static func icon(_ s: Sample) -> String {
+        if s.text.isEmpty { return "thermometer.medium" }     // many stations don't report the sky
         switch weight(s.text) {
         case 5: return "cloud.bolt.rain.fill"
         case 4: return "cloud.snow.fill"
@@ -100,7 +101,14 @@ struct DriveWeather: Codable, Equatable {
             guard let d = iso.date(from: f.properties.timestamp), let v = f.properties.temperature, let c = v.value,
                   abs(d.timeIntervalSince(date)) <= 75 * 60 else { return nil }
             return (f.properties, d, v.unitCode?.hasSuffix("degF") == true ? c : c * 9 / 5 + 32)
-        }.min { abs($0.1.timeIntervalSince(date)) < abs($1.1.timeIntervalSince(date)) }
+        }
+        // Some reports leave out the sky: one up to 20 minutes further away that has it is better.
+        .min { a, b in
+            func far(_ x: (Props, Date, Double)) -> Double {
+                abs(x.1.timeIntervalSince(date)) + ((x.0.textDescription ?? "").isEmpty ? 1200 : 0)
+            }
+            return far(a) < far(b)
+        }
         guard let (p, when, tempF) = best, (-80...140).contains(tempF) else { return nil }
         func mph(_ v: Value?) -> Double? {
             guard let v, let x = v.value else { return nil }
@@ -160,13 +168,18 @@ final class DriveWeatherService {
 
     private func sample(_ a: DriveWeather.Ask, at date: Date) async throws -> DriveWeather.Sample? {
         let iso = ISO8601DateFormatter()
+        var best: DriveWeather.Sample?
         for id in try await nearby(a).prefix(3) {
             var c = URLComponents(string: "https://api.weather.gov/stations/\(id)/observations")!
             c.queryItems = [.init(name: "start", value: iso.string(from: date.addingTimeInterval(-75 * 60))),
                             .init(name: "end", value: iso.string(from: date.addingTimeInterval(75 * 60)))]
-            if let d = try? await load(c.url!), let s = DriveWeather.reading(d, near: date, t: a.t, lat: a.lat, lng: a.lng) { return s }
+            if let d = try? await load(c.url!), let s = DriveWeather.reading(d, near: date, t: a.t, lat: a.lat, lng: a.lng) {
+                // The closest station's numbers; the sky from the next one when it doesn't say.
+                if best == nil { best = s } else { best?.text = s.text }
+                if best?.text.isEmpty == false { break }
+            }
         }
-        return nil
+        return best
     }
 
     /// Station names near a place, closest first.
