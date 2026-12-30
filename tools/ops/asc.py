@@ -378,9 +378,10 @@ def lifetime_codes():
     [batch] = batches
     a = batch["attributes"]
     print(f"batch of {a['numberOfCodes']}, active {a['active']}, ends {a['expirationDate']}")
-    for _ in range(12):      # Apple takes a moment to make them
+    for _ in range(4):      # Apple takes a moment to make them
         req = urllib.request.Request(f"{API}/v1/inAppPurchaseOfferCodeOneTimeUseCodes/{batch['id']}/values")
         req.add_header("Authorization", "Bearer " + token())
+        req.add_header("Accept", "text/csv")
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 lines = [x for x in r.read().decode().splitlines() if x.strip()]
