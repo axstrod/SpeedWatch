@@ -43,6 +43,7 @@ struct DriverBoardScreen: View {
                     } footer: { Text("Deletes your totals from our server.") }
                 }
             } else {
+                MyDrivingSections(history: history)
                 mine
             }
         }
@@ -405,6 +406,9 @@ struct DriverBoardDebug: View {
         #if DEBUG
         switch which {
         case "mydrives": DriverBoardScreen(history: .boardDemo, page: .mine)
+        case "drivedetail": TripDetailView(history: .boardDemo, id: HistoryStore.boardDemo.trips[0].id)
+        case "drivemoments": List { DrivingDetailSections(trip: HistoryStore.boardDemo.trips[0]) { _ in } }.appBackground()
+        case "stopsigns": StopSignScreen(history: .boardDemo)
         case "rankcard": ScrollView { RankCard(row: DriverBoard.demoRows(.smooth)[2], board: .smooth, period: .thisWeek).padding(.top) }
         default: DriverBoardScreen()
         }

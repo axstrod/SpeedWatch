@@ -82,7 +82,7 @@ final class TripSession {
         // A paired car Bluetooth / CarPlay picks the car; otherwise the default one.
         let v = history.vehicle(id: CarLink.shared.connectedVehicleID) ?? history.vehicle(id: history.defaultVehicleID)
         kind = travelMode.cameraAlerts ? (v?.kind ?? .car) : .bicycle
-        recorder = TripRecorder(kind: kind, vehicleID: v?.id)
+        recorder = TripRecorder(kind: kind, vehicleID: v?.id, stopMap: .shared, signals: .shared)
         if auto, let o = origin, Date().timeIntervalSince(o.timestamp) < 20 * 60, o.horizontalAccuracy >= 0, o.horizontalAccuracy < 200 {
             recorder.add(.init(lat: o.coordinate.latitude, lng: o.coordinate.longitude,
                                speed: -1, time: o.timestamp, speedAccuracy: -1, altitude: nil))
@@ -149,7 +149,7 @@ final class TripSession {
         recorder.add(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                            speed: l.speed, time: l.timestamp, speedAccuracy: l.speedAccuracy,
                            altitude: l.verticalAccuracy > 0 && l.verticalAccuracy < 50 ? l.altitude : nil,
-                           course: l.course))
+                           course: l.course, accuracy: l.horizontalAccuracy))
         tripMiles = recorder.miles
         movingSeconds = recorder.movingSeconds
         stoppedSeconds = recorder.stoppedSeconds
