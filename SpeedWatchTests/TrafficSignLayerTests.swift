@@ -68,13 +68,22 @@ final class TrafficSignLayerTests: XCTestCase {
     }
 
     func testSameSignInTwoListsShowsOnceButOppositeSidesBothShow() {
-        let a = StopSign(lat: 37.333, lng: -121.886, heading: 0)
+        let a = StopSign(lat: 37.333, lng: -121.886, heading: 5)
         let copy = StopSign(lat: 37.33305, lng: -121.886, heading: 10)
         let opposite = StopSign(lat: 37.33308, lng: -121.88605, heading: 180)
         let l = TrafficSignLayer(lookups: [.stop: [list([a]), list([copy, opposite])]], defaults: defaults)
         l.isOn = true
         l.update(region: region(0.02))
         XCTAssertEqual(l.pins.count, 2)
+    }
+
+    func testRecordsStackedOnOneSpotAreOnePin() {
+        let stack = [0.0, 90, 180, 270].map { StopSign(lat: 37.333, lng: -121.886, heading: $0) }
+        let post = StopSign(lat: 37.33315, lng: -121.886, heading: 175)       // 17 m from the middle
+        let l = TrafficSignLayer(lookups: [.stop: [list(stack), list([post])]], defaults: defaults)
+        l.isOn = true
+        l.update(region: region(0.02))
+        XCTAssertEqual(l.pins.count, 1)
     }
 
     func testEmptyAreaSaysSo() {
@@ -87,11 +96,11 @@ final class TrafficSignLayerTests: XCTestCase {
     /// The real files: downtown San José has both, quickly enough to do on every pan.
     func testBundledSignsDowntown() {
         let l = TrafficSignLayer()
-        XCTAssertTrue(l.types.contains(.stop) && l.types.contains(.light))
+        XCTAssertEqual(l.types, [.stop, .allway, .partstop, .yield, .light, .pedsignal, .hawk, .beacon, .warning, .radar])
         let wasOn = l.isOn, was = l.shown
         defer { l.isOn = wasOn; l.showNone(); was.forEach { l.set($0, shown: true) } }
         l.isOn = true; l.showAll()
-        l.update(region: region(0.012))
+        l.update(region: region(0.006))
         XCTAssertEqual(l.status, .showing)
         XCTAssertTrue(l.pins.contains { $0.type == .light })
         let start = Date()

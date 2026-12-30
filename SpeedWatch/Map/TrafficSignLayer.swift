@@ -48,11 +48,11 @@ enum TrafficSignType: String, CaseIterable, Identifiable {
     /// The lists built into the app: `controls.<type>.gov.bin` from governments and
     /// `controls.<type>.osm.bin` from OpenStreetMap, in the layout of tools/stops/README.md.
     /// Kept apart because their licenses differ.
-    func files(in bundle: Bundle = .main) -> [StopSignMap] {
-        ["gov", "osm"].map { "controls.\(rawValue).\($0)" }
-            .filter { bundle.url(forResource: $0, withExtension: "bin") != nil }
-            .map { StopSignMap.bundled($0) }
-            .filter { $0.count > 0 }
+    func file(_ source: String, in bundle: Bundle = .main) -> StopSignMap? {
+        let name = "controls.\(rawValue).\(source)"
+        guard bundle.url(forResource: name, withExtension: "bin") != nil else { return nil }
+        let map = StopSignMap.bundled(name)
+        return map.count > 0 ? map : nil
     }
 }
 
@@ -65,7 +65,7 @@ final class TrafficSignLayer {
     struct Pin: Identifiable, Equatable {
         let type: TrafficSignType
         let sign: StopSign
-        var id: String { "\(type.rawValue) \(sign.id)" }
+        var id: String { "\(type.rawValue) \(Int((sign.lat * 1e5).rounded())),\(Int((sign.lng * 1e5).rounded()))" }
         var coordinate: CLLocationCoordinate2D { .init(latitude: sign.lat, longitude: sign.lng) }
     }
     enum Status: Equatable { case off, showing, zoomIn, noneHere }
@@ -103,13 +103,16 @@ final class TrafficSignLayer {
     }
 
     convenience init() {
+        // Best list first: governments, then the maps the private driving stats use
+        // (they know directions), then the rest of OpenStreetMap.
         var all: [TrafficSignType: [Lookup]] = [:]
         for t in TrafficSignType.allCases {
-            all[t] = t.files().map { f in { f.signs(lat: $0, lng: $1, limit: $2) } }
+            let look: (StopSignMap) -> Lookup = { f in { f.signs(lat: $0, lng: $1, limit: $2) } }
+            all[t] = t.file("gov").map { [look($0)] } ?? []
+            if t == .stop { all[t]?.append { StopSignMap.shared.signs(lat: $0, lng: $1, limit: $2) } }
+            if t == .light { all[t]?.append { SignalMap.shared.lights(lat: $0, lng: $1, limit: $2) } }
+            if let osm = t.file("osm") { all[t]?.append(look(osm)) }
         }
-        // The maps the private driving stats use too.
-        all[.stop, default: []].append { StopSignMap.shared.signs(lat: $0, lng: $1, limit: $2) }
-        all[.light, default: []].append { SignalMap.shared.lights(lat: $0, lng: $1, limit: $2) }
         self.init(lookups: all)
     }
 
@@ -160,21 +163,28 @@ final class TrafficSignLayer {
         for t in types where shown.contains(t) {
             var own: [StopSign] = []
             for look in lookups[t] ?? [] {
-                guard let some = look((lat - dLat)...(lat + dLat), (lng - dLng)...(lng + dLng), limit) else { return nil }
+                // Room for stacked records, merged below.
+                guard let some = look((lat - dLat)...(lat + dLat), (lng - dLng)...(lng + dLng), limit * 4) else { return nil }
                 // The first list wins. Within one list nothing is dropped.
                 let before = own
                 own += some.filter { s in !before.contains { Self.same($0, s, t) } }
             }
-            guard out.count + own.count <= limit else { return nil }
-            out += own.map { Pin(type: t, sign: $0) }
+            // San Francisco lists every approach of a junction at its middle: one pin per spot.
+            var spots = Set<String>()
+            out += own.map { Pin(type: t, sign: $0) }.filter { spots.insert($0.id).inserted }
+            guard out.count <= limit else { return nil }
         }
-        var seen = Set<String>()
-        return out.filter { seen.insert($0.id).inserted }     // the map needs unique ids
+        return out
     }
 
+    /// Whether records from two lists are the same thing. Stop signs on different
+    /// corners are close together, so their directions count too; 0 can mean unknown.
     private static func same(_ a: StopSign, _ b: StopSign, _ t: TrafficSignType) -> Bool {
-        TripRecorder.metres(a.lat, a.lng, b.lat, b.lng) < t.sameWithin
-            && (t != .stop || StopWatcher.angle(a.heading, b.heading) <= StopWatcher.maxAngle)
+        let d = TripRecorder.metres(a.lat, a.lng, b.lat, b.lng)
+        guard t == .stop else { return d < t.sameWithin }
+        if a.heading == 0 || b.heading == 0 { return d < t.sameWithin }
+        // A record at the middle of the junction can be this far from the post.
+        return d < 25 && StopWatcher.angle(a.heading, b.heading) <= StopWatcher.maxAngle
     }
 }
 

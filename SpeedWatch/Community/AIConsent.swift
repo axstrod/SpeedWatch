@@ -48,9 +48,9 @@ enum AIConsent {
 /// Credit for the open data the app is built on (OpenStreetMap's license requires it).
 enum DataCredits {
     static let short = "Road data © OpenStreetMap contributors."
-    static let text = "Road and trail lines, stop signs and speed limits © OpenStreetMap contributors, under the Open Database License. Cameras, school zones, intersections and some traffic lights: City of San José. Weather: National Weather Service. Road closures: Caltrans. Elevation: Open-Meteo and USGS. None of them endorse CurveCrew."
+    static let text = "Road and trail lines, stop signs and speed limits © OpenStreetMap contributors, under the Open Database License. Cameras, school zones, intersections and some traffic lights: City of San José. More signs and signals: City and County of San Francisco, City of Mountain View, and California Department of Transportation (CC BY 4.0, adapted). Weather: National Weather Service. Road closures: Caltrans. Elevation: Open-Meteo and USGS. None of them endorse CurveCrew."
     /// For the traffic signs layer. Name every source whose records are in the files.
-    static let signs = "Signs and lights © OpenStreetMap contributors (added by the community), plus City of San José records."
+    static let signs = "Government records: City of San José, City and County of San Francisco, City of Mountain View, and California Department of Transportation (Caltrans, CC BY 4.0, adapted). Everything else © OpenStreetMap contributors, added by the community."
     static let osm = URL(string: "https://www.openstreetmap.org/copyright")!
 }
 
