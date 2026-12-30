@@ -302,9 +302,12 @@ struct StopSignScreen: View {
         }
         .onMapCameraChange(frequency: .onEnd) { load($0.region) }
         .safeAreaInset(edge: .bottom) {
-            Text(tooWide ? "Zoom in to see stop signs and lights." : "The map is missing many signs. Always follow the real ones. \(DataCredits.short) Some lights: City of San José.")
-                .font(.caption).multilineTextAlignment(.center)
-                .padding(10).frame(maxWidth: .infinity).background(.thinMaterial)
+            VStack(spacing: 8) {
+                Text(tooWide ? "Zoom in to see stop signs and lights." : "The map is missing many signs. Always follow the real ones.")
+                    .font(.caption).multilineTextAlignment(.center)
+                CreditBar()
+            }
+            .padding(10).frame(maxWidth: .infinity).background(.thinMaterial)
         }
         .navigationTitle("Stop signs and lights")
         .navigationBarTitleDisplayMode(.inline)

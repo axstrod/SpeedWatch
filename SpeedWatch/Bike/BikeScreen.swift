@@ -493,8 +493,8 @@ struct BikeInfoView: View {
             Section {
                 Text("Unsanctioned trails aren't officially open to bikes, and riding them can get you a ticket. Being on this map isn't permission to ride. Follow the signs and the land manager's rules, yield to hikers, and leave no trace.")
                     .font(.caption)
-                Text("Map data © OpenStreetMap contributors. Elevation: USGS.").font(.caption2).foregroundStyle(.secondary)
             } header: { Text("Ride it right") }
+            Section { CreditBar() }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)

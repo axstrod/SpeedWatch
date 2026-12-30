@@ -185,12 +185,7 @@ struct YouScreen: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
-                Section {
-                    Text(DataCredits.text).crashNote("You row credits")
-                    Link("OpenStreetMap copyright and license", destination: DataCredits.osm)
-                } header: { Text("Map and road data") }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                Section { CreditBar().crashNote("You row credits") }
             }
             .appBackground()
             .navigationTitle("You")

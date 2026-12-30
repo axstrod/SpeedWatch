@@ -779,8 +779,9 @@ struct LayerSheet: View {
                     }
                     .accessibilityIdentifier("openCameras")
                 } footer: {
-                    Text("Every San José speed camera with its limit, fines and directions. Cameras: City of San José. \(DataCredits.short)")
+                    Text("Every San José speed camera with its limit, fines and directions.")
                 }
+                Section { CreditBar() }
             }
             .appBackground()
             .navigationTitle("Layers")

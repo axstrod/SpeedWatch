@@ -254,7 +254,7 @@ struct TrafficSignPicker: View {
                 }
                 .font(.caption)
             } footer: {
-                Text("Signs appear once you zoom in to a neighborhood. Many are missing, and some may have changed, so always follow the real ones. \(DataCredits.signs)")
+                Text("Signs appear once you zoom in to a neighborhood. Many are missing, and some may have changed, so always follow the real ones.")
             }
         }
         .appBackground()

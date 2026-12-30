@@ -22,6 +22,7 @@ stats. A type gets a switch only when a file for it is there.
 | radar | 164 | |
 
 Bay Area, 2026-12-30. Government: City of San José, City and County of San Francisco, City of Mountain View, Caltrans (CC BY 4.0).
-OpenStreetMap files are under the ODbL and stay separate. When a source is added, name it in `DataCredits` too.
+OpenStreetMap files are under the ODbL and stay separate. When a source is added, name it in `DataCredits` (`SpeedWatch/You/CreditsScreen.swift`) too.
+Credits live only on the Credits page, opened from the Credits bar (John, 2026-12-29), not next to the switches.
 
 Tests: `TrafficSignLayerTests`, `TrafficSignsUITests`, `tools/ci/signs-tests.sh` (also logs memory with the layer off and on).

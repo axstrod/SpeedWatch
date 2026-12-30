@@ -54,6 +54,14 @@ final class TrafficSignsUITests: XCTestCase {
         XCTAssertFalse(pins("stop").firstMatch.exists, "stop signs stay after switching them off")
         XCTAssertTrue(pins("light").firstMatch.exists)
         save("signs-lights-only")
+
+        app.buttons["mapStyleMenu"].tap()
+        let credits = app.descendants(matching: .any)["creditBar"].firstMatch
+        for _ in 0..<4 where !(credits.exists && credits.isHittable) { app.swipeUp() }
+        credits.tap()
+        XCTAssertTrue(app.navigationBars["Credits"].waitForExistence(timeout: 10))
+        sleep(1)
+        save("credits")
     }
 
     /// The script logs the app's memory while this pans and zooms; once with the
