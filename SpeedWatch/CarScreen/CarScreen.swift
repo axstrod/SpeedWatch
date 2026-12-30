@@ -1,3 +1,4 @@
+import CarPlay
 import Observation
 import SwiftUI
 import UIKit
@@ -70,6 +71,27 @@ final class CarScreenSceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidDisconnect(_ scene: UIScene) { CarScreen.shared.disconnected(scene) }
+}
+
+/// Sends a connected screen to our delegate. With SwiftUI's own app delegate,
+/// the Info.plist entry by itself didn't reach the app (tested in the simulator).
+/// Everything else keeps the setup from Info.plist and SwiftUI.
+final class SceneRoles: NSObject, UIApplicationDelegate {
+    func application(_ app: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        print("SpeedWatch SCENE \(session.role.rawValue)"); fflush(stdout)
+        if session.role == .windowExternalDisplayNonInteractive {
+            let c = UISceneConfiguration(name: "Car screen", sessionRole: session.role)
+            c.delegateClass = CarScreenSceneDelegate.self
+            return c
+        }
+        if session.role == .carTemplateApplication {
+            let c = UISceneConfiguration(name: "CarPlay", sessionRole: session.role)
+            c.delegateClass = CarPlaySceneDelegate.self
+            return c
+        }
+        return UISceneConfiguration(name: nil, sessionRole: session.role)
+    }
 }
 
 /// Apps built with Xcode 27 have to ask for the connected screen from a view

@@ -9,7 +9,7 @@ import json, sys
 d = json.load(sys.stdin)["devices"]
 ios = sorted((k for k in d if "iOS-" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
 k = next(k for k in reversed(ios) if any(p["name"].startswith("iPhone") for p in d[k]))
-print(k.split(".")[-1], file=sys.stderr)
+print(k.split(".")[-1], file=sys.stderr, flush=True)
 print(next(p["udid"] for p in d[k] if p["name"].startswith("iPhone")))
 ')
 echo "Simulator $UDID"
@@ -33,7 +33,9 @@ shot() { # name [display]
 ID=com.axstrod.SpeedWatch
 open -a Simulator --args -CurrentDeviceUDID "$UDID"; sleep 15
 xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
+plutil -extract UIApplicationSceneManifest json -o - build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist; echo
 xcrun simctl privacy "$UDID" grant location-always $ID || true
+sleep 3
 read -r START MID DEST <<< "$(python3 tools/drive_route.py waypoints "Branham" --half 800 --n 3)"
 xcrun simctl location "$UDID" set "$START"
 : > nav.out
@@ -58,7 +60,7 @@ sleep 15
 xcrun simctl io "$UDID" enumerate 2>/dev/null | grep -iE "class|display" | head -40
 ROUTE=$(grep -m1 "NAV ROUTE" nav.out | sed 's/.*NAV ROUTE //')
 if [ -n "$ROUTE" ]; then xcrun simctl location "$UDID" start --speed=15 --interval=1 $ROUTE; else echo "no route"; fi
-for s in 1 2 3 4; do sleep 14; shot "external-$s" external; shot "phone-$s"; done
+for s in 1 2 3 4; do sleep 9; shot "external-$s" external; shot "phone-$s"; done
 xcrun simctl location "$UDID" clear || true
 grep -v "NAV ROUTE" nav.out | tail -40
 grep -q "CAR SCREEN connected" nav.out && echo "CAR SCREEN ok" || { echo "::error title=Car screen::the external display never reached the app"; status=1; }

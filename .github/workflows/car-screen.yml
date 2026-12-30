@@ -26,8 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 26.4 is what TestFlight builds with; from 27 the connected screen needs other code.
-        xcode: ['26.4', newest]
+        # What TestFlight builds with. GitHub's Intel Macs had no Xcode 27 on 2026-12-30.
+        xcode: ['26.4']
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode ${{ matrix.xcode }}

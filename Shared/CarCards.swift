@@ -41,7 +41,16 @@ struct CarDriveCard: View {
     @ViewBuilder
     private var message: some View {
         if let a = s.alert {
-            line(a, icon: "camera.fill", color: .orange)
+            // "Camera 35 mph · 800 ft": the distance first, so it's never cut off.
+            let parts = a.components(separatedBy: " · ")
+            VStack(alignment: .leading, spacing: 0) {
+                Label(parts.last ?? a, systemImage: "camera.fill")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if parts.count > 1 { Text(parts[0]).font(.system(size: 14, weight: .semibold)).lineLimit(2) }
+            }
+            .foregroundStyle(.orange)
         } else if let n = s.next {
             VStack(alignment: .leading, spacing: 0) {
                 if let d = s.nextIn {
@@ -60,15 +69,6 @@ struct CarDriveCard: View {
             }
             .foregroundStyle(.white)
         }
-    }
-
-    private func line(_ text: String, icon: String, color: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Image(systemName: icon)
-            Text(text).lineLimit(2).minimumScaleFactor(0.8)
-        }
-        .font(.system(size: 16, weight: .bold))
-        .foregroundStyle(color)
     }
 }
 

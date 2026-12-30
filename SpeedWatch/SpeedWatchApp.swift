@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct SpeedWatchApp: App {
+    @UIApplicationDelegateAdaptor(SceneRoles.self) private var sceneRoles
     @Environment(\.scenePhase) private var phase
 
     init() {
