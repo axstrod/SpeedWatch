@@ -34,15 +34,17 @@ struct DriveSmoothness {
         var sign = 0.0
         var peak = 0.0
         var degrees = 0.0
+        /// Where and when it was strongest.
+        var at: (lat: Double, lng: Double, time: Date) = (0, 0, .distantPast)
 
         /// Adds a reading; returns the input that just ended, if one did.
-        mutating func add(_ g: Double, degrees d: Double = 0) -> Track? {
+        mutating func add(_ g: Double, degrees d: Double = 0, at p: (lat: Double, lng: Double, time: Date)) -> Track? {
             smoothed = smoothed * 0.4 + g * 0.6
             var ended: Track?
             if sign != 0, smoothed * sign < DriveSmoothness.endG { ended = close() }
             if sign == 0, abs(smoothed) >= DriveSmoothness.startG { sign = smoothed > 0 ? 1 : -1 }
             if sign != 0 {
-                peak = max(peak, abs(smoothed))
+                if abs(smoothed) > peak { peak = abs(smoothed); at = p }
                 degrees += d
             }
             return ended
@@ -60,9 +62,12 @@ struct DriveSmoothness {
     private var sum = 0.0
     private(set) var inputs = 0
     private(set) var turns = 0
+    /// Hard moments, the strongest of each kind and what cost points (event
+    /// times count from 1970 until TripRecorder makes them relative).
+    private(set) var detail = DriveDetail()
 
     /// `mps` and `course` as GPS reports them; negative means unknown.
-    mutating func add(mps: Double, course: Double, at time: Date, speedAccuracy: Double = -1) {
+    mutating func add(mps: Double, course: Double, at time: Date, speedAccuracy: Double = -1, lat: Double = 0, lng: Double = 0) {
         guard mps >= 0, speedAccuracy <= TripRecorder.maxSpeedAccuracy else { breakOff(); return }
         defer { last = (mps, course, time) }
         guard let p = last else { return }
@@ -70,7 +75,7 @@ struct DriveSmoothness {
         guard dt >= 0.3, dt <= Self.maxGap else { settle(); return }
         let g = (mps - p.mps) / dt / 9.80665
         guard abs(g) < Self.glitchG else { settle(); return }
-        count(pedal.add(g))
+        count(pedal.add(g, at: (lat, lng, time)))
 
         let v = (mps + p.mps) / 2
         guard course >= 0, p.course >= 0, v >= Self.minTurnMps else { count(wheel.close(), turn: true); wheel.smoothed = 0; return }
@@ -79,7 +84,7 @@ struct DriveSmoothness {
         if d < -180 { d += 360 }
         let side = v * d * .pi / 180 / dt / 9.80665
         guard abs(side) < Self.glitchG else { count(wheel.close(), turn: true); wheel.smoothed = 0; return }
-        count(wheel.add(side, degrees: d), turn: true)
+        count(wheel.add(side, degrees: d, at: (lat, lng, time)), turn: true)
     }
 
     /// The drive's score, or nil when there was too little to go on.
@@ -88,6 +93,13 @@ struct DriveSmoothness {
         s.settle()
         guard s.inputs >= Self.minInputs else { return nil }
         return Result(score: s.sum / Double(s.inputs), inputs: s.inputs, turns: s.turns)
+    }
+
+    /// The private numbers, with a brake or turn still going when the drive ended.
+    func finishedDetail() -> DriveDetail {
+        var s = self
+        s.settle()
+        return s.detail
     }
 
     static func score(peakG: Double) -> Double { 100 * exp(-pow(peakG / scale, 2)) }
@@ -104,6 +116,16 @@ struct DriveSmoothness {
         guard let t else { return }
         sum += Self.score(peakG: t.peak)
         inputs += 1
+        let lost = 100 - Self.score(peakG: t.peak)
+        let kind: DriveDetail.Kind = turn ? .corner : t.sign < 0 ? .brake : .launch
+        switch kind {
+        case .brake: detail.lostBrake += lost; detail.peakBrake = max(detail.peakBrake, t.peak)
+        case .launch: detail.lostLaunch += lost; detail.peakLaunch = max(detail.peakLaunch, t.peak)
+        default: detail.lostCorner += lost; detail.peakCorner = max(detail.peakCorner, t.peak)
+        }
+        if let limit = DriveDetail.limits[kind], t.peak >= limit {
+            detail.events.append(.init(kind: kind, t: t.at.time.timeIntervalSince1970, lat: t.at.lat, lng: t.at.lng, value: t.peak))
+        }
         if turn, abs(t.degrees) >= Self.turnDeg { turns += 1 }
     }
 }
