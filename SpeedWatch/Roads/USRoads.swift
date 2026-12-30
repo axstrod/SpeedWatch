@@ -147,6 +147,7 @@ actor RoadSquares {
     }
 
     private var known: [String: (hash: String?, at: Date)] = [:]
+    private var fetching: [String: Task<Loaded?, Never>] = [:]
     private let folder: URL
     private let source: Source
 
@@ -185,7 +186,7 @@ actor RoadSquares {
         let ask = names.filter { n in known[n].map { Date().timeIntervalSince($0.at) > 86_400 } ?? true }
         if !ask.isEmpty {
             do {
-                let g = try await source.ask(ask)
+                let g = try await Task { [source] in try await source.ask(ask) }.value
                 limited = g.limited
                 for n in ask {
                     if let h = g.hashes[n] { known[n] = (h, Date()) }
@@ -194,6 +195,7 @@ actor RoadSquares {
             } catch { failed = true }
         }
         var out: [String: Loaded] = [:]
+        var fetches: [(name: String, hash: String)] = []
         for name in names {
             let old = saved(name)
             guard let k = known[name] else {
@@ -203,18 +205,38 @@ actor RoadSquares {
             }
             guard let hash = k.hash else { out[name] = Loaded(roads: [], shapes: [:], lines: [:]); continue }
             if let old, old.hash == hash, let l = Self.parse(old.data) { out[name] = l; continue }
-            do {
-                let data = try await source.fetch(name)
-                guard let l = Self.parse(data) else { throw URLError(.cannotDecodeContentData) }
-                if let old { try? FileManager.default.removeItem(at: old.url) }
-                try? data.write(to: folder.appending(path: "\(name).\(hash).json"), options: .atomic)
-                out[name] = l
-            } catch {
-                failed = true
-                if let old, let l = Self.parse(old.data) { out[name] = l }
-            }
+            fetches.append((name, hash))
+        }
+        // All at once: one by one, a busy area can take ten seconds or more.
+        let got = await withTaskGroup(of: (String, Loaded?).self) { group -> [String: Loaded] in
+            for f in fetches { group.addTask { (f.name, await self.fetch(f.name, hash: f.hash)) } }
+            var done: [String: Loaded] = [:]
+            for await (name, l) in group { done[name] = l }
+            return done
+        }
+        for f in fetches {
+            if let l = got[f.name] { out[f.name] = l; continue }
+            failed = true
+            if let old = saved(f.name), let l = Self.parse(old.data) { out[f.name] = l }
         }
         return Result(squares: out, failed: failed, limited: limited)
+    }
+
+    /// Downloads and saves one square. Changing the mood or leaving the page
+    /// doesn't stop it, so nothing is downloaded twice.
+    private func fetch(_ name: String, hash: String) async -> Loaded? {
+        if let t = fetching[name] { return await t.value }
+        let t = Task.detached { [source, folder] () -> Loaded? in
+            guard let data = try? await source.fetch(name), let l = Self.parse(data) else { return nil }
+            let new = "\(name).\(hash).json"
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for f in files where f.lastPathComponent.hasPrefix(name + ".") && f.lastPathComponent != new { try? FileManager.default.removeItem(at: f) }
+            try? data.write(to: folder.appending(path: new), options: .atomic)
+            return l
+        }
+        fetching[name] = t
+        defer { fetching[name] = nil }
+        return await t.value
     }
 
     private func saved(_ name: String) -> (url: URL, hash: String, data: Data)? {

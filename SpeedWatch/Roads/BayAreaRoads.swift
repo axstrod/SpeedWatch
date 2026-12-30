@@ -233,6 +233,7 @@ final class BayAreaRoads {
         guard !want.isEmpty else { return }
         loads += 1
         defer { loads -= 1 }
+        let start = Date()
         let got = await store.load(want)
         guard !Task.isCancelled else { return }
         loadFailed = got.failed
@@ -241,7 +242,7 @@ final class BayAreaRoads {
             add(l)
             if !got.failed && !got.limited { squares.insert(name) }
         }
-        print("SpeedWatch USROADS squares=\(got.squares.count) failed=\(got.failed) limited=\(got.limited) roads=\(roads.count)"); fflush(stdout)
+        print("SpeedWatch USROADS squares=\(got.squares.count) failed=\(got.failed) limited=\(got.limited) roads=\(roads.count) seconds=\(String(format: "%.1f", Date().timeIntervalSince(start)))"); fflush(stdout)
     }
 
     func add(_ l: RoadSquares.Loaded) {
@@ -293,8 +294,8 @@ final class BayAreaRoads {
     func free(for m: RoadMood, near o: CLLocationCoordinate2D) -> [AreaRoad] {
         let bay = preview(for: m)
         if bay.contains(where: { (distanceMi($0, from: o) ?? .infinity) < 60 }) { return bay }
-        let near = Array(nearby(m, from: o, radiusMi: 50).roads.prefix(5))
-        return near.isEmpty ? bay : near
+        // Nothing yet (still loading, or no signal) is better than roads in another state.
+        return Array(nearby(m, from: o, radiusMi: 50).roads.prefix(5))
     }
 
     func isFree(_ r: AreaRoad, near o: CLLocationCoordinate2D) -> Bool {

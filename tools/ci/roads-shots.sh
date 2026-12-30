@@ -31,7 +31,7 @@ shot() {   # name, seconds to wait, app launch args
   xcrun simctl launch --stdout="$PWD/$name.out" "$UDID" $ID "$@" -SWRoadsURL "$ROADS" >/dev/null &
   sleep "$wait"
   grep -E "USROADS|NEARBY|ROADASK|CONDITIONS" "$name.out" | sed "s/^/$name: /" || { echo "$name: no lines"; [ "$name" = warmup ] || fail=1; }
-  xcrun simctl io "$UDID" screenshot "$name.png" >/dev/null 2>&1
+  xcrun simctl io "$UDID" screenshot "$PWD/$name.png" >/dev/null 2>&1
   sips -s format jpeg -s formatOptions 60 -Z 1100 "$name.png" --out "$name.jpg" >/dev/null
   echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "$name.jpg"; echo "::endgroup::"
 }
@@ -51,13 +51,14 @@ live() {   # name, mood, origin, fewest roads that make sense there
   xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
   rm -f live.out
   xcrun simctl launch --stdout="$PWD/live.out" "$UDID" $ID -SWTab roads -SWBayArea "$2" -SWOrigin "$3" >/dev/null &
-  for _ in $(seq 30); do sleep 2; grep -q NEARBY live.out 2>/dev/null && break; done
-  sleep 6
+  # The list is final once it's printed after the download.
+  for _ in $(seq 30); do sleep 2; sed -n '/USROADS/,$p' live.out 2>/dev/null | grep -q NEARBY && break; done
+  sleep 3
   sed -n -E "s/ first=.*//; s/^.*(USROADS|NEARBY)/live $1: \1/p" live.out
   grep -q "USROADS squares=[1-9]" live.out && ! grep -qE "failed=true|limited=true" live.out || { echo "live $1: didn't load from the server"; fail=1; }
   n=$(sed -n -E 's/.* total=([0-9]+).*/\1/p' live.out | tail -1)
   [ "${n:-0}" -ge "$4" ] || { echo "live $1: only ${n:-0} roads"; fail=1; }
-  xcrun simctl io "$UDID" screenshot shot.png >/dev/null 2>&1
+  xcrun simctl io "$UDID" screenshot "$PWD/shot.png" >/dev/null 2>&1
   sips -s format jpeg -s formatOptions 60 -Z 1100 shot.png --out "live/$1.jpg" >/dev/null
 }
 # The server gives one account 60 new squares a day, so start a new account now and then.

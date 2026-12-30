@@ -172,6 +172,32 @@ final class USRoadsTests: XCTestCase {
         XCTAssertEqual(asked.joined().count, Set(asked.joined()).count, "never the same square twice")
     }
 
+    /// Leaving a mood while its roads download must not lose or repeat the download.
+    @MainActor
+    func testChangingMoodKeepsTheDownload() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let data = tile([row("x", 34.2, -118.1, twisty: 80)])
+        let count = Counter()
+        let s = RoadSquares(folder: folder, source: .init(
+            ask: { _ in .init(hashes: ["34_-119": "abc"], limited: false) },
+            fetch: { _ in await count.add(); try await Task.sleep(for: .milliseconds(300)); return data }))
+        let first = Task { await s.load(["34_-119"]) }
+        try await Task.sleep(for: .milliseconds(100))
+        first.cancel()
+        let got = await s.load(["34_-119"])
+        XCTAssertFalse(got.failed)
+        XCTAssertEqual(got.squares["34_-119"]?.roads.count, 1)
+        let n = await count.n
+        XCTAssertEqual(n, 1)
+    }
+    private actor Counter { var n = 0; func add() { n += 1 } }
+
+    /// Someone in Atlanta with no roads loaded yet isn't shown the Bay Area's.
+    func testNoRoadsFromAnotherStateWhileLoading() {
+        XCTAssertTrue(BayAreaRoads().free(for: .twisty, near: .init(latitude: 33.75, longitude: -84.39)).isEmpty)
+    }
+
     @MainActor
     func testTryAgainAfterNoSignal() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

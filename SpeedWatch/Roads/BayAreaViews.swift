@@ -102,7 +102,7 @@ struct BayAreaRoadsScreen: View {
                                 Image(systemName: "crown.fill").foregroundStyle(Theme.accent).frame(width: 24)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Unlock every road for every mood").font(.headline)
-                                    Text("These five are a preview. Premium shows every road we have near you or anywhere in the US, sorted by mood and distance.")
+                                    Text("These are a preview. Premium shows every road we have near you or anywhere in the US, sorted by mood and distance.")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -150,6 +150,7 @@ struct BayAreaRoadsScreen: View {
         .task(id: "\(center.latitude.rounded()) \(center.longitude.rounded()) \(place?.name ?? "") \(mood.rawValue) \(radius)") {
             catalog.lookingFrom = place == nil && center.latitude == origin.latitude ? nil : center
             await catalog.load(for: mood, near: center, radiusMi: radius)
+            guard !Task.isCancelled else { return }
             if !hasAreas { region = "" }
             fit()
             print("SpeedWatch NEARBY mood=\(mood.rawValue) showing=\(nearby.roads.count) total=\(nearby.total) first=\(nearby.roads.first?.name ?? "-")"); fflush(stdout)
