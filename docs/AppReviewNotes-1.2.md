@@ -8,7 +8,7 @@ NEW IN 1.2
 2. Watch replay: on a recorded drive's page (Drives > All drives). Free, and only on the phone.
 3. Weather on a drive's page, from the National Weather Service. The phone sends the time and a place within about 2 miles, with no account.
 4. Weekly recap: Garage > Weekly recap. Reminder on Sundays at 6 PM, with an off switch.
-5. Garage > person button > Car screens: a Live Activity and widget that iOS 26 shows in CarPlay, and a view-only drive view for HDMI or AirPlay. There is no CarPlay app or entitlement.
+5. Garage > person button > Car screens: a Live Activity and a widget (Bay Area roads only) that iOS 26 shows in CarPlay, and a view-only drive view for HDMI or AirPlay. There is no CarPlay app or entitlement.
 
 ALSO
 - Twisties > Custom drives and course records: pin a drive, then Publish. Courses rank the smoothest run, never speed or time. Free accounts publish 3.

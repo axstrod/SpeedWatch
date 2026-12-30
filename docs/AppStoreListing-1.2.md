@@ -6,11 +6,11 @@ Draft for the update after 1.1. Nothing here is in App Store Connect, and versio
 
 Version 1.2 needs one new answer: **Coarse Location**. The other ten types stay as they are.
 
-The reason is the backroads list, not the weather. To list roads near the driver, our server records which map squares an account asked for, each about 60 miles across, and keeps them for up to 30 days to stop the list being copied. Apple calls that Coarse Location, and only Precise Location is declared today.
+The reason is the backroads list, not the weather. To list roads near the driver, our server records which map squares an account asked for, each about 60 miles across, and keeps them for about 30 days to stop the list being copied. Apple calls that Coarse Location, and only Precise Location is declared today.
 
 | New in 1.2 | Where data goes | Privacy answer |
 | --- | --- | --- |
-| Backroads across the US | Our server keeps the map squares, linked to the account, for up to 30 days | **Add Coarse Location** |
+| Backroads across the US | Our server keeps the map squares, linked to the account, for about 30 days | **Add Coarse Location** |
 | Backroads across the US | Our server keeps a scrambled network address with them | Device ID, already declared |
 | Weather on drives | The phone sends the National Weather Service a drive's time and one to three places, rounded to within about 2 miles, with no account | None needed |
 | Watch replay, weekly recap, car screens | Nothing is sent to our server | None needed |
@@ -28,7 +28,7 @@ These are [Apple's steps](https://developer.apple.com/help/app-store-connect/man
 
 ## What's New
 
-1,094 of 4,000 characters.
+1,118 of 4,000 characters.
 
 ```
 New in 1.2
@@ -46,7 +46,7 @@ WEEKLY RECAP
 On Sundays, see how smooth your week was, your best drive, new roads you drove and one thing to work on. You can turn the reminder off.
 
 CAR SCREENS
-On iOS 26, a running drive shows your speed, next turn and cameras on the CarPlay Dashboard, and a widget shows a good road nearby. You can also show a large drive view on a screen connected by HDMI or AirPlay. Set it up while parked.
+On iOS 26, a running drive shows your speed, next turn and cameras on the CarPlay Dashboard, and a widget shows a good road nearby (Bay Area only for now). You can also show a large drive view on a screen connected by HDMI or AirPlay. Set it up while parked.
 
 Obey posted limits, gates and signs. Smooth beats fast.
 ```
@@ -61,7 +61,7 @@ New: backroads near you anywhere in the US, sorted by mood. Replay your drives o
 
 ## Description
 
-3,995 of 4,000 characters. New: US backroads, Watch replay, weather, weekly recap and CarPlay. A few 1.1 lines are shorter to make room.
+3,997 of 4,000 characters. New: US backroads, Watch replay, weather, weekly recap and CarPlay. A few 1.1 lines are shorter to make room.
 
 ```
 CurveCrew is a driving app for people who take the long way home. It finds backroads near you anywhere in the US, warns you about San José's speed cameras, and shows you where the Bay Area meet is.
@@ -87,7 +87,7 @@ Navigation
 • A 3D preview of your route before you leave
 • Speed, limit and the next camera on your Lock Screen
 • Optional map layer of US stop signs and traffic lights. Many are missing.
-• On iOS 26, a drive card and a nearby road widget in CarPlay
+• On iOS 26, a drive card and a Bay Area road widget in CarPlay
 
 Meets
 • Cars and coffee, track days, drift days, autocross and shows
@@ -141,7 +141,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,666 of 4,000 bytes.
+3,690 of 4,000 bytes.
 
 ```
 NEW IN 1.2
@@ -149,7 +149,7 @@ NEW IN 1.2
 2. Watch replay: on a recorded drive's page (Drives > All drives). Free, and only on the phone.
 3. Weather on a drive's page, from the National Weather Service. The phone sends the time and a place within about 2 miles, with no account.
 4. Weekly recap: Garage > Weekly recap. Reminder on Sundays at 6 PM, with an off switch.
-5. Garage > person button > Car screens: a Live Activity and widget that iOS 26 shows in CarPlay, and a view-only drive view for HDMI or AirPlay. There is no CarPlay app or entitlement.
+5. Garage > person button > Car screens: a Live Activity and a widget (Bay Area roads only) that iOS 26 shows in CarPlay, and a view-only drive view for HDMI or AirPlay. There is no CarPlay app or entitlement.
 
 ALSO
 - Twisties > Custom drives and course records: pin a drive, then Publish. Courses rank the smoothest run, never speed or time. Free accounts publish 3.
