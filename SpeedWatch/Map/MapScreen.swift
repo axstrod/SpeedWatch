@@ -327,7 +327,10 @@ struct MapScreen: View {
             trip.start()
         }
         if let c = defaults.string(forKey: "SWMapAt").flatMap(CoordinateParser.parse) {
-            position = .region(MKCoordinateRegion(center: c, latitudinalMeters: 350, longitudinalMeters: 350))
+            // `-SWMapTall 2000` shows that many metres from top to bottom instead.
+            let tall = defaults.double(forKey: "SWMapTall")
+            position = .region(MKCoordinateRegion(center: c, latitudinalMeters: tall > 0 ? tall : 350,
+                                                  longitudinalMeters: tall > 0 ? tall * 0.4 : 350))
         }
         if defaults.bool(forKey: "SWShowHistory") { showHistory = true }
         if let dest = defaults.string(forKey: "SWFlyoverTo") {

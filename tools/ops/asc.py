@@ -179,6 +179,22 @@ def status():
         print(f"  {a['version']}: {a['processingState']}, uploaded {a['uploadedDate']}, expired {a['expired']}, "
               f"non-exempt encryption {a['usesNonExemptEncryption']}")
 
+    def uploads():
+        # An upload Apple refused while processing never appears under BUILDS; the reason is only here.
+        ups = get(f"/v1/apps/{app}/buildUploads", limit=50)["data"]
+        ups.sort(key=lambda u: u["attributes"].get("createdDate") or u["attributes"].get("uploadedDate") or "", reverse=True)
+        print("NEWEST UPLOADS")
+        for u in ups[:4]:
+            a = u["attributes"]
+            st = a.get("state") or {}
+            print(f"  {a.get('cfBundleShortVersionString')} ({a.get('cfBundleVersion')}): {st.get('state')}, "
+                  f"{a.get('uploadedDate') or a.get('createdDate')}")
+            for kind in ("errors", "warnings", "infos"):
+                for x in st.get(kind) or []:
+                    print(f"    {kind}: {x.get('code')} {x.get('description')}")
+
+    attempt("uploads", uploads)
+
     def subs():
         print("SUBSCRIPTIONS")
         for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
