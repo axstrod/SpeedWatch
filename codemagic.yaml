@@ -35,8 +35,8 @@ workflows:
       - uishots/*.png
 
   roads:
-    # Roads near you in 12 places, from the live server. Prints counts only and keeps
-    # no pictures here: they're in the log, encrypted for the project's key.
+    # Roads near you in 12 places, from the live server. roads.log has counts only,
+    # and the pictures encrypted for the project's key.
     name: CurveCrew nationwide roads
     instance_type: mac_mini_m2
     max_build_duration: 40
@@ -46,7 +46,10 @@ workflows:
       - name: Build and run the roads tests
         script: ONLY=SpeedWatchTests/USRoadsTests tools/ci/unit-tests.sh
       - name: Open 12 places
-        script: tools/ci/roads-shots.sh live
+        script: tools/ci/roads-shots.sh live > roads.log 2>&1
+    artifacts:
+      - roads.log
+      - unit.log
 
   signs:
     name: CurveCrew signs and stats
