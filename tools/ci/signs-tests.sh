@@ -47,7 +47,8 @@ log = open("ui.log", errors="replace").read()
 for n, a in re.findall(r"MEMORY START (\w+) (\d+)", log):
     e = re.search(rf"MEMORY END {n} (\d+)", log)
     v = [x for t, x in m if int(a) <= t <= (int(e[1]) if e else 1 << 40)]
-    if v: print(f"MEMORY signs {n}: first {v[0]} MB, highest {max(v)} MB, last {v[-1]} MB, {len(v)} s")
+    if v: print(f"MEMORY signs {n}: first {v[0]} MB, highest {max(v)} MB, last {v[-1]} MB, {len(v)} s; every 15 s: {v[::15]}")
+for l in re.findall(r"MEMORY PINS .*", log): print(l)
 PY
 for f in uishots/*.png; do
   [ -f "$f" ] || continue

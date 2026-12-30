@@ -6,7 +6,7 @@ final class TrafficSignsUITests: XCTestCase {
 
     private func launch(_ args: [String]) {
         continueAfterFailure = false
-        app.launchArguments = ["-SWMapAt", "37.3440,-121.8760", "-layerCameras", "NO", "-layerRedLights", "NO", "-showSchools", "NO"] + args
+        app.launchArguments = (args.contains("-SWMapAt") ? [] : ["-SWMapAt", "37.3440,-121.8760"]) + ["-layerCameras", "NO", "-layerRedLights", "NO", "-showSchools", "NO"] + args
         app.launch()
         XCTAssertTrue(app.buttons["whereTo"].waitForExistence(timeout: 90))
         sleep(10)
@@ -83,28 +83,34 @@ final class TrafficSignsUITests: XCTestCase {
         save("stats-map-hybrid")
     }
 
-    /// The script logs the app's memory while this pans and zooms; once with the
-    /// layer on, once without, both over satellite pictures (the heaviest map).
+    /// A mile or so of San José from top to bottom, with 100 to 200 signs in view.
+    private let wideMap = ["-SWMapAt", "37.3480,-121.8680", "-SWMapTall", "2000"]
+
+    /// The script logs the app's memory while this pans; once with the layer on, once
+    /// without, both over satellite pictures (the heaviest map). Every pan is undone,
+    /// so the map stays put, and each one changes which signs are in view.
     private func move(_ name: String) {
         let map = app.windows.firstMatch
+        func at(_ x: Double, _ y: Double) -> XCUICoordinate { map.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        func drag(_ a: XCUICoordinate, _ b: XCUICoordinate) {
+            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+        var counts: [Int] = []
         print("MEMORY START \(name) \(Int(Date().timeIntervalSince1970))")
-        var most = 0
-        for _ in 0..<8 {
-            // Zoomed out far enough for many signs, and back and forth so the map stays in the city.
-            map.pinch(withScale: 0.4, velocity: -1)
-            map.swipeLeft(velocity: .fast); map.swipeUp(velocity: .fast)
-            map.swipeRight(velocity: .fast); map.swipeDown(velocity: .fast)
-            sleep(1)
-            let now = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'signPin-'")).count
-            print("MEMORY PINS \(name) \(now)")
-            most = max(most, now)
-            map.pinch(withScale: 2.5, velocity: 1)
+        for round in 0..<20 {
+            drag(at(0.75, 0.45), at(0.25, 0.45)); drag(at(0.25, 0.45), at(0.75, 0.45))
+            drag(at(0.5, 0.6), at(0.5, 0.35)); drag(at(0.5, 0.35), at(0.5, 0.6))
+            if round % 4 == 0 {
+                sleep(1)
+                counts.append(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'signPin-'")).count)
+                print("MEMORY PINS \(name) \(counts.last!) at \(Int(Date().timeIntervalSince1970))")
+            }
         }
         print("MEMORY END \(name) \(Int(Date().timeIntervalSince1970))")
         XCTAssertEqual(app.state, .runningForeground)
-        XCTAssertTrue(name == "off" ? most == 0 : most > 20, "\(most) signs on screen")
         save("signs-moved-\(name)")
+        XCTAssertTrue(name == "off" ? counts.max() == 0 : counts.sorted()[counts.count / 2] > 80, "\(counts) signs on screen")
     }
-    func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO", "-baseMap", "hybrid"]); move("off") }
-    func test3_MoveWithSigns() { launch(manySigns); move("on") }
+    func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO", "-baseMap", "hybrid"] + wideMap); move("off") }
+    func test3_MoveWithSigns() { launch(manySigns + wideMap); move("on") }
 }
