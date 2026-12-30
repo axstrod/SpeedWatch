@@ -87,3 +87,5 @@ footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px
 .tip:hover>a,.tip:focus-within>a{visibility:visible}.tip>a:hover{background:#174cb3}
 .ghostmap{margin:18px 0;background:#2b1b52;border-radius:12px;overflow:hidden}.ghostmap svg{display:block;width:100%;height:auto}.ghostmap figcaption{padding:0 20px 14px;color:#d8cbea;font-size:15px}
 @media(max-width:640px){.tip{position:static}.lead:has(.tip){position:relative}.tip>a{left:0;translate:0;bottom:auto;top:calc(100% + 8px);width:min(300px,100%)}}
+.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){.four{grid-template-columns:1fr}}
