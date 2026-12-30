@@ -48,6 +48,16 @@ struct GarageScreen: View {
                         }
                     }
                     .accessibilityIdentifier("garageLeaderboard")
+                    NavigationLink { WeeklyRecapScreen(history: history) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "calendar").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Weekly recap").font(.headline)
+                                Text("Your smoothness, best drive, new roads and one thing to work on.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageRecap")
                     NavigationLink { ChallengesScreen() } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "rosette").font(.title2).foregroundStyle(Theme.accent)
@@ -125,7 +135,7 @@ struct GarageScreen: View {
                 switch showDebug {
                 case "obd": PremiumGate(.obd) { OBDScreen() }
                 case "badges": ChallengesScreen()
-                case "leaderboard", "mydrives", "rankcard", "drivedetail", "drivemoments", "stopsigns": DriverBoardDebug(which: showDebug ?? "")
+                case "leaderboard", "mydrives", "rankcard", "drivedetail", "drivemoments", "stopsigns", "recap", "recapend": DriverBoardDebug(which: showDebug ?? "")
                 case "clubs": ClubsScreen()
                 case "crash": CrashSettingsScreen()
                 case "sosprompt": CrashDrivePrompt { _, _ in }

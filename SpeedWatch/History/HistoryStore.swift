@@ -88,6 +88,7 @@ final class HistoryStore {
     func delete(_ ids: Set<UUID>) {
         trips.removeAll { ids.contains($0.id) }
         save()
+        if url != nil { RecapReminder.refresh(trips: trips, driving: AppModel.shared.trip.isActive) }
     }
 
     #if DEBUG
