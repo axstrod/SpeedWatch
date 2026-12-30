@@ -90,6 +90,13 @@ final class USRoadsTests: XCTestCase {
         XCTAssertEqual(near.radiusMi, 100)
     }
 
+    func testSuggestsMoodsWithMoreRoads() throws {
+        let c = try catalog((0..<12).map { row("r\($0)", 34.1 + Double($0) / 100, -118.2, twisty: 80) })
+        XCTAssertEqual(c.betterMoods(than: .calm, near: la).map(\.mood), [.twisty])
+        XCTAssertEqual(c.betterMoods(than: .calm, near: la).first?.count, 12)
+        XCTAssertTrue(c.betterMoods(than: .twisty, near: la).isEmpty)
+    }
+
     func testSquaresAroundASpot() {
         XCTAssertEqual(Set(USRoads.squares(around: la, radiusMi: 10)), ["33_-119", "34_-119"])
         XCTAssertTrue(USRoads.squares(around: .init(latitude: 34.5, longitude: -118.5), radiusMi: 5) == ["34_-119"])

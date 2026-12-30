@@ -70,7 +70,7 @@ live seattle redwoods 47.61,-122.33 10
 fresh
 live newyork redwoods 40.71,-74.0 10
 live pittsburgh twisty 40.44,-79.99 10
-live austin calm 30.27,-97.74 5
+live austin calm 30.27,-97.74 0   # few calm roads: suggests other moods
 fresh
 live nashville quiet 36.16,-86.78 10
 live phoenix quiet 33.45,-112.07 5

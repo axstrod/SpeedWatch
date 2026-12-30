@@ -95,6 +95,14 @@ struct BayAreaRoadsScreen: View {
                         Text("No roads for this mood within \(Int(shown.radiusMi)) miles. Try another mood or place.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
+                    if !catalog.loading, Premium.isActive, region.isEmpty, shown.total < 10 {
+                        ForEach(catalog.betterMoods(than: mood, near: center), id: \.mood) { b in
+                            Button { mood = b.mood } label: {
+                                Label("Try \(b.mood.title): \(b.count) roads within 50 miles", systemImage: b.mood.icon).font(.subheadline)
+                            }
+                            .accessibilityIdentifier("betterMood")
+                        }
+                    }
                     let total = shown.total
                     if !Premium.isActive {
                         NavigationLink(value: MoodPremiumDestination()) {

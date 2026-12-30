@@ -289,6 +289,18 @@ final class BayAreaRoads {
         return Nearby(roads: all ? ranked : Array(ranked.prefix(Self.perMood)), total: ranked.count, radiusMi: reach)
     }
 
+    /// The two moods with the most roads nearby, for places where this one has few.
+    func betterMoods(than m: RoadMood, near o: CLLocationCoordinate2D) -> [(mood: RoadMood, count: Int)] {
+        let close = roads.filter { $0.found?.surface != "unpaved" && (distanceMi($0, from: o) ?? .infinity) <= 50 }
+        var out: [(mood: RoadMood, count: Int)] = []
+        for k in RoadMood.allCases where k != m {
+            let n = close.filter { $0.moods.contains(k) }.count
+            if n >= 10 { out.append((mood: k, count: n)) }
+        }
+        out.sort { $0.count > $1.count }
+        return Array(out.prefix(2))
+    }
+
     /// The five roads everyone gets for a mood: the website's five around the
     /// Bay Area, the best five nearby everywhere else.
     func free(for m: RoadMood, near o: CLLocationCoordinate2D) -> [AreaRoad] {
