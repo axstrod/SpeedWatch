@@ -21,11 +21,12 @@ permissions:
 
 jobs:
   car:
-    runs-on: macos-26-intel   # the Macs that are usually free
+    runs-on: ${{ matrix.runner }}   # GitHub drops a job after 15 minutes without a free Mac, so ask for both kinds
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
+        runner: [macos-26-intel, macos-26]
         # What TestFlight builds with. GitHub's Intel Macs had no Xcode 27 on 2026-12-30.
         xcode: ['26.4']
     steps:
