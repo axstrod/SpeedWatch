@@ -18,6 +18,8 @@ A drive counts with a car or motorcycle, 2 miles, 4 real turns (keeps trains out
 
 The server only knows what the phone says. `0019_driver_board.sql` refuses totals that can't be true (more driving than the week has had, over 90 mph on average, miles growing faster than time). Deleting a rough drive does raise your average. To take someone off: the `insert` in the comment above `driver_board_removed`.
 
+Touch and hold a name to report or block that person (same on the road leaderboards). The boards send handles only, so the app looks up the account by its unique handle; no migration needed.
+
 ## Before release
 
 1. Run `0019_driver_board.sql` (adds only). Until then the app says the leaderboard isn't open yet.

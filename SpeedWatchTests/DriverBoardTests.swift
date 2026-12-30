@@ -156,6 +156,11 @@ final class DriverBoardTests: XCTestCase {
         XCTAssertEqual(RankCard.title(.miles, .allTime), "Most miles, all time")
     }
 
+    func testReportAndBlockLookUpTheExactHandle() {
+        XCTAssertEqual(Community.userPath(handle: "slow_in"), "profiles?select=id&handle=eq.slow%5Fin")
+        XCTAssertFalse(Community.userPath(handle: "a&id=eq.b").contains("&id="))
+    }
+
     func testServerRowsDecode() throws {
         let json = #"[{"place":3,"people":48,"handle":"sidewinder","car":null,"score":91.2,"miles":142.3,"drives":8,"is_me":true}]"#
         let r = try Community.decoder.decode([DriverBoard.Row].self, from: Data(json.utf8))

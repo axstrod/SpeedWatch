@@ -86,7 +86,10 @@ struct DriverBoardScreen: View {
                     Text(period == .lastWeek ? "Nobody made the board last week."
                          : "Nobody yet. The top spot is open.").foregroundStyle(.secondary)
                 }
-                ForEach(rows) { DriverBoardRow(row: $0, board: board) }
+                ForEach(rows) { r in
+                    DriverBoardRow(row: r, board: board)
+                        .reportOrBlock(handle: r.handle, isMe: r.isMe) { await model.load(board, period) }
+                }
             } else if model.failed {
                 Text("Couldn't load the leaderboard. Pull down to try again.").foregroundStyle(.secondary)
             } else {
@@ -96,9 +99,10 @@ struct DriverBoardScreen: View {
         } header: {
             Text(board == .smooth ? "Smoothest drivers" : "Most miles")
         } footer: {
-            Text(board == .smooth
+            Text((board == .smooth
                  ? "Starts over every Monday. Smooth means gentle braking, acceleration and turns, measured by GPS over all your drives that count. Drives with speeding don't count. Never ranked by speed."
                  : period == .allTime ? "Adds up from the week you joined." : "Miles driven since Monday, by car or motorcycle.")
+                 + " Touch and hold a name to report or block.")
         }
     }
 
@@ -204,6 +208,49 @@ private struct PlaceNumber: View {
             .foregroundStyle(place <= 3 ? Theme.accent : .secondary)
             .lineLimit(1).minimumScaleFactor(0.6)
             .frame(width: 34)
+    }
+}
+
+/// Touch and hold a name on a public leaderboard to report or block that person.
+/// The boards send handles only, so the account is looked up when it's needed.
+private struct ReportOrBlock: ViewModifier {
+    let handle: String
+    let isMe: Bool
+    let reload: () async -> Void
+    @State private var message: String?
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                if !isMe {
+                    Button("Report @\(handle)", systemImage: "flag") { Task { await report() } }
+                    Button("Block @\(handle)", systemImage: "hand.raised", role: .destructive) { Task { await block() } }
+                }
+            }
+            .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+    }
+
+    private func report() async {
+        do {
+            guard let id = try await Community.shared.userID(handle: handle) else { return await reload() }
+            try await Community.shared.report(type: "profile", id: id, reason: "other")
+            message = "Thanks. Reported."
+        } catch { message = "Couldn't send the report. Try again." }
+    }
+
+    private func block() async {
+        do {
+            if let id = try await Community.shared.userID(handle: handle) { try await Community.shared.block(id) }
+            await reload()          // the server leaves out people you blocked
+        } catch { message = "Couldn't block them. Try again." }
+    }
+}
+
+extension View {
+    func reportOrBlock(handle: String, isMe: Bool, reload: @escaping () async -> Void) -> some View {
+        modifier(ReportOrBlock(handle: handle, isMe: isMe, reload: reload))
     }
 }
 
