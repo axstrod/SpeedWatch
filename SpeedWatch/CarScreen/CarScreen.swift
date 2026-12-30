@@ -39,8 +39,20 @@ final class CarScreen {
         // The picture stops when the phone locks, so keep it awake for the drive.
         if AppModel.shared.trip.isActive { UIApplication.shared.isIdleTimerDisabled = true }
         print("SpeedWatch CAR SCREEN connected \(Int(s.coordinateSpace.bounds.width))x\(Int(s.coordinateSpace.bounds.height))")
+        let screen = s.screen
+        func name(_ m: UIScreenMode?) -> String { m.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "none" }
+        print("SpeedWatch CAR SCREEN modes now \(name(screen.currentMode)) preferred \(name(screen.preferredMode)) all \(screen.availableModes.map(name).joined(separator: " "))")
         fflush(stdout)
+        // iOS can start a screen in a small fallback mode. Ask for the one the screen itself prefers.
+        if let best = screen.preferredMode, best.size != screen.currentMode?.size { screen.currentMode = best }
         show()
+        // Some screens settle a moment after they connect, without telling the app.
+        Task { @MainActor [weak self] in
+            for wait in [1, 3, 6] {
+                try? await Task.sleep(for: .seconds(wait))
+                self?.fit()
+            }
+        }
     }
 
     func disconnected(_ s: UIScene) {

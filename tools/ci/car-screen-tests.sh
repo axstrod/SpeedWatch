@@ -44,7 +44,9 @@ xcrun simctl location "$UDID" set "$START"
 : > nav.out
 xcrun simctl launch --stdout="$PWD/nav.out" "$UDID" $ID -SWAutoTrip YES -SWNavigateTo "$DEST" >/dev/null
 for i in $(seq 1 60); do grep -q "NAV ROUTE\|NAV ERROR" nav.out && break; sleep 2; done
-osascript <<'AS' || echo "::warning::could not pick an external display"
+pick() { # text in the name of an External Displays menu item
+osascript - "$1" <<'AS' || echo "::warning::could not pick an external display"
+on run argv
 tell application "Simulator" to activate
 delay 2
 tell application "System Events" to tell process "Simulator"
@@ -52,13 +54,20 @@ tell application "System Events" to tell process "Simulator"
   set names to name of menu items of m
   log names
   repeat with n in names
-    if (n as text) contains "1080" then
+    if (n as text) contains (item 1 of argv) then
       click menu item (n as text) of m
       exit repeat
     end if
   end repeat
 end tell
+end run
 AS
+}
+filled() { grep -E "CAR SCREEN (connected|size)" nav.out | tail -1 | grep -q 1920x1080; }
+pick 1080
+sleep 15
+# Simulator sometimes offers the app 720x480 for a 1080p display. See if plugging it in again helps.
+filled || { echo "first connection:"; grep "CAR SCREEN" nav.out; pick Disabled; sleep 6; pick 1080; }
 sleep 15
 xcrun simctl io "$UDID" enumerate 2>/dev/null | grep -iE "class|display" | head -40
 ROUTE=$(grep -m1 "NAV ROUTE" nav.out | sed 's/.*NAV ROUTE //')
@@ -70,7 +79,7 @@ xcrun simctl location "$UDID" clear || true
 grep -v "NAV ROUTE" nav.out | tail -40
 grep -q "CAR SCREEN connected" nav.out && echo "CAR SCREEN ok" || { echo "::error title=Car screen::the external display never reached the app"; status=1; }
 # A screen can connect small and then grow: the view has to end up filling it.
-grep -E "CAR SCREEN (connected|size)" nav.out | tail -1 | grep -q 1920x1080 || { echo "::error title=Car screen::the view does not fill the screen"; status=1; }
+filled || { echo "::error title=Car screen::the view does not fill the screen"; status=1; }
 screencapture -x uishots/mac.png || true
 for f in uishots/*.png; do
   [ -f "$f" ] || continue
