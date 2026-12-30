@@ -85,6 +85,9 @@ enum RecapReminder {
     @MainActor
     static func refresh(trips: [TripRecord], driving: Bool, now: Date = .now) {
         guard !driving else { return }
+        #if DEBUG
+        if UserDefaults.standard.double(forKey: "SWRecapIn") > 0 { return }      // would move the test's notification to Sunday
+        #endif
         cancel(now: now)
         guard isOn() else { save(nil); return }
         let p = plan(load(), now: now)
