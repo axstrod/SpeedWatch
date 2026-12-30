@@ -1,0 +1,28 @@
+name: Replay pictures
+
+# Pictures and clips of the drive replay. Unit tests run in "Driving stats".
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/History/*Replay*.swift'
+      - 'SpeedWatch/History/RoadVideoPreview.swift'
+      - 'SpeedWatch/Navigation/Flyover.swift'
+      - 'tools/ci/replay-shots.sh'
+      - '.github/workflows/replay.yml'
+
+concurrency:
+  group: replay-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/replay-shots.sh

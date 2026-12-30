@@ -135,7 +135,7 @@ struct GarageScreen: View {
                 switch showDebug {
                 case "obd": PremiumGate(.obd) { OBDScreen() }
                 case "badges": ChallengesScreen()
-                case "leaderboard", "mydrives", "rankcard", "drivedetail", "drivereplay", "replayroute", "topdrives", "drivemoments", "stopsigns", "recap", "recapend": DriverBoardDebug(which: showDebug ?? "")
+                case "leaderboard", "mydrives", "rankcard", "drivedetail", "drivereplay", "replaynight", "replayrain", "roadvideo", "replayroute", "topdrives", "drivemoments", "stopsigns", "recap", "recapend": DriverBoardDebug(which: showDebug ?? "")
                 case "clubs": ClubsScreen()
                 case "crash": CrashSettingsScreen()
                 case "sosprompt": CrashDrivePrompt { _, _ in }

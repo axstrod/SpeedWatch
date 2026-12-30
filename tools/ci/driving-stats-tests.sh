@@ -21,7 +21,7 @@ if [ "${PART:-tests}" = tests ]; then
     -derivedDataPath build -parallel-testing-enabled NO -only-testing:SpeedWatchTests \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
     >> stats.log 2>&1 || status=$?
-  grep -E "error:|Test Case .*failed|Test Case .*(DrivingStats|DriveWeather|DriveReplay|WeeklyRecap).*passed|Executed [0-9]+ test|TEST .*(SUCCEEDED|FAILED)" stats.log | sort -u | head -80
+  grep -E "error:|Test Case .*failed|Test Case .*(DrivingStats|DriveWeather|DriveReplay|WeeklyRecap).*passed|Test Case .*ReplayFeel.*passed|Executed [0-9]+ test|TEST .*(SUCCEEDED|FAILED)" stats.log | sort -u | head -80
   grep -E "error:" stats.log | sort -u | head -15 | cut -c1-900 | sed 's/^/::error title=Test::/'
   exit $status
 fi
