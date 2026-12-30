@@ -125,12 +125,12 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,793 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
+3,858 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
 
 ```
 NEW IN 1.1
 1. Custom drives: Twisties tab > Custom drives and course records > Make a drive. Tap 2 or more pins along a winding road, then Save. Open it and tap Drive it for directions, or Publish for a course record. Publishing needs 1 to 150 miles and 3 corners. A published drive shows its name, note, road, pins and the author's handle. Pins near places the user often parks get a warning, and the user must confirm every pin is a public place.
-2. Course records rank the smoothest run (gentle braking, acceleration and turns). Speed and time are never sent or ranked. A switch on each drive keeps a score off its leaderboard. Runs with a speed limit warning or over 90 mph don't count.
+2. Course records rank the smoothest run (gentle braking, acceleration and turns). Speed and run time are never sent or ranked. A switch on each drive keeps a score off its leaderboard. Runs with a speed limit warning or over 90 mph don't count.
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. A new account shows no score until it has driven.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. This needs two moving phones.
 Free accounts keep 3 saved drives and publish their first 3 free. More needs Premium. Driving published drives is free.
@@ -154,7 +154,7 @@ With a test purchase, the page also has "Show the free version", which only hide
 OBD-II link (Garage): tap "Try the demo adapter" to test without hardware.
 
 BACKGROUND MODES
-Location: alerts, directions, recording and convoys with the screen off. "Always" is only for automatic recording. Audio: spoken alerts and directions. Fetch: closures on watched roads.
+Location: alerts, directions and recording with the screen off. "Always" is only for automatic recording. Audio: spoken alerts and directions. Fetch: closures on watched roads.
 
 USER CONTENT
 Users agree to rules with no tolerance for objectionable content or abusive users. A word filter checks text before it is saved, including drive names and notes, handles and cars. Posts, comments, published drives and names on course records can be reported and their authors blocked. Content reported by several people is hidden automatically, and we review reports within 24 hours. Contact: support@curvecrew.com
@@ -163,7 +163,7 @@ AI
 Car spotting and Describe your drive can send a photo or question to Claude by Anthropic, after asking permission. Turn it off in Garage > person button > Privacy.
 
 CRASH ALERT
-Off by default. After a detected crash the user has 30 seconds to cancel, then the app contacts the person they chose. It does not call 911 and says so. Garage > person button > Crash detection and SOS > "Test the alert" sends nothing.
+Off by default. After a detected crash the user has 30 seconds to cancel, then the app contacts the person they chose, or opens a ready-to-send message if automatic texting is unavailable. It does not call 911 and says so. Garage > person button > Crash detection and SOS > "Test the alert" sends nothing.
 ```
 
 ## What stays the same
