@@ -43,13 +43,16 @@ workflows:
     environment:
       xcode: 26.4
     scripts:
-      - name: Build and run the roads tests
-        script: ONLY=SpeedWatchTests/USRoadsTests tools/ci/unit-tests.sh
+      - name: Run the unit tests
+        script: tools/ci/unit-tests.sh
       - name: Open 12 places
         script: tools/ci/roads-shots.sh live > roads.log 2>&1
+      - name: Tap places, cameras and notifications
+        script: tools/ci/tap-tests.sh
     artifacts:
       - roads.log
       - unit.log
+      - taps.log
 
   signs:
     name: CurveCrew signs and stats
