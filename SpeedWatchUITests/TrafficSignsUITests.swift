@@ -81,7 +81,7 @@ final class TrafficSignsUITests: XCTestCase {
     }
 
     /// The script logs the app's memory while this pans and zooms; once with the
-    /// layer on, once without, to compare.
+    /// layer on, once without, both over satellite pictures (the heaviest map).
     private func move(_ name: String) {
         let map = app.windows.firstMatch
         print("MEMORY START \(name) \(Int(Date().timeIntervalSince1970))")
@@ -94,6 +94,6 @@ final class TrafficSignsUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
         save("signs-moved-\(name)")
     }
-    func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO"]); move("off") }
-    func test3_MoveWithSigns() { launch(["-layerSigns", "YES"]); move("on") }
+    func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO", "-baseMap", "hybrid"]); move("off") }
+    func test3_MoveWithSigns() { launch(["-layerSigns", "YES", "-baseMap", "hybrid"]); move("on") }
 }
