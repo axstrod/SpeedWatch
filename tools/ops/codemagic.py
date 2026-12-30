@@ -7,17 +7,17 @@
   codemagic.py cancel <build id>
 
 The free plan is 250 Mac minutes a month, so nothing starts a build except "start".
-John wants 30 of them always left over, so "start" refuses a build that would
-likely go past 220.
+John allows at most 100 paid ones on top, so "start" refuses a build that would
+likely go past 350. With PAY_AS_YOU_GO off, it keeps 30 free ones and stops at 220.
 """
 import base64, datetime, io, json, os, re, subprocess, sys, urllib.error, urllib.request, zipfile
 
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
 SPARE_MINUTES = 30
-# John wants at most 100 paid minutes a month. Turn this on only once he has
-# switched on pay as you go in Codemagic; until then only the free minutes count.
-PAY_AS_YOU_GO = False
+# John turned on pay as you go in Codemagic on 2026-12-30 and wants at most 100
+# paid minutes a month. Set this to False if he turns it off again.
+PAY_AS_YOU_GO = True
 PAID_MINUTES = 100
 
 

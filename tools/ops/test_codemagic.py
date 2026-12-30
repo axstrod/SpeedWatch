@@ -32,6 +32,7 @@ def starts(month, workflow="tests"):
 
 
 T = ("tests", "finished", True, 10)
+c.PAY_AS_YOU_GO = False
 assert starts([T, ("premium", "finished", True, 200)])             # 210 + 10 = 220
 assert not starts([T, ("premium", "finished", True, 201)])         # 211 + 10
 assert not starts([T, ("premium", "canceled", True, 195), ("tests", "building", False, 1)])  # running one counts as 10
