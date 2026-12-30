@@ -73,9 +73,10 @@ final class CarScreenSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidDisconnect(_ scene: UIScene) { CarScreen.shared.disconnected(scene) }
 }
 
-/// Sends a connected screen to our delegate. With SwiftUI's own app delegate,
-/// the Info.plist entry by itself didn't reach the app (tested in the simulator).
-/// Everything else keeps the setup from Info.plist and SwiftUI.
+/// Sends a connected screen (and CarPlay) to its delegate; the phone's own
+/// window stays with SwiftUI. iOS only offers these screens when their roles are
+/// in Info.plist, so Xcode must not generate the scene manifest: its generated
+/// one is empty and replaces ours (UIApplicationSceneManifest_Generation = NO).
 final class SceneRoles: NSObject, UIApplicationDelegate {
     func application(_ app: UIApplication, configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {

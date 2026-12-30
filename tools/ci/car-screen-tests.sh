@@ -33,7 +33,10 @@ shot() { # name [display]
 ID=com.axstrod.SpeedWatch
 open -a Simulator --args -CurrentDeviceUDID "$UDID"; sleep 15
 xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
-plutil -extract UIApplicationSceneManifest json -o - build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist; echo
+plutil -extract UIApplicationSceneManifest json -o - build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist | tee scenes.json; echo
+for r in CPTemplateApplicationSceneSessionRoleApplication UIWindowSceneSessionRoleExternalDisplayNonInteractive; do
+  grep -q "$r" scenes.json || { echo "::error title=Info.plist::$r is missing from the built app"; status=1; }
+done
 xcrun simctl privacy "$UDID" grant location-always $ID || true
 sleep 3
 read -r START MID DEST <<< "$(python3 tools/drive_route.py waypoints "Branham" --half 800 --n 3)"
