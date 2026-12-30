@@ -386,6 +386,7 @@ def lifetime_codes():
                                        "prices": {"data": [{"type": "inAppPurchaseOfferPrices", "id": "${usa}"}]}}},
             "included": [{"type": "inAppPurchaseOfferPrices", "id": "${usa}", "relationships": links}]})["data"]
     where = f"/v1/inAppPurchaseOfferCodes/{offer['id']}"
+    print("offer settings:", json.dumps(get(where)["data"]["attributes"]))
     for p in get(where + "/prices", include="pricePoint,territory", limit=50).get("included", []):
         print("offer:", p["id"] if p["type"] == "territories" else "$" + p["attributes"]["customerPrice"])
     batches = get(where + "/oneTimeUseCodes")["data"]
@@ -396,7 +397,7 @@ def lifetime_codes():
             "relationships": {"offerCode": {"data": {"type": "inAppPurchaseOfferCodes", "id": offer["id"]}}}}})["data"]]
     [batch] = batches
     a = batch["attributes"]
-    print(f"batch of {a['numberOfCodes']}, active {a['active']}, ends {a['expirationDate']}")
+    print("batch:", json.dumps(a))
     for _ in range(4):      # Apple takes a moment to make them
         req = urllib.request.Request(f"{API}/v1/inAppPurchaseOfferCodeOneTimeUseCodes/{batch['id']}/values")
         req.add_header("Authorization", "Bearer " + token())
