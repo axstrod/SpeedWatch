@@ -20,7 +20,7 @@ SO = "https://socogis.sonomacounty.ca.gov/map/rest/services/TPWPublic/"
 OK = "https://services.arcgis.com/9tC74aDHuml0x5Yz/ArcGIS/rest/services/"
 MVT = dict(agency="City of Mountain View", app="yes", license="as is; the city lets anyone copy, distribute and use it", credit="City of Mountain View")
 SRT = dict(agency="City of San Ramon", app="approved", license="none stated", credit="City of San Ramon")
-SOT = dict(agency="County of Sonoma", app="approved", license="attribution, share-alike", credit="County of Sonoma")
+SOT = dict(agency="County of Sonoma", app="approved", license="CC BY-SA 3.0 US (name, license link, say it was changed, share-alike)", credit="County of Sonoma")
 SFT = dict(agency="City and County of San Francisco", app="yes", license="PDDL 1.0 (public domain)", credit="City and County of San Francisco")
 OKT = dict(agency="City of Oakland", app="approved", license="none stated", credit="City of Oakland")
 
