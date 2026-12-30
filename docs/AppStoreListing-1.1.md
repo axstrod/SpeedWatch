@@ -1,5 +1,7 @@
 # CurveCrew 1.1: App Store page draft
 
+**Not used.** John chose on 2026-12-30 to skip 1.1 on the App Store. Use `docs/AppStoreListing-1.2.md`, which covers these features too.
+
 Draft for the first update. Nothing here is in App Store Connect, and version 1.0, which is with Apple, is unchanged.
 
 ## App privacy answers: no change

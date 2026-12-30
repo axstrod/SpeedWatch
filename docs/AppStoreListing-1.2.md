@@ -1,19 +1,22 @@
 # CurveCrew 1.2: App Store page draft
 
-Draft for the update after 1.1. Nothing here is in App Store Connect, and versions 1.0 and 1.1 are unchanged.
+Draft for the first update after 1.0. Version 1.1 is being skipped on the App Store, so this page covers everything new since 1.0. Nothing here is in App Store Connect, and version 1.0 is unchanged.
 
 ## App privacy answers: add Coarse Location
 
-Version 1.2 needs one new answer: **Coarse Location**. The other ten types stay as they are.
+Version 1.2 needs one new answer: **Coarse Location**. The ten types already declared stay as they are, and they cover the features first planned for 1.1.
 
 The reason is the backroads list, not the weather. To list roads near the driver, our server records which map squares an account asked for, each about 60 miles across, and keeps them for about 30 days to stop the list being copied. Apple calls that Coarse Location, and only Precise Location is declared today.
 
-| New in 1.2 | Where data goes | Privacy answer |
+| New since 1.0 | Where data goes | Privacy answer |
 | --- | --- | --- |
 | Backroads across the US | Our server keeps the map squares, linked to the account, for about 30 days | **Add Coarse Location** |
 | Backroads across the US | Our server keeps a scrambled network address with them | Device ID, already declared |
 | Weather on drives | The phone sends the National Weather Service a drive's time and one to three places, rounded to within about 2 miles, with no account | None needed |
-| Watch replay, weekly recap, car screens | Nothing is sent to our server | None needed |
+| Watch replay, weekly recap, car screens, driving stats, traffic signs | Nothing is sent to our server | None needed |
+| Custom drives | Our server uses the phone's position once to find drives nearby. If you publish, it keeps the road, pins, name, note and length | Precise Location, Other User Content and Other Usage Data, already declared |
+| Course records and Leaderboard | Our server keeps smoothness, runs, miles and driving time, with a handle and car | Other Usage Data, User ID and Other User Content, already declared |
+| Convoy gaps | Worked out on the phone from positions convoys already share | Precise Location, already declared |
 
 The weather lookup isn't collection under [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/). Nothing reaches our server, and the National Weather Service isn't a "third-party partner", which Apple limits to vendors whose code is in the app. The privacy page still has to mention it.
 
@@ -28,13 +31,25 @@ These are [Apple's steps](https://developer.apple.com/help/app-store-connect/man
 
 ## What's New
 
-1,118 of 4,000 characters.
+2,473 of 4,000 characters.
 
 ```
 New in 1.2
 
 BACKROADS ACROSS THE US
 Pick a mood and see backroads near you, wherever you are in the US. Most are found and rated by computer from government map data, so they are marked as estimates. Everyone gets five roads per mood. Premium shows the whole list and lets you search any place in the US.
+
+CUSTOM DRIVES
+Drop two or more pins on the map and CurveCrew finds the road between them. Save the drive, follow spoken directions along it, or publish it so others can try it. Everyone can keep 3 saved drives and publish their first 3 for free. Premium adds more. Driving other people's published drives is always free.
+
+COURSE RECORDS
+Every published drive has a record, and it goes to the smoothest run, never the fastest. Your driving time and top speed stay on your iPhone.
+
+LEADERBOARD
+See the smoothest drivers of the week and who has driven the most miles. It's free, it's off until you join, and the smoothness ranking starts over every Monday. Find it in Garage.
+
+YOUR DRIVING STATS
+Open a drive to see your speed, hard braking, hard corners, what lowered your smoothness, and where each one happened on the map. Totals and a weekly trend show whether you're getting smoother. Only you can see these stats, and they stay on your iPhone. Drives recorded before this update show only speed, time and smoothness.
 
 WATCH REPLAY
 Play a recorded drive back on the map with its real speed and stops. Watch the whole route, follow the car or see it from above, at up to 60 times the speed. It's free for everyone.
@@ -44,6 +59,12 @@ Each new drive shows the temperature, sky and wind at the time, from the nearest
 
 WEEKLY RECAP
 On Sundays, see how smooth your week was, your best drive, new roads you drove and one thing to work on. You can turn the reminder off.
+
+CONVOYS
+See how far ahead or behind each friend is, in feet and miles. CurveCrew tells you when someone drops back or stops.
+
+TRAFFIC SIGNS ON THE MAP
+Turn on stop signs and traffic lights across the US, plus yield signs and more in the Bay Area. It's free and off by default. Many signs are missing, so always follow the real ones.
 
 CAR SCREENS
 On iOS 26, a running drive shows your speed, next turn and cameras on the CarPlay Dashboard, and a widget shows a good road nearby (Bay Area only for now). You can also show a large drive view on a screen connected by HDMI or AirPlay. Set it up while parked.
@@ -61,7 +82,7 @@ New: backroads near you anywhere in the US, sorted by mood. Replay your drives o
 
 ## Description
 
-3,997 of 4,000 characters. New: US backroads, Watch replay, weather, weekly recap and CarPlay. A few 1.1 lines are shorter to make room.
+3,997 of 4,000 characters. It covers everything new since 1.0.
 
 ```
 CurveCrew is a driving app for people who take the long way home. It finds backroads near you anywhere in the US, warns you about San José's speed cameras, and shows you where the Bay Area meet is.
@@ -141,27 +162,26 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,690 of 4,000 bytes.
+3,889 of 4,000 bytes.
 
 ```
-NEW IN 1.2
-1. US backroads: Twisties > Roads near you by mood. Lists roads near the user anywhere in the US. Five per mood free. Premium shows all and can search another place. Most are found by computer from US government maps, marked "Estimated from map data".
-2. Watch replay: on a recorded drive's page (Drives > All drives). Free, and only on the phone.
-3. Weather on a drive's page, from the National Weather Service. The phone sends the time and a place within about 2 miles, with no account.
-4. Weekly recap: Garage > Weekly recap. Reminder on Sundays at 6 PM, with an off switch.
-5. Garage > person button > Car screens: a Live Activity and a widget (Bay Area roads only) that iOS 26 shows in CarPlay, and a view-only drive view for HDMI or AirPlay. There is no CarPlay app or entitlement.
-
-ALSO
-- Twisties > Custom drives and course records: pin a drive, then Publish. Courses rank the smoothest run, never speed or time. Free accounts publish 3.
-- Garage > Leaderboard: opt in. Ranks weekly smoothness and miles. My drives has private stats that stay on the phone.
-- Garage > Clubs and convoy: shows how far ahead or behind members are, not speeds.
-- Drive > Map layers > Traffic signs and lights: off by default. Many are missing.
+NEW SINCE 1.0 (1.1 was not released)
+1. US backroads: Twisties > Roads near you by mood. Five per mood free. Premium shows all and can search another place. Most are found by computer from US government maps, marked "Estimated from map data".
+2. Custom drives: Twisties > Custom drives and course records > Make a drive. Tap 2 or more pins along a winding road, Save, then Drive it or Publish (1 to 150 miles, 3 corners). The user must confirm every pin is a public place. Others see the pins and the author's handle. Free accounts keep 3 and publish 3.
+3. Course records rank the smoothest run. Speed and time are never sent or ranked. Runs with a speed limit warning or over 90 mph don't count.
+4. Garage > Leaderboard: off until the user joins. Ranks weekly smoothness, and miles.
+5. Driving stats: Leaderboard > My drives, and each drive's page. Private, and stay on the phone. Empty until a drive is recorded.
+6. A drive's page also has Watch replay (free) and weather from the National Weather Service. The phone sends it the time and places within about 2 miles, with no account.
+7. Garage > Weekly recap: Sunday reminder, with an off switch.
+8. Garage > Clubs and convoy: shows how far ahead or behind members are, not speeds. Needs two moving phones.
+9. Drive > Map layers > Traffic signs and lights: off by default. Many are missing.
+10. Garage > person button > Car screens: a Live Activity and a widget (Bay Area roads only) that iOS 26 shows in CarPlay, and a view-only drive view for HDMI or AirPlay. There is no CarPlay app or entitlement.
 
 NO LOGIN NEEDED
 The app opens without an account. It creates one with no name or email the first time it needs the server, such as loading roads near you. Community features then ask for a handle and agreement to the community rules. Garage > person button > Account has an optional email and Delete account.
 
 WHAT IT DOES
-CurveCrew finds scenic US roads, gives directions, speaks an alert before San Jose's 33 fixed speed safety cameras, lists car meets and records drives. Alerts help drivers slow to the posted limit. The app is not for racing: nothing ranks speed or time.
+CurveCrew finds scenic US roads, gives directions, speaks an alert before San Jose's 33 speed safety cameras so drivers slow to the limit, lists car meets and records drives. It is not for racing: nothing ranks speed or time.
 
 HOW TO TEST
 - Drive tab: tap "Where to?", enter "Alum Rock Ave, San Jose", then Preview drive or Start.
@@ -171,17 +191,17 @@ HOW TO TEST
 
 PREMIUM
 Garage > person button > CurveCrew Premium shows three subscriptions in one group and a lifetime non-consumable, with Restore purchases, Terms and Privacy policy. Locked features open the same page.
-With a test purchase, the page also has "Show the free version", which only hides Premium on that phone. Restore purchases or reopening the app turns it back on. App Store customers don't see it.
+With a test purchase, "Show the free version" hides Premium on that phone until Restore purchases or reopening the app. App Store customers don't see it.
 OBD-II link (Garage): tap "Try the demo adapter" to test without hardware.
 
 BACKGROUND MODES
 Location: alerts, directions and recording with the screen off. "Always" is only for automatic recording. Audio: spoken alerts and directions. Fetch: closures on watched roads.
 
 USER CONTENT
-Users agree to rules with no tolerance for objectionable content or abusive users. A word filter checks text before it is saved, including drive names and notes, handles and cars. Posts, comments, published drives and names on leaderboards can be reported and their authors blocked. Content reported by several people is hidden automatically, and we review reports within 24 hours. Contact: support@curvecrew.com
+Rules allow no objectionable content or abusive users. A word filter checks text before it is saved, including drive names and notes, handles and cars. Posts, comments, published drives and leaderboard names can be reported and their authors blocked. Content reported by several people is hidden automatically. We review reports within 24 hours. Contact: support@curvecrew.com
 
 AI
-Car spotting and Describe your drive can send a photo or question to Claude by Anthropic, after asking permission. Turn it off in Garage > person button > Privacy.
+Car spotting and Describe your drive send a photo or question to Claude by Anthropic, after asking permission. Off switch: Garage > person button > Privacy.
 
 CRASH ALERT
 Off by default. After a detected crash the user has 30 seconds to cancel, then the app contacts the person they chose, or opens a ready-to-send message if automatic texting is unavailable. It does not call 911 and says so. Garage > person button > Crash detection and SOS > "Test the alert" sends nothing.
@@ -195,6 +215,6 @@ Name, subtitle, keywords, categories, links, prices, screenshots and age rating.
 
 - Confirm the build includes three fixes made on December 30 (ee95361): Coarse Location in the app's privacy file, the map squares in its privacy text, and the US wording on the Premium page.
 - Deploy the new road-finder function, so Describe your drive covers the whole US.
-- The car screens have never been tried in a real car. If they fail or drop out, remove the CarPlay line, the Car screens section in What's New and note 5 for the reviewer.
-- Privacy page: map squares, weather lookup and the CarPlay widget.
-- This draft builds on the 1.1 text. Check both against the final builds.
+- The car screens have never been tried in a real car. If they fail or drop out, remove the CarPlay line, the Car screens section in What's New and note 10 for the reviewer.
+- Privacy page: everything drafted for 1.1, plus map squares, weather lookup and the CarPlay widget.
+- Check this text against the final build.
