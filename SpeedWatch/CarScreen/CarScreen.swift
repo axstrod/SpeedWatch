@@ -24,9 +24,13 @@ final class CarScreen {
     private(set) var isConnected = false
     @ObservationIgnored private var scene: UIWindowScene?
     @ObservationIgnored private var window: UIWindow?
+    @ObservationIgnored private var modeWatch: NSObjectProtocol?
 
     private init() {
         enabled = UserDefaults.standard.object(forKey: Self.defaultsKey) as? Bool ?? true
+        modeWatch = NotificationCenter.default.addObserver(forName: UIScreen.modeDidChangeNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in CarScreen.shared.fit() }
+        }
     }
 
     func connected(_ s: UIWindowScene) {
@@ -34,9 +38,9 @@ final class CarScreen {
         isConnected = true
         // The picture stops when the phone locks, so keep it awake for the drive.
         if AppModel.shared.trip.isActive { UIApplication.shared.isIdleTimerDisabled = true }
-        show()
         print("SpeedWatch CAR SCREEN connected \(Int(s.coordinateSpace.bounds.width))x\(Int(s.coordinateSpace.bounds.height))")
         fflush(stdout)
+        show()
     }
 
     func disconnected(_ s: UIScene) {
@@ -60,6 +64,24 @@ final class CarScreen {
         w.rootViewController = CarScreenContainer(content: UIHostingController(rootView: CarScreenView()))
         w.isHidden = false      // not key: typing stays on the phone
         window = w
+        fit()
+    }
+
+    /// A screen can connect at one size (720x480) and switch to its real one a
+    /// moment later. The window doesn't follow by itself, so the view would stay
+    /// small in a corner.
+    func fit() {
+        guard let scene, let window else { return }
+        let size = Self.fullSize(scene: scene.coordinateSpace.bounds.size, screen: scene.screen.bounds.size)
+        guard size != window.bounds.size else { return }
+        window.frame = CGRect(origin: .zero, size: size)
+        window.layoutIfNeeded()
+        print("SpeedWatch CAR SCREEN size \(Int(size.width))x\(Int(size.height))"); fflush(stdout)
+    }
+
+    /// The screen's own size, unless it isn't known yet.
+    static func fullSize(scene: CGSize, screen: CGSize) -> CGSize {
+        screen.width > 0 && screen.height > 0 ? screen : scene
     }
 }
 
@@ -114,6 +136,13 @@ final class CarScreenSceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidDisconnect(_ scene: UIScene) { CarScreen.shared.disconnected(scene) }
+
+    // The screen changed size, or came back.
+    func windowScene(_ s: UIWindowScene, didUpdate previous: UICoordinateSpace,
+                     interfaceOrientation: UIInterfaceOrientation, traitCollection: UITraitCollection) { CarScreen.shared.fit() }
+    @available(iOS 26.0, *)
+    func windowScene(_ s: UIWindowScene, didUpdateEffectiveGeometry previous: UIWindowScene.Geometry) { CarScreen.shared.fit() }
+    func sceneDidBecomeActive(_ scene: UIScene) { CarScreen.shared.fit() }
 }
 
 /// Sends a connected screen (and CarPlay) to its delegate; the phone's own

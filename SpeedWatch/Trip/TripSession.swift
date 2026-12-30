@@ -182,7 +182,7 @@ final class TripSession {
             player.play(event)
             if case .overLimit = event { WatchBridge.shared.camera(text, over: true) } else { WatchBridge.shared.camera(text, over: false) }
         }
-        let ahead = store.nearest(to: l.coordinate, within: 800)
+        let ahead = store.nearestAhead(of: l, within: 800)
         let alertText = ahead.map { c in
             "Camera" + (c.speedLimitMph.map { " \($0) mph" } ?? "") + " · " + Units.distance(c.distance(from: l.coordinate))
         }

@@ -31,6 +31,22 @@ final class CameraStore {
     func camera(id: String) -> Camera? { index[id] }
 
     /// Closest camera with any enforcement zone within `meters` of `coordinate`.
+    /// The nearest camera the car hasn't driven past yet, for the car's screens.
+    func nearestAhead(of l: CLLocation, within meters: CLLocationDistance) -> Camera? {
+        cameras
+            .map { ($0, $0.distance(from: l.coordinate)) }
+            .filter { $0.1 <= meters && !Self.isPassed(l, lat: $0.0.lat, lng: $0.0.lng, meters: $0.1) }
+            .min { $0.1 < $1.1 }?
+            .0
+    }
+
+    /// Moving, and the camera is well behind. Not known while stopped, so it stays shown.
+    static func isPassed(_ l: CLLocation, lat: Double, lng: Double, meters: CLLocationDistance) -> Bool {
+        guard l.speed > 2, l.course >= 0, meters > 60 else { return false }
+        let b = HazardAlertEngine.bearing(l.coordinate.latitude, l.coordinate.longitude, lat, lng)
+        return abs((b - l.course + 540).truncatingRemainder(dividingBy: 360) - 180) > 100
+    }
+
     func nearest(to coordinate: CLLocationCoordinate2D, within meters: CLLocationDistance) -> Camera? {
         cameras
             .map { ($0, $0.distance(from: coordinate)) }

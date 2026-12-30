@@ -91,6 +91,27 @@ final class CarScreenTests: XCTestCase {
         w.isHidden = true
     }
 
+    func testFullSizeAfterTheScreenChangesMode() {
+        let small = CGSize(width: 720, height: 480), full = CGSize(width: 1920, height: 1080)
+        XCTAssertEqual(CarScreen.fullSize(scene: small, screen: full), full)
+        XCTAssertEqual(CarScreen.fullSize(scene: small, screen: .zero), small)
+    }
+
+    func testPassedCameraIsDropped() {
+        func at(course: Double, speed: Double = 15) -> CLLocation {
+            CLLocation(coordinate: .init(latitude: 37.3, longitude: -121.9), altitude: 0, horizontalAccuracy: 5,
+                       verticalAccuracy: 5, course: course, speed: speed, timestamp: Date())
+        }
+        func passed(_ l: CLLocation, meters: Double = 330) -> Bool {     // camera is due north
+            CameraStore.isPassed(l, lat: 37.303, lng: -121.9, meters: meters)
+        }
+        XCTAssertFalse(passed(at(course: 350)), "ahead")
+        XCTAssertTrue(passed(at(course: 180)), "behind")
+        XCTAssertFalse(passed(at(course: 180, speed: 0)), "stopped")
+        XCTAssertFalse(passed(at(course: 180), meters: 30), "right here")
+        XCTAssertFalse(passed(at(course: -1)), "no direction")
+    }
+
     func testMapJumpsOnlyWhenFarBehind() {
         let here = CLLocationCoordinate2D(latitude: 37.3, longitude: -121.9)
         let near = CLLocationCoordinate2D(latitude: 37.3003, longitude: -121.9)     // 33 m
