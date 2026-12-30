@@ -38,11 +38,41 @@ shot sandiego-calm 35 -SWTab roads -SWBayArea calm -SWOrigin 32.72,-117.16
 shot smokies-views 35 -SWTab roads -SWBayArea views -SWOrigin 35.6,-83.5
 shot bay-redwoods 35 -SWTab roads -SWBayArea redwoods -SWOrigin 37.3382,-121.8863
 shot la-free 35 -SWTab roads -SWBayArea coast -SWOrigin 34.05,-118.24 -SWPremium NO
-# The real, private list from the server. This log is public: counts only, no names, no picture.
-xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-xcrun simctl launch --stdout="$PWD/live.out" "$UDID" $ID -SWTab roads -SWBayArea twisty -SWOrigin 36.74,-119.79 >/dev/null &
-sleep 45
-sed -n -E 's/ first=.*//; s/^.*(USROADS|NEARBY)/live: \1/p' live.out
-grep -qE "USROADS squares=[1-9][0-9]* failed=false" live.out || { echo "live: no squares from the server"; fail=1; }
+# The real, private list from the server, around the country. This log is public, so it
+# gets counts only; pictures are encrypted for the project's key (tools/ops/report-cert.pem).
+mkdir -p live
+live() {   # name, mood, origin, fewest roads that make sense there
+  xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+  rm -f live.out
+  xcrun simctl launch --stdout="$PWD/live.out" "$UDID" $ID -SWTab roads -SWBayArea "$2" -SWOrigin "$3" >/dev/null &
+  for _ in $(seq 30); do sleep 2; grep -q NEARBY live.out 2>/dev/null && break; done
+  sleep 6
+  sed -n -E "s/ first=.*//; s/^.*(USROADS|NEARBY)/live $1: \1/p" live.out
+  grep -q "USROADS squares=[1-9]" live.out && ! grep -q "failed=true\|limited=true" live.out || { echo "live $1: didn't load from the server"; fail=1; }
+  n=$(sed -n -E 's/.* total=([0-9]+).*/\1/p' live.out | tail -1)
+  [ "${n:-0}" -ge "$4" ] || { echo "live $1: only ${n:-0} roads"; fail=1; }
+  xcrun simctl io "$UDID" screenshot shot.png >/dev/null 2>&1
+  sips -s format jpeg -s formatOptions 60 -Z 1100 shot.png --out "live/$1.jpg" >/dev/null
+}
+# The server gives one account 60 new squares a day, so start a new account now and then.
+fresh() { xcrun simctl terminate "$UDID" $ID 2>/dev/null || true; xcrun simctl keychain "$UDID" reset; }
+fresh
+live atlanta twisty 33.75,-84.39 10
+live denver views 39.74,-104.99 10
+live seattle redwoods 47.61,-122.33 10
+fresh
+live newyork redwoods 40.71,-74.0 10
+live pittsburgh twisty 40.44,-79.99 10
+live austin calm 30.27,-97.74 5
+fresh
+live nashville quiet 36.16,-86.78 10
+live phoenix quiet 33.45,-112.07 5
+live vermont calm 44.26,-72.58 5
+fresh
+live anchorage views 61.22,-149.9 1
+live honolulu coast 21.31,-157.86 1
+live desmoines calm 41.6,-93.6 0
+tar cf live.tar live
+openssl cms -encrypt -aes256 -binary -outform PEM -in live.tar tools/ops/report-cert.pem
 grep -h -iE "fatal error|terminating" ./*.out && fail=1
 exit $fail

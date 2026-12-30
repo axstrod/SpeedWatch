@@ -214,13 +214,26 @@ final class BayAreaRoads {
 
     static let radii: [Double] = [25, 50, 100]
 
+    /// Where found roads come from. Tests put their own here.
+    @ObservationIgnored var store = RoadSquares.shared
+
+    /// Gets enough roads for a mood: 50 miles around, and 100 only when that was
+    /// asked for or fewer than ten fit. Most lists need about a third of the download.
+    func load(for m: RoadMood, near o: CLLocationCoordinate2D, radiusMi: Double) async {
+        loadFailed = false
+        loadLimited = false
+        await load(near: o, radiusMi: 50)
+        guard !Task.isCancelled, !loadFailed, !loadLimited else { return }
+        if radiusMi > 50 || nearby(m, from: o, radiusMi: 50).radiusMi > 50 { await load(near: o, radiusMi: 100) }
+    }
+
     /// Gets the found roads around a spot, from the phone or the network.
     func load(near o: CLLocationCoordinate2D, radiusMi: Double) async {
         let want = USRoads.squares(around: o, radiusMi: radiusMi).filter { !squares.contains($0) }
         guard !want.isEmpty else { return }
         loads += 1
         defer { loads -= 1 }
-        let got = await RoadSquares.shared.load(want)
+        let got = await store.load(want)
         guard !Task.isCancelled else { return }
         loadFailed = got.failed
         loadLimited = got.limited

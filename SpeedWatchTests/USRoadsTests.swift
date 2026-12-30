@@ -131,6 +131,65 @@ final class USRoadsTests: XCTestCase {
         XCTAssertNil(got.squares["40_-100"], "not mistaken for a place without roads")
     }
 
+    /// Counts what's asked for, and can be switched offline.
+    private actor FakeServer {
+        var asked: [[String]] = [], offline = false
+        let tiles: [String: Data]
+        init(_ tiles: [String: Data]) { self.tiles = tiles }
+        func set(offline: Bool) { self.offline = offline }
+        func ask(_ n: [String]) throws -> RoadSquares.Grant {
+            if offline { throw URLError(.notConnectedToInternet) }
+            asked.append(n)
+            return .init(hashes: Dictionary(uniqueKeysWithValues: n.filter { tiles[$0] != nil }.map { ($0, "v1") }), limited: false)
+        }
+        func get(_ n: String) throws -> Data {
+            guard let d = tiles[n] else { throw URLError(.fileDoesNotExist) }
+            return d
+        }
+    }
+
+    @MainActor
+    private func catalog(with server: FakeServer, folder: URL) -> BayAreaRoads {
+        let c = BayAreaRoads(roads: [])
+        c.store = RoadSquares(folder: folder, source: .init(ask: { try await server.ask($0) }, fetch: { try await server.get($0) }))
+        return c
+    }
+
+    @MainActor
+    func testDownloadsTheWiderAreaOnlyWhenNeeded() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let many = tile((0..<12).map { row("r\($0)", 34.1 + Double($0) / 100, -118.2, twisty: 80) })
+        let server = FakeServer(["34_-119": many])
+        let c = catalog(with: server, folder: folder)
+        await c.load(for: .twisty, near: la, radiusMi: 50)
+        var asked = await server.asked
+        XCTAssertEqual(asked.map(Set.init), [Set(USRoads.squares(around: la, radiusMi: 50))], "plenty close by")
+        await c.load(for: .coast, near: la, radiusMi: 50)
+        asked = await server.asked
+        XCTAssertEqual(asked.count, 2, "no coast roads close by, so it looks farther")
+        XCTAssertEqual(Set(asked.joined()), Set(USRoads.squares(around: la, radiusMi: 100)))
+        XCTAssertEqual(asked.joined().count, Set(asked.joined()).count, "never the same square twice")
+    }
+
+    @MainActor
+    func testTryAgainAfterNoSignal() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = FakeServer(["34_-119": tile([row("x", 34.2, -118.1, twisty: 80)])])
+        let c = catalog(with: server, folder: folder)
+        await c.load(near: la, radiusMi: 50)
+        await server.set(offline: true)
+        await c.load(for: .twisty, near: la, radiusMi: 50)
+        XCTAssertTrue(c.loadFailed)
+        await server.set(offline: false)
+        await c.load(for: .twisty, near: la, radiusMi: 50)
+        XCTAssertFalse(c.loadFailed)
+        XCTAssertEqual(c.roads.count, 1)
+        let asked = await server.asked
+        XCTAssertEqual(Set(asked.joined()), Set(USRoads.squares(around: la, radiusMi: 100)))
+    }
+
     func testCaltransDistricts() {
         XCTAssertTrue(ConditionsService.districts(for: [la]).contains(7))
         XCTAssertFalse(ConditionsService.districts(for: [la]).contains(4))

@@ -150,7 +150,7 @@ actor RoadSquares {
     private let folder: URL
     private let source: Source
 
-    init(folder: URL = URL.cachesDirectory.appending(path: "usroads"), source: Source? = nil) {
+    init(folder: URL = URL.applicationSupportDirectory.appending(path: "usroads"), source: Source? = nil) {
         self.folder = folder
         var from = source ?? .server
         #if DEBUG
@@ -159,6 +159,12 @@ actor RoadSquares {
         #endif
         self.source = from
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Not in caches, which iOS empties when space runs low: these are for places with no signal.
+        // They can be downloaded again, so they stay out of backups.
+        var keep = URLResourceValues()
+        keep.isExcludedFromBackup = true
+        var f = folder
+        try? f.setResourceValues(keep)
     }
 
     /// Reads the server's answer: {"squares": {"34_-118": {"hash": "...", "roads": 120}}, "limited": false}
