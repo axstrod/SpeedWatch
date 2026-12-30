@@ -135,7 +135,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-4,001 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
+3,996 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
 
 ```
 NEW IN 1.1
@@ -144,7 +144,7 @@ NEW IN 1.1
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. New accounts have no score until they drive.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. Needs two moving phones.
 5. Private driving stats: Garage > Leaderboard > My drives, and each drive's page. Speed, hard braking, launches and corners, smoothness and "possible missed stops", from GPS. Only the driver sees them, and they never leave the phone. Empty until a drive is recorded.
-7. Drive tab > Map layers > Traffic signs and lights: free, off by default. Stop signs and lights are US-wide, other signs Bay Area. Many are missing.
+7. Drive tab > Map layers > Traffic signs and lights: free, off by default. Stop signs and lights are US-wide, others Bay Area. Many are missing.
 Free accounts keep 3 saved drives and publish their first 3 free. Driving published drives is free.
 
 NO LOGIN NEEDED
