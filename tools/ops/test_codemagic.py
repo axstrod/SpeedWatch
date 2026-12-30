@@ -38,6 +38,12 @@ assert not starts([T, ("premium", "canceled", True, 195), ("tests", "building", 
 assert not starts([("premium", "finished", True, 205)], "new")     # unknown workflow counts as 20
 assert starts([])
 assert not starts(None)                                            # minutes unknown
+c.PAY_AS_YOU_GO = True                                             # 250 free + 100 paid, never more
+assert starts([T, ("premium", "finished", True, 330)])             # 340 + 10 = 350
+assert not starts([T, ("premium", "finished", True, 331)])
+assert not starts(None)
+c.PAY_AS_YOU_GO = False
+assert not starts([T, ("premium", "finished", True, 201)])
 print("build limit: ok")
 
 log = "CompileSwift a.swift\n/x/A.swift:3:1: error: bad\nTest Case '-[T a]' passed (1 s).\nTest Case '-[T b]' failed (2 s).\n** TEST FAILED **\n" + "noise\n" * 2000

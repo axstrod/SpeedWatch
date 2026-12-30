@@ -15,6 +15,15 @@ import base64, datetime, io, json, os, re, subprocess, sys, urllib.error, urllib
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
 SPARE_MINUTES = 30
+# John wants at most 100 paid minutes a month. Turn this on only once he has
+# switched on pay as you go in Codemagic; until then only the free minutes count.
+PAY_AS_YOU_GO = False
+PAID_MINUTES = 100
+
+
+def month_limit():
+    return FREE_MINUTES + PAID_MINUTES if PAY_AS_YOU_GO else FREE_MINUTES - SPARE_MINUTES
+
 UNKNOWN_BUILD = 20  # guess for a workflow that has not finished a build this month
 
 
@@ -173,7 +182,7 @@ def listing():
         print(b.get("_id"), b.get("status"), b.get("fileWorkflowId") or b.get("workflowId"), b.get("branch"),
               b.get("startedAt"), f"{b['used']:.0f} min")
     print(f"About {likely_total(this_month):.0f} of {FREE_MINUTES} free minutes used this month, counting the "
-          f"{len(builds)} builds listed and running ones at their usual length. Builds stop at {FREE_MINUTES - SPARE_MINUTES}.")
+          f"{len(builds)} builds listed and running ones at their usual length. Builds stop at {month_limit()}.")
 
 
 def start(workflow, branch):
@@ -183,10 +192,11 @@ def start(workflow, branch):
     found = month_builds(a)
     if not found:
         sys.exit("FAILED: can't tell how many minutes are used, so no build was started")
-    used, needs, limit = likely_total(found[1]), expected(workflow, found[1]), FREE_MINUTES - SPARE_MINUTES
+    used, needs, limit = likely_total(found[1]), expected(workflow, found[1]), month_limit()
     print(f"About {used:.0f} minutes used this month; {workflow} likely takes up to {needs:.0f}; limit {limit}")
     if used + needs > limit:
-        sys.exit(f"FAILED: not started. John wants {SPARE_MINUTES} of the {FREE_MINUTES} free minutes always left over.")
+        sys.exit("FAILED: not started. " + (f"John allows {PAID_MINUTES} paid minutes a month on top of the {FREE_MINUTES} free ones."
+                 if PAY_AS_YOU_GO else f"John wants {SPARE_MINUTES} of the {FREE_MINUTES} free minutes always left over."))
     print(json.dumps(call("POST", f"/apps/{a['id']}/builds", {"workflow_id": workflow, "branch": branch}), indent=1))
 
 
