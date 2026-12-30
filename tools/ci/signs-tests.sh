@@ -30,13 +30,19 @@ xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWat
 xcrun simctl privacy "$UDID" grant location "$ID" || true
 xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
 mkdir -p uishots
+T=-only-testing:SpeedWatchUITests/TrafficSignsUITests
+case "$PART" in       # shots does both halves
+  pictures) ONLY=($T/test1_ChooseWhatShows $T/test1b_Hybrid) ;;
+  memory) ONLY=($T/test2_MoveWithoutSigns $T/test3_MoveWithSigns) ;;
+  *) ONLY=($T) ;;
+esac
 ( while true; do
     P=$(pgrep -f "SpeedWatch.app/SpeedWatch" | head -1)
     [ -z "$P" ] || echo "$(date +%s) $(ps -o rss= -p "$P" | awk '{printf "%d", $1/1024}')"
     sleep 1
   done ) > memory.txt 2>/dev/null &
 WATCH=$!
-TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" run -only-testing:SpeedWatchUITests/TrafficSignsUITests \
+TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" run "${ONLY[@]}" \
   -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 > ui.log 2>&1 || status=$?
 kill "$WATCH"
 grep -E "MEMORY PINS|error:|Test Case .*(passed|failed)|Executed [0-9]+ test" ui.log | sort -u | cut -c1-500 | head -30

@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests, shots]
+        part: [tests, pictures, memory]
     env:
       PART: ${{ matrix.part }}
     steps:

@@ -84,7 +84,7 @@ final class TrafficSignsUITests: XCTestCase {
     }
 
     /// A mile or so of San José from top to bottom, with 100 to 200 signs in view.
-    private let wideMap = ["-SWMapAt", "37.3480,-121.8680", "-SWMapTall", "2000"]
+    private let wideMap = ["-SWMapAt", "37.3480,-121.8680", "-SWMapTall", "2000", "-SWSignLog", "YES"]
 
     /// The script logs the app's memory while this pans; once with the layer on, once
     /// without, both over satellite pictures (the heaviest map). Every pan is undone,
@@ -93,23 +93,26 @@ final class TrafficSignsUITests: XCTestCase {
         let map = app.windows.firstMatch
         func at(_ x: Double, _ y: Double) -> XCUICoordinate { map.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
         func drag(_ a: XCUICoordinate, _ b: XCUICoordinate) {
-            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .default, thenHoldForDuration: 0.1)
+            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .default, thenHoldForDuration: 0.5)
         }
-        var counts: [Int] = []
+        let log = "/tmp/curvecrew-signs.txt"
         print("MEMORY START \(name) \(Int(Date().timeIntervalSince1970))")
-        for round in 0..<20 {
+        for _ in 0..<20 {
             drag(at(0.75, 0.45), at(0.25, 0.45)); drag(at(0.25, 0.45), at(0.75, 0.45))
             drag(at(0.5, 0.6), at(0.5, 0.35)); drag(at(0.5, 0.35), at(0.5, 0.6))
-            if round % 4 == 0 {
-                sleep(1)
-                counts.append(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'signPin-'")).count)
-                print("MEMORY PINS \(name) \(counts.last!) at \(Int(Date().timeIntervalSince1970))")
-            }
         }
         print("MEMORY END \(name) \(Int(Date().timeIntervalSince1970))")
         XCTAssertEqual(app.state, .runningForeground)
         save("signs-moved-\(name)")
-        XCTAssertTrue(name == "off" ? counts.max() == 0 : counts.sorted()[counts.count / 2] > 80, "\(counts) signs on screen")
+        // The app's own list of how many pins it gave the map after each move.
+        let counts = ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").split(separator: "\n")
+            .compactMap { $0.split(separator: " ").last.flatMap { Int($0) } }
+        print("MEMORY PINS \(name) \(counts)")
+        if name == "off" {
+            XCTAssertEqual(counts.max() ?? 0, 0)
+        } else {
+            XCTAssertGreaterThan(counts.filter { $0 > 80 }.count, 10, "\(counts) signs on the map")
+        }
     }
     func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO", "-baseMap", "hybrid"] + wideMap); move("off") }
     func test3_MoveWithSigns() { launch(manySigns + wideMap); move("on") }

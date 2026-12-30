@@ -78,7 +78,26 @@ final class TrafficSignLayer {
     nonisolated static let guidanceReach = 1200.0
     nonisolated static let mostGuiding = 120
 
-    private(set) var pins: [Pin] = []
+    private(set) var pins: [Pin] = [] {
+        didSet {
+            #if DEBUG
+            if let log = Self.testLog {
+                log.seekToEndOfFile()
+                log.write(Data("\(Int(Date().timeIntervalSince1970)) \(pins.count)\n".utf8))
+            }
+            #endif
+        }
+    }
+    #if DEBUG
+    /// `-SWSignLog YES`: how many pins the map was given and when, for the memory test
+    /// (the simulator can write to the Mac's /tmp).
+    @ObservationIgnored private static let testLog: FileHandle? = {
+        let path = "/tmp/curvecrew-signs.txt"
+        guard UserDefaults.standard.bool(forKey: "SWSignLog") else { return nil }
+        FileManager.default.createFile(atPath: path, contents: nil)
+        return FileHandle(forWritingAtPath: path)
+    }()
+    #endif
     private(set) var status = Status.off
     /// Types with records in this version of the app; only these get a switch.
     let types: [TrafficSignType]
