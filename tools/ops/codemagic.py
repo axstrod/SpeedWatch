@@ -91,6 +91,34 @@ def picture(build, name):
     return "no such picture"
 
 
+def sheet(build):
+    """All of the build's screenshots side by side in one picture, as base64 text."""
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True, env={"PATH": os.environ["PATH"]})
+    import site; sys.path.append(site.getusersitepackages())
+    from PIL import Image
+    shots = []
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=120) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            print("FILES", z.namelist())
+            for n in sorted(z.namelist()):
+                if n.endswith(".png"):
+                    im = Image.open(io.BytesIO(z.read(n))).convert("RGB")
+                    im.thumbnail((420, 920))
+                    shots.append(im)
+    if not shots:
+        return "no pictures"
+    rows = [shots[i:i + 5] for i in range(0, len(shots), 5)]
+    out = Image.new("RGB", (5 * 430, 930 * len(rows)), "white")
+    for y, row in enumerate(rows):
+        for x, im in enumerate(row):
+            out.paste(im, (x * 430, y * 930))
+    b = io.BytesIO()
+    out.save(b, "JPEG", quality=75)
+    return base64.encodebytes(b.getvalue()).decode()
+
+
 def flags(build):
     """Which compile conditions and build number the archive was made with."""
     for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
@@ -112,6 +140,8 @@ def flags(build):
 def show(build):
     if build.endswith(":flags"):
         return flags(build.split(":")[0])
+    if build.endswith(":all"):
+        return print(sheet(build.split(":")[0]))
     if ":" in build:                       # <build>:<picture name>
         return print(picture(*build.split(":", 1)))
     print(json.dumps(call("GET", f"/builds/{build}"), indent=1)[:6000])
