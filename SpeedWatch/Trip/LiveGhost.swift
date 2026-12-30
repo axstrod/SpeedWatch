@@ -70,7 +70,7 @@ struct GhostTrack: Equatable {
     }
 }
 
-/// The live Ghost during navigation (Premium). Shows a marker where your last
+/// The live Ghost during navigation. Free for everyone. Shows a marker where your last
 /// drive on this trip was at the same moment, and the time gap. Visual only:
 /// no score, no voice, and it pauses after a speed alert.
 @MainActor
@@ -97,7 +97,7 @@ final class GhostSession {
     @ObservationIgnored private var timer: Timer?
 
     var isAvailable: Bool { track != nil }
-    var isShowing: Bool { isOn && track != nil && Premium.isActive }
+    var isShowing: Bool { isOn && track != nil }
 
     /// Looks for a past drive matching this trip (call when a route is planned).
     func prepare(from origin: CLLocationCoordinate2D?, to destination: CLLocationCoordinate2D, history: HistoryStore = .shared) {
@@ -158,33 +158,23 @@ final class GhostSession {
 /// The Ghost switch, with the date of the drive it replays.
 struct GhostToggle: View {
     @State private var ghost = GhostSession.shared
-    @State private var showPaywall = false
     var compact = false
 
     var body: some View {
         if let t = ghost.track {
-            if Premium.isActive {
-                Toggle(isOn: $ghost.isOn) {
-                    Label {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Ghost").font(.subheadline.weight(.semibold))
-                            if !compact {
-                                Text("Your drive here on \(t.date.formatted(date: .abbreviated, time: .omitted)) · \(TripMath.duration(t.duration))")
-                                    .font(.caption2).foregroundStyle(.secondary)
-                            }
+            Toggle(isOn: $ghost.isOn) {
+                Label {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Ghost").font(.subheadline.weight(.semibold))
+                        if !compact {
+                            Text("Your drive here on \(t.date.formatted(date: .abbreviated, time: .omitted)) · \(TripMath.duration(t.duration))")
+                                .font(.caption2).foregroundStyle(.secondary)
                         }
-                    } icon: { Image(systemName: "figure.walk.motion").foregroundStyle(.cyan) }
-                }
-                .tint(.cyan)
-                .accessibilityIdentifier("ghostToggle")
-            } else {
-                Button { showPaywall = true } label: {
-                    Label("Ghost: replay your last drive here (Premium)", systemImage: "crown.fill")
-                        .font(.caption).foregroundStyle(.orange)
-                }
-                .buttonStyle(.plain)
-                .sheet(isPresented: $showPaywall) { PaywallSheet(feature: .ghost) }
+                    }
+                } icon: { Image(systemName: "figure.walk.motion").foregroundStyle(.cyan) }
             }
+            .tint(.cyan)
+            .accessibilityIdentifier("ghostToggle")
         }
     }
 }

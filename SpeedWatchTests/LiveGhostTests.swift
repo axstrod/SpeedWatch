@@ -60,6 +60,25 @@ final class LiveGhostTests: XCTestCase {
         XCTAssertNil(GhostTrack.find(in: [elsewhere], from: .init(latitude: 37, longitude: -122), to: .init(latitude: 37.09, longitude: -122)))
     }
 
+    /// Ghost is free: no Premium check between the switch and the ghost.
+    func testGhostShowsWithoutPremium() throws {
+        try XCTSkipIf(Premium.isActive, "this simulator has Premium on")
+        let history = HistoryStore(url: nil)
+        history.add(trip())
+        let g = GhostSession()
+        let wasOn = g.isOn
+        defer { g.stop(); g.isOn = wasOn }
+        g.prepare(from: .init(latitude: 37, longitude: -122), to: .init(latitude: 37.09, longitude: -122), history: history)
+        XCTAssertTrue(g.isAvailable)
+        g.isOn = false
+        XCTAssertFalse(g.isShowing)
+        g.isOn = true
+        g.start(overLimitCount: 0)
+        XCTAssertTrue(g.isShowing)
+        XCTAssertNotNil(g.ghost)
+        XCTAssertFalse(PremiumFeature.allCases.map(\.title).contains("Ghost"))
+    }
+
     func testGapText() {
         XCTAssertEqual(GhostSession.gapText(12), "Ghost 12 s ahead")
         XCTAssertEqual(GhostSession.gapText(-75), "You're 1:15 ahead")

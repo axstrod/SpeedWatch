@@ -4,7 +4,7 @@ import SwiftUI
 /// marked Premium in the app). One list, used by the locked screens, the
 /// welcome page and You.
 enum PremiumFeature: String, CaseIterable, Identifiable {
-    case ask, moods, courses, coach, apex, obd, trips, picker, ghost, bikes
+    case ask, moods, courses, coach, apex, obd, trips, picker, bikes
     var id: Self { self }
 
     var title: String {
@@ -17,7 +17,6 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .obd: "OBD-II link"
         case .trips: "Road trip planner"
         case .picker: "What kind of drive?"
-        case .ghost: "Ghost"
         case .bikes: "Bike trail rankings and locals-only trails"
         }
     }
@@ -32,7 +31,6 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .obd: "Live RPM, throttle, boost and coolant from your car's OBD-II port, on your runs and drives."
         case .trips: "Plan trips across California on its best driving roads, with stops, legs and seasonal closures."
         case .picker: "Pick a mood and get measured roads near you that fit, with named pull-offs."
-        case .ghost: "Replay your last drive on the same trip while you navigate."
         case .bikes: "Every UCSC trail ranked, the full locals-only network, and a ride coach that calls the turns."
         }
     }
@@ -47,7 +45,6 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .obd: "engine.combustion"
         case .trips: "map.fill"
         case .picker: "wand.and.stars"
-        case .ghost: "figure.walk.motion"
         case .bikes: "bicycle"
         }
     }
@@ -265,7 +262,7 @@ struct PaywallView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            Text("Free for everyone: automatic drive tracking, camera alerts, navigation, your garage, meets and clubs.")
+            Text("Free for everyone: automatic drive tracking, camera alerts, navigation, Ghost (your last drive on the same trip, live on the map), your garage, meets and clubs.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding().frame(maxWidth: .infinity, alignment: .leading).dashPanel()
