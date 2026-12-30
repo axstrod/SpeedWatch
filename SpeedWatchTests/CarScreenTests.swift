@@ -78,6 +78,19 @@ final class CarScreenTests: XCTestCase {
         XCTAssertEqual(CarScreenContainer.zoom(height: 480), 1)
     }
 
+    /// The first version crashed the app the moment a screen was connected.
+    func testConnectedScreenLaysOut() {
+        let content = UIHostingController(rootView: CarScreenView())
+        let c = CarScreenContainer(content: content)
+        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 1920, height: 1080))
+        w.rootViewController = c
+        w.isHidden = false
+        for _ in 0..<3 { c.view.setNeedsLayout(); c.view.layoutIfNeeded() }
+        XCTAssertEqual(content.view.bounds.size, CGSize(width: 960, height: 540))
+        XCTAssertEqual(content.view.frame.width, 1920, accuracy: 0.5)
+        w.isHidden = true
+    }
+
     func testMapJumpsOnlyWhenFarBehind() {
         let here = CLLocationCoordinate2D(latitude: 37.3, longitude: -121.9)
         let near = CLLocationCoordinate2D(latitude: 37.3003, longitude: -121.9)     // 33 m

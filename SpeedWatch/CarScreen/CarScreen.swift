@@ -68,6 +68,7 @@ final class CarScreen {
 /// draws it at the matching pixel density, so names are readable and still sharp.
 final class CarScreenContainer: UIViewController {
     private let content: UIViewController
+    private var density: CGFloat?
 
     init(content: UIViewController) {
         self.content = content
@@ -93,7 +94,11 @@ final class CarScreenContainer: UIViewController {
         guard size.width > 0, size.height > 0 else { return }
         let z = Self.zoom(height: min(size.width, size.height))
         let density = max(1, view.traitCollection.displayScale) * z
-        if content.traitOverrides.displayScale != density { content.traitOverrides.displayScale = density }
+        // Reading an override that was never set is a crash in UIKit, so remember it here.
+        if self.density != density {
+            self.density = density
+            content.traitOverrides.displayScale = density
+        }
         content.view.transform = .identity
         content.view.bounds = CGRect(x: 0, y: 0, width: size.width / z, height: size.height / z)
         content.view.center = CGPoint(x: size.width / 2, y: size.height / 2)

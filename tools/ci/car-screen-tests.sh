@@ -64,6 +64,8 @@ xcrun simctl io "$UDID" enumerate 2>/dev/null | grep -iE "class|display" | head 
 ROUTE=$(grep -m1 "NAV ROUTE" nav.out | sed 's/.*NAV ROUTE //')
 if [ -n "$ROUTE" ]; then xcrun simctl location "$UDID" start --speed=15 --interval=1 $ROUTE; else echo "no route"; fi
 for s in 1 2 3 4; do sleep 9; shot "external-$s" external; shot "phone-$s"; done
+pgrep -f "SpeedWatch.app/SpeedWatch" >/dev/null || { echo "::error title=Car screen::the app closed during the drive"; status=1
+  sleep 10; F=$(ls -t ~/Library/Logs/DiagnosticReports/SpeedWatch* 2>/dev/null | head -1); [ -z "$F" ] || grep -E '"(reason|asi|type|signal|symbol)"' "$F" | head -40; }
 xcrun simctl location "$UDID" clear || true
 grep -v "NAV ROUTE" nav.out | tail -40
 grep -q "CAR SCREEN connected" nav.out && echo "CAR SCREEN ok" || { echo "::error title=Car screen::the external display never reached the app"; status=1; }
