@@ -39,3 +39,8 @@ assert not starts([("premium", "finished", True, 205)], "new")     # unknown wor
 assert starts([])
 assert not starts(None)                                            # minutes unknown
 print("build limit: ok")
+
+log = "CompileSwift a.swift\n/x/A.swift:3:1: error: bad\nTest Case '-[T a]' passed (1 s).\nTest Case '-[T b]' failed (2 s).\n** TEST FAILED **\n" + "noise\n" * 2000
+found = c.failures(log).split("-- end")[0]
+assert "error: bad" in found and "[T b]' failed" in found and "TEST FAILED" in found and "passed" not in found
+print("test log summary: ok")

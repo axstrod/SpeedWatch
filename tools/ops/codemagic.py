@@ -51,6 +51,16 @@ def report(build):
             for n in z.namelist():
                 if n.endswith("report.txt"):
                     print(z.read(n).decode(errors="replace")[-60000:])
+                elif n.endswith(("unit.log", "taps.log")):
+                    print("==", n)
+                    print(failures(z.read(n).decode(errors="replace")))
+
+
+def failures(log):
+    """What went wrong in an xcodebuild log, and how many tests ran."""
+    lines = [l for l in log.splitlines()
+             if re.search(r"error:|Fatal error|Test Case .*failed|Executed \d+ test|(TEST|BUILD) [A-Z ]*(SUCCEEDED|FAILED)|Restarting after|\(\d+ failures?\)", l)]
+    return "\n".join(l[:500] for l in dict.fromkeys(lines))[-15000:] + "\n-- end of the log --\n" + log[-2500:]
 
 
 def picture(build, name):
