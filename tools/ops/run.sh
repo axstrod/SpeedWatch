@@ -19,7 +19,7 @@ done
 [ "$STATUS" = completed ] || { echo "run ${ID:-not found} hasn't finished; check it before starting another"; exit 1; }
 echo "run $ID: $STATUS $RESULT"
 JOB=$(gh api "$R/actions/runs/$ID/jobs" -q '.jobs[] | select(.conclusion != "skipped") | .id' | head -1)
-LOG=$(mktemp); gh api "$R/actions/jobs/$JOB/logs" | sed 's/^[0-9T:.-]*Z //' > "$LOG"
+LOG=$(mktemp); gh api "$R/actions/jobs/$JOB/logs" | sed $'s/^\xef\xbb\xbf//; s/^[0-9T:.-]*Z //' > "$LOG"
 if grep -q 'BEGIN CMS' "$LOG"; then
   sed -n '/BEGIN CMS/,/END CMS/p' "$LOG" | openssl cms -decrypt -inform PEM -inkey "$KEY"
 else
