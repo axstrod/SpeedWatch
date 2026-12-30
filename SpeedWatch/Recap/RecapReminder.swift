@@ -51,6 +51,15 @@ enum RecapReminder {
         return (notes, h)
     }
 
+    /// What to do with a planned reminder, given when each week's last one was set to go out.
+    enum Step: Equatable { case schedule, leave }
+    static func step(_ n: Note, times: [String: Date], now: Date, calendar: Calendar = .current) -> Step {
+        // It went out. Flying west can put Sunday 6 PM ahead again; that isn't a second recap.
+        if let at = times[WeeklyRecap.key(n.week, calendar: calendar)], at <= now { return .leave }
+        // About to go out: replacing it now could miss the moment and lose it.
+        return n.at.timeIntervalSince(now) < 5 ? .leave : .schedule
+    }
+
     /// Not at night: after 9 PM it waits for 9 the next morning.
     private static func polite(_ d: Date, calendar: Calendar) -> Date {
         let h = calendar.component(.hour, from: d)
@@ -68,16 +77,28 @@ enum RecapReminder {
         UserDefaults.standard.set(h.flatMap { try? JSONEncoder().encode($0) }, forKey: heldKey)
     }
 
+    /// When each week's reminder goes out or went out, by week key.
+    private static let timesKey = "weeklyRecapTimes"
+    private static var times: [String: Date] {
+        get { UserDefaults.standard.dictionary(forKey: timesKey) as? [String: Date] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: timesKey) }
+    }
+
     private static func id(_ w: DateInterval) -> String { idPrefix + WeeklyRecap.key(w) }
 
-    private static func cancel(now: Date) {
+    /// Takes back reminders that haven't gone out. One already showing stays.
+    private static func cancel(_ weeks: [DateInterval], now: Date) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: weeks.map(id))
+        for w in weeks where times[WeeklyRecap.key(w)].map({ $0 > now }) ?? false { times[WeeklyRecap.key(w)] = nil }
+    }
+
+    private static func recent(_ now: Date) -> [DateInterval] {
         let this = WeeklyRecap.week(containing: now)
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: [id(this), id(WeeklyRecap.earlier(this))])
+        return [this, WeeklyRecap.earlier(this)]
     }
 
     static func driveStarted(now: Date = .now) {
-        cancel(now: now)
+        cancel(recent(now), now: now)
         save(hold(load(), now: now))
     }
 
@@ -85,19 +106,25 @@ enum RecapReminder {
     @MainActor
     static func refresh(trips: [TripRecord], driving: Bool, now: Date = .now) {
         guard !driving else { return }
-        cancel(now: now)
-        guard isOn() else { save(nil); return }
+        #if DEBUG
+        if UserDefaults.standard.double(forKey: "SWRecapIn") > 0 { return }      // would move the test's notification to Sunday
+        #endif
+        guard isOn() else { cancel(recent(now), now: now); save(nil); return }
         let p = plan(load(), now: now)
         save(p.held)
+        times = times.filter { $0.value > now.addingTimeInterval(-21 * 86_400) }
         for n in p.notes {
+            guard step(n, times: times, now: now) == .schedule else { continue }
             let recap = WeeklyRecap(trips, week: n.week)
-            guard recap.summary.drives > 0 else { continue }
+            guard recap.summary.drives > 0 else { cancel([n.week], now: now); continue }
             let c = UNMutableNotificationContent()
             (c.title, c.body) = recap.notification
             let at = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: n.at)
+            // The same identifier replaces the waiting one, so there's never a gap or a second copy.
             // No permission question from here: without permission iOS just doesn't show it.
             UNUserNotificationCenter.current().add(UNNotificationRequest(
                 identifier: id(n.week), content: c, trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
+            times[WeeklyRecap.key(n.week)] = n.at
         }
     }
 }

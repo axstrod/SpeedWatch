@@ -32,7 +32,7 @@ xcrun simctl location "$UDID" set 37.3352,-121.8890 || true
 for p in recap recapend mydrives drivedetail drivemoments stopsigns; do
   xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
   xcrun simctl launch "$UDID" $ID -SWTab garage -SWGarage $p >/dev/null
-  sleep 25
+  if [ $p = recapend ]; then sleep 60; else sleep 25; fi      # it waits for the map, then scrolls down
   xcrun simctl io "$UDID" screenshot "$PWD/$p.png" >/dev/null 2>&1
   sips -s format jpeg -s formatOptions 60 -Z 1100 "$p.png" --out "$p.jpg" >/dev/null
   echo "SCREENSHOT $p"; base64 -i "$p.jpg" | fold -w 4000; echo "SCREENSHOT END"

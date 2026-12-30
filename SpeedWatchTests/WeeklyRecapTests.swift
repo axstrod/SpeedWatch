@@ -223,6 +223,19 @@ final class WeeklyRecapTests: XCTestCase {
         XCTAssertEqual(plan(held, at(2027, 1, 7)).notes.count, 1, "days later it's old news")
     }
 
+    func testOpeningTheAppNeitherLosesNorRepeatsTheReminder() {
+        let sunday = at(2027, 1, 3, 18), key = "2026-12-28"
+        func step(_ now: Date, _ times: [String: Date]) -> RecapReminder.Step? {
+            plan(nil, now).notes.first.map { RecapReminder.step($0, times: times, now: now, calendar: cal) }
+        }
+        XCTAssertEqual(step(at(2027, 1, 2), [key: sunday]), .schedule, "waiting: replaced with fresh numbers")
+        XCTAssertEqual(step(sunday - 2, [key: sunday]), .leave, "about to go out: not touched")
+        XCTAssertNil(step(sunday + 1, [key: sunday]), "showing: nothing new")
+        // Went out at 6 PM in New York, opened in California where it's still afternoon.
+        XCTAssertEqual(step(at(2027, 1, 3, 16), [key: at(2027, 1, 3, 15)]), .leave)
+        XCTAssertEqual(step(at(2027, 1, 5), [key: sunday]), .schedule, "the next week gets its own")
+    }
+
     func testNotificationTextHasNoPlacesOrSpeeds() {
         var t = drive(at(2026, 12, 29), smooth: 84)
         t.startAddress = "1 Home St"; t.endAddress = "2 Work Ave"; t.maxSpeedMph = 71
