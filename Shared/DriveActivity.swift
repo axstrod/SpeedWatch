@@ -12,6 +12,8 @@ struct DriveActivityAttributes: ActivityAttributes {
         var alert: String?
         /// Next turn or call-out when navigating or on a run.
         var next: String?
+        /// How far to it, "0.4 mi" (navigation only).
+        var nextIn: String? = nil
     }
     /// "Driving", "To Santana Row", "Hicks Rd run".
     var title: String

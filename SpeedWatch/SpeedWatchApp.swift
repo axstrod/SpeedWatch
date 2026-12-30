@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct SpeedWatchApp: App {
+    @UIApplicationDelegateAdaptor(SceneRoles.self) private var sceneRoles
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -35,6 +36,8 @@ struct SpeedWatchApp: App {
                 Task { await RoadWatch.shared.check() }
                 AppModel.shared.autoDrive.appBecameActive()
                 RecapReminder.refresh(trips: AppModel.shared.trip.history.trips, driving: AppModel.shared.trip.isActive)
+                // iOS doesn't let a drive that started in the background put its card up; do it now.
+                if AppModel.shared.trip.isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
                 Task { await CrewDrives.shared.poll() }
             }
             if p == .background, !RoadWatch.shared.roads.isEmpty || CrewDrives.shared.friendAlerts { RoadWatch.schedule() }

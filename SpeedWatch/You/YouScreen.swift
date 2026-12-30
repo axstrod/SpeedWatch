@@ -147,6 +147,11 @@ struct YouScreen: View {
                     }
                     .accessibilityIdentifier("liveActivityToggle")
                     .crashNote("You row liveActivityToggle")
+                    NavigationLink { CarScreenSettings() } label: {
+                        Label("Car screens: CarPlay, HDMI, AirPlay", systemImage: "display")
+                    }
+                    .accessibilityIdentifier("youCarScreens")
+                    .crashNote("You row youCarScreens")
                     Toggle(isOn: $spatialCoDriver) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
