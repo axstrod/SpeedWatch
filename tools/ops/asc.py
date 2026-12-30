@@ -7,6 +7,7 @@
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
+  asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
   asc.py auto-release                 put the version on sale as soon as Apple approves it
@@ -18,7 +19,7 @@ Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. There is deliberately no command th
 changes a product's price. Submitting needs John's yes each time: with automatic release,
 the app goes on sale as soon as Apple approves it.
 """
-import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -346,6 +347,38 @@ def listing(path):
         raise ApiError("not saved: " + ", ".join(problems))
 
 
+def lifetime_codes():
+    """John asked for two on 2026-12-30. Apple's one-time codes come 500 at a time, so these are
+    custom codes with random names and one redemption each. The product's price doesn't change."""
+    app, name = app_id(), "Lifetime free, two single uses"
+    [life] = [i for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"] if i["attributes"]["productId"].endswith(".lifetime")]
+    offer = next((o for o in get(f"/v2/inAppPurchases/{life['id']}/offerCodes", limit=50)["data"] if o["attributes"]["name"] == name), None)
+    if not offer:
+        free = [p for p in get(f"/v2/inAppPurchases/{life['id']}/pricePoints", filter__territory="USA", limit=8000)["data"]
+                if float(p["attributes"]["customerPrice"]) == 0]
+        links = {"territory": {"data": {"type": "territories", "id": "USA"}}}
+        if free:
+            links["pricePoint"] = {"data": {"type": "inAppPurchasePricePoints", "id": free[0]["id"]}}
+        print("free price point:", "found" if free else "none listed")
+        offer = call("POST", "/v1/inAppPurchaseOfferCodes", {
+            "data": {"type": "inAppPurchaseOfferCodes",
+                     "attributes": {"name": name, "customerEligibilities": ["NON_SPENDER", "ACTIVE_SPENDER", "CHURNED_SPENDER"]},
+                     "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": life["id"]}},
+                                       "prices": {"data": [{"type": "inAppPurchaseOfferPrices", "id": "${usa}"}]}}},
+            "included": [{"type": "inAppPurchaseOfferPrices", "id": "${usa}", "relationships": links}]})["data"]
+    where = f"/v1/inAppPurchaseOfferCodes/{offer['id']}"
+    for p in get(where + "/prices", include="pricePoint,territory", limit=50).get("included", []):
+        print("offer:", p["id"] if p["type"] == "territories" else "$" + p["attributes"]["customerPrice"])
+    for _ in range(2 - len(get(where + "/customCodes")["data"])):
+        call("POST", "/v1/inAppPurchaseOfferCodeCustomCodes", {"data": {
+            "type": "inAppPurchaseOfferCodeCustomCodes",
+            "attributes": {"customCode": "CURVE" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(14)), "numberOfCodes": 1},
+            "relationships": {"offerCode": {"data": {"type": "inAppPurchaseOfferCodes", "id": offer["id"]}}}}})
+    for c in get(where + "/customCodes")["data"]:
+        a = c["attributes"]
+        print(f"CODE {a['customCode']}: {a['numberOfCodes']} use(s), active {a['active']}, ends {a.get('expirationDate')}")
+
+
 def us_only():
     app = app_id()
     usa = {"type": "territories", "id": "USA"}
@@ -662,7 +695,7 @@ def screenshots(folder):
 
 
 COMMANDS = {"review-draft": review_draft, "review-submit": review_submit,
-            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version,
+            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
 
