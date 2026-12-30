@@ -152,6 +152,8 @@ struct DriveSummaryView: View {
                 }
                 .padding(.vertical, 6)
             }
+            DriveReplaySection(trip: t)
+            DriveWeatherSection(trip: t, history: history)
             Section("Details") {
                 LabeledContent("Date", value: t.start.formatted(date: .abbreviated, time: .omitted))
                 LabeledContent("Time", value: "\(t.start.formatted(date: .omitted, time: .shortened)) – \(t.end.formatted(date: .omitted, time: .shortened))")

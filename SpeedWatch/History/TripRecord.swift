@@ -33,6 +33,8 @@ struct TripRecord: SyncedRecord {
     var turns: Int?
     /// Hard moments and possible missed stops. Private: never sent. nil on older drives.
     var detail: DriveDetail?
+    /// Measured during the drive by the nearest weather station. nil until looked up.
+    var weather: DriveWeather?
     // Sync seam (older files decode with defaults).
     @Defaulted<DefaultNow> var createdAt: Date = Date()
     @Defaulted<DefaultNow> var updatedAt: Date = Date()

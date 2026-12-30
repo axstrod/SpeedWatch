@@ -16,7 +16,6 @@ struct DriverBoardScreen: View {
     var history: HistoryStore = .shared
     @State var page: Page = .smooth
     @State private var period: DriverBoard.Period = .thisWeek
-    @State private var sort: TopDrives.Sort = .smoothest
     @State private var model = DriverBoard.shared
     @State private var needsProfile = false
     @State private var confirmLeave = false
@@ -44,7 +43,7 @@ struct DriverBoardScreen: View {
                 }
             } else {
                 MyDrivingSections(history: history)
-                mine
+                MyTopDrivesSection(history: history)
             }
         }
         .appBackground()
@@ -138,40 +137,6 @@ struct DriverBoardScreen: View {
                 Text(w.qualifies ? "You're on the board this week." : "Reach both to show up on the board. A drive counts when it's at least 2 miles with a few turns and no speeding.")
                 if let problem { Text(problem).foregroundStyle(.orange) }
             }
-        }
-    }
-
-    // MARK: My drives
-
-    private var mine: some View {
-        let top = TopDrives.top(history.trips, by: sort)
-        return Section {
-            Picker("Sort", selection: $sort) {
-                ForEach(TopDrives.Sort.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            if top.isEmpty {
-                Text(sort == .smoothest ? "No scored drives yet. Your next drive of 2 miles or more gets a smoothness score."
-                     : "No drives yet.").foregroundStyle(.secondary)
-            }
-            ForEach(Array(top.enumerated()), id: \.element.id) { i, t in
-                NavigationLink { TripDetailView(history: history, id: t.id) } label: {
-                    HStack(spacing: 12) {
-                        PlaceNumber(place: i + 1)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("\(t.startLabel) → \(t.endLabel)").font(.subheadline).lineLimit(1)
-                            Text(t.start.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(TopDrives.value(t, sort)).font(Theme.instrument(18, weight: .bold))
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        } header: { Text("Your top drives") } footer: {
-            Text(sort == .topSpeed
-                 ? "Only on this phone, never ranked or shared. A record, not a target: drive within the limit and the conditions."
-                 : "Only on this phone. Nobody else sees this list.")
         }
     }
 
@@ -399,6 +364,45 @@ struct DriveSmoothnessCard: View {
     }
 }
 
+/// Your own best drives, each with its weather. Tap one for its replay and stats.
+struct MyTopDrivesSection: View {
+    let history: HistoryStore
+    @State private var sort: TopDrives.Sort = .smoothest
+
+    var body: some View {
+        let top = TopDrives.top(history.trips, by: sort)
+        return Section {
+            Picker("Sort", selection: $sort) {
+                ForEach(TopDrives.Sort.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if top.isEmpty {
+                Text(sort == .smoothest ? "No scored drives yet. Your next drive of 2 miles or more gets a smoothness score."
+                     : "No drives yet.").foregroundStyle(.secondary)
+            }
+            ForEach(Array(top.enumerated()), id: \.element.id) { i, t in
+                NavigationLink { TripDetailView(history: history, id: t.id) } label: {
+                    HStack(spacing: 12) {
+                        PlaceNumber(place: i + 1)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("\(t.startLabel) → \(t.endLabel)").font(.subheadline).lineLimit(1)
+                            Text(t.start.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                            DriveWeatherLabel(weather: t.weather)
+                        }
+                        Spacer()
+                        Text(TopDrives.value(t, sort)).font(Theme.instrument(18, weight: .bold))
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        } header: { Text("Your top drives") } footer: {
+            Text("Tap a drive for its weather, replay and stats. " + (sort == .topSpeed
+                 ? "Only on this phone, never ranked or shared. A record, not a target: drive within the limit and the conditions."
+                 : "Only on this phone. Nobody else sees this list."))
+        }
+    }
+}
+
 /// Screens CI takes pictures of, filled with made-up drivers and drives.
 struct DriverBoardDebug: View {
     let which: String
@@ -407,6 +411,9 @@ struct DriverBoardDebug: View {
         switch which {
         case "mydrives": DriverBoardScreen(history: .boardDemo, page: .mine)
         case "drivedetail": TripDetailView(history: .boardDemo, id: HistoryStore.boardDemo.trips[0].id)
+        case "topdrives": List { MyTopDrivesSection(history: .boardDemo) }.appBackground()
+        case "drivereplay": DriveReplayScreen(trip: HistoryStore.boardDemo.trips[0])
+        case "replayroute": DriveReplayScreen(trip: HistoryStore.boardDemo.trips[0], first: .route)
         case "drivemoments": List { DrivingDetailSections(trip: HistoryStore.boardDemo.trips[0]) { _ in } }.appBackground()
         case "recap": WeeklyRecapScreen(history: .recapDemo, week: HistoryStore.recapDemoWeek, roads: HistoryStore.recapDemoRoads)
         case "recapend": WeeklyRecapScreen(history: .recapDemo, week: HistoryStore.recapDemoWeek, roads: HistoryStore.recapDemoRoads, scrollToEnd: true)

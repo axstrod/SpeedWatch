@@ -111,7 +111,7 @@ enum DataCredits {
                    link: ("CC BY 4.0", ccBy)),
         ]),
         Group(title: "Weather, closures and elevation", sources: [
-            Source(name: "National Weather Service", what: "Forecasts."),
+            Source(name: "National Weather Service", what: "Forecasts, and the weather during your drives."),
             Source(name: "Caltrans", what: "Road closures and chain controls."),
             Source(name: "Open-Meteo (Copernicus DEM) and USGS", what: "Elevation."),
         ]),

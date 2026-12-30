@@ -277,7 +277,9 @@ extension HistoryStore {
             x.lights = [10, 34, 60, 101].map { .init(t: path[$0][2], lat: path[$0][0], lng: path[$0][1], wait: $0 == 34 ? 41 : 0) }
             return TripRecord(start: start, end: start + d.2 * 100, miles: d.2, startLat: 0, startLng: 0, endLat: 0, endLng: 0,
                               startAddress: d.0, endAddress: d.1, maxSpeedMph: d.4, path: path,
-                              movingSeconds: d.2 * 88, stoppedSeconds: d.2 * 12, smooth: d.3, smoothInputs: 60, turns: 20, detail: x)
+                              movingSeconds: d.2 * 88, stoppedSeconds: d.2 * 12, smooth: d.3, smoothInputs: 60, turns: 20, detail: x,
+                              weather: DriveWeather(samples: [.init(t: 0, tempF: 57, text: "Fog/Mist", windMph: 6, visibilityMiles: 2, humidity: 93, measured: start),
+                                                              .init(t: 400, tempF: 66, text: "Partly Cloudy", windMph: 11, gustMph: 21, humidity: 58, measured: start)], final: true))
         })
         return h
     }()

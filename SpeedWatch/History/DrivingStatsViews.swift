@@ -226,6 +226,7 @@ struct MyDrivingSections: View {
                 LabeledContent("Over-limit warnings", value: "\(s.overLimit)")
             }
         } header: { Text("Your driving") } footer: { Text(DrivingText.privacy) }
+        .task { await DriveWeatherService.shared.fill(history) }
 
         if s.detailed > 0 {
             Section {

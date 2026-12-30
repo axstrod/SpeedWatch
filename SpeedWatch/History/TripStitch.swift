@@ -37,6 +37,7 @@ enum TripStitch {
             out.smoothInputs = (prev.smoothInputs ?? 0) + (next.smoothInputs ?? 0)
             out.turns = (prev.turns ?? 0) + (next.turns ?? 0)
         }
+        out.weather = nil                      // looked up again for the whole drive
         out.detail = DriveDetail.merged(prev.detail, next.detail, offset: offset)
         out.isBusiness = prev.isBusiness || next.isBusiness
         out.updatedAt = Date()
