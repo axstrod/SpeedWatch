@@ -11,6 +11,8 @@ struct CarScreenView: View {
     private let night = NightDrive.shared
     @State private var position: MapCameraPosition = .automatic
     @State private var heading = 0.0
+    /// What the map is showing right now, which trails the target while it animates.
+    @State private var shown: CLLocationCoordinate2D?
     @State private var notice: TripSession.Notice?
 
     var body: some View {
@@ -65,29 +67,42 @@ struct CarScreenView: View {
             if nav.phase == .navigating || nav.phase == .arrived {
                 ForEach(Array(nav.upcomingLines.enumerated()), id: \.offset) { _, line in
                     MapPolyline(coordinates: line)
-                        .stroke(NavColor.route.opacity(0.45), style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+                        .stroke(NavColor.route.opacity(0.45), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                 }
                 if nav.traveledLine.count >= 2 {
                     MapPolyline(coordinates: nav.traveledLine)
-                        .stroke(NavColor.traveled.opacity(0.6), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                        .stroke(NavColor.traveled.opacity(0.6), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
                 }
                 if nav.aheadLine.count >= 2 {
                     MapPolyline(coordinates: nav.aheadLine)
-                        .stroke(NavColor.route, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+                        .stroke(NavColor.route, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
                 }
             }
             CameraLayer(cameras: camerasNear(p))
-            Annotation("You", coordinate: p.coordinate, anchor: .center) { NavPuck().scaleEffect(1.5) }
+            Annotation("You", coordinate: p.coordinate, anchor: .center) { NavPuck() }
                 .annotationTitles(.hidden)
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
         .onAppear { position = .camera(MapScreen.guidanceCamera(for: p, mode: nav.mode)) }
         .onChange(of: p) { _, p in
             heading = p.heading
-            withAnimation(.linear(duration: 0.95)) {
-                position = .camera(MapScreen.guidanceCamera(for: p, mode: nav.mode))
+            let target = MapScreen.guidanceCamera(for: p, mode: nav.mode)
+            if Self.isBehind(shown, target.centerCoordinate, speed: p.speed) {
+                position = .camera(target)      // jump, or the arrow leaves the screen
+            } else {
+                withAnimation(.linear(duration: 0.95)) { position = .camera(target) }
             }
         }
+        .onMapCameraChange(frequency: .continuous) { shown = $0.camera.centerCoordinate }
+        .mapControls { }
+    }
+
+    /// The map is more than about 3 seconds of driving behind the car.
+    static func isBehind(_ shown: CLLocationCoordinate2D?, _ target: CLLocationCoordinate2D, speed: Double) -> Bool {
+        guard let shown else { return true }
+        let d = CLLocation(latitude: shown.latitude, longitude: shown.longitude)
+            .distance(from: CLLocation(latitude: target.latitude, longitude: target.longitude))
+        return d > max(60, speed * 3)
     }
 
     private func camerasNear(_ p: NavigationModel.Puck) -> [Camera] {
@@ -112,10 +127,15 @@ struct CarScreenView: View {
                 if let l = trip.nearestLimit { SpeedLimitSign(limit: l, scale: u * 0.42) }
             }
             if let text = trip.cameraAhead ?? notice?.text {
-                Label(text, systemImage: trip.cameraAhead != nil ? "camera.fill" : "exclamationmark.triangle.fill")
-                    .font(.system(size: 5.5 * u, weight: .bold))
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
+                // "Camera 35 mph · 800 ft": the distance big, the rest under it.
+                let parts = text.components(separatedBy: " · ")
+                VStack(alignment: .leading, spacing: 0.5 * u) {
+                    Label(parts.last ?? text, systemImage: trip.cameraAhead != nil ? "camera.fill" : "exclamationmark.triangle.fill")
+                        .font(.system(size: (parts.count > 1 ? 8 : 5.5) * u, weight: .bold))
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.7)
+                    if parts.count > 1 { Text(parts[0]).font(.system(size: 5 * u, weight: .semibold)).lineLimit(1) }
+                }
                     .foregroundStyle(.black)
                     .padding(2.5 * u)
                     .frame(maxWidth: .infinity, alignment: .leading)

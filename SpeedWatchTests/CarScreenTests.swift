@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import XCTest
 @testable import SpeedWatch
@@ -68,6 +69,23 @@ final class CarScreenTests: XCTestCase {
         XCTAssertFalse(WidgetRefresh.isDue(miles: 1, now: t.addingTimeInterval(900), last: (0, t)))
         XCTAssertTrue(WidgetRefresh.isDue(miles: 3, now: t.addingTimeInterval(400), last: (0, t)))
         XCTAssertTrue(WidgetRefresh.isDue(miles: 0, now: t.addingTimeInterval(5), last: (40, t)), "a new drive")
+    }
+
+    // MARK: Connected screen
+
+    func testConnectedScreenZoom() {
+        XCTAssertEqual(CarScreenContainer.zoom(height: 1080), 2)
+        XCTAssertEqual(CarScreenContainer.zoom(height: 480), 1)
+    }
+
+    func testMapJumpsOnlyWhenFarBehind() {
+        let here = CLLocationCoordinate2D(latitude: 37.3, longitude: -121.9)
+        let near = CLLocationCoordinate2D(latitude: 37.3003, longitude: -121.9)     // 33 m
+        let far = CLLocationCoordinate2D(latitude: 37.302, longitude: -121.9)       // 222 m
+        XCTAssertTrue(CarScreenView.isBehind(nil, here, speed: 15))
+        XCTAssertFalse(CarScreenView.isBehind(here, near, speed: 15))
+        XCTAssertTrue(CarScreenView.isBehind(here, far, speed: 15))
+        XCTAssertFalse(CarScreenView.isBehind(here, CLLocationCoordinate2D(latitude: 37.3009, longitude: -121.9), speed: 40), "highway")
     }
 
     // MARK: Pictures (Apple's CarPlay sizes)

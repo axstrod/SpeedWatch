@@ -57,9 +57,47 @@ final class CarScreen {
         }
         guard window == nil else { return }
         let w = UIWindow(windowScene: scene)
-        w.rootViewController = UIHostingController(rootView: CarScreenView())
+        w.rootViewController = CarScreenContainer(content: UIHostingController(rootView: CarScreenView()))
         w.isHidden = false      // not key: typing stays on the phone
         window = w
+    }
+}
+
+/// A 1080p screen has 1080 points of height, so map street names (fixed size in
+/// points) come out tiny. This lays the view out about 540 points high and
+/// draws it at the matching pixel density, so names are readable and still sharp.
+final class CarScreenContainer: UIViewController {
+    private let content: UIViewController
+
+    init(content: UIViewController) {
+        self.content = content
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// How much bigger to draw on a screen this many points high.
+    static func zoom(height: CGFloat) -> CGFloat { max(1, height / 540) }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        addChild(content)
+        view.addSubview(content.view)
+        content.didMove(toParent: self)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let size = view.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        let z = Self.zoom(height: min(size.width, size.height))
+        let density = max(1, view.traitCollection.displayScale) * z
+        if content.traitOverrides.displayScale != density { content.traitOverrides.displayScale = density }
+        content.view.transform = .identity
+        content.view.bounds = CGRect(x: 0, y: 0, width: size.width / z, height: size.height / z)
+        content.view.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        content.view.transform = CGAffineTransform(scaleX: z, y: z)
     }
 }
 

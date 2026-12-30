@@ -20,6 +20,9 @@ xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme SpeedWatch \
 grep -E "(CarScreen|CarCards|NearestRoad|NearbyRoad|SpeedWatchWidgets|Shortcuts).*warning:" car.log | sort -u
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 mkdir -p uishots
+ID=com.axstrod.SpeedWatch
+xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
+xcrun simctl privacy "$UDID" grant location-always $ID || true
 status=0
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme SpeedWatch \
   -destination "id=$UDID" -derivedDataPath build -parallel-testing-enabled NO -only-testing:SpeedWatchTests${ONLY:+/$ONLY} \
@@ -30,14 +33,11 @@ grep -E "error:" car.log | sort -u | head -15 | cut -c1-900 | sed 's/^/::error t
 shot() { # name [display]
   xcrun simctl io "$UDID" screenshot ${2:+--display=$2} "uishots/$1.png" >/dev/null 2>&1 || echo "no picture: $1"
 }
-ID=com.axstrod.SpeedWatch
 open -a Simulator --args -CurrentDeviceUDID "$UDID"; sleep 15
-xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
 plutil -extract UIApplicationSceneManifest json -o - build/Build/Products/Debug-iphonesimulator/SpeedWatch.app/Info.plist | tee scenes.json; echo
 for r in CPTemplateApplicationSceneSessionRoleApplication UIWindowSceneSessionRoleExternalDisplayNonInteractive; do
   grep -q "$r" scenes.json || { echo "::error title=Info.plist::$r is missing from the built app"; status=1; }
 done
-xcrun simctl privacy "$UDID" grant location-always $ID || true
 sleep 3
 read -r START MID DEST <<< "$(python3 tools/drive_route.py waypoints "Branham" --half 800 --n 3)"
 xcrun simctl location "$UDID" set "$START"
