@@ -277,6 +277,8 @@ struct StopSignScreen: View {
     @State private var tooWide = false
     @State private var camera: MapCameraPosition = .userLocation(
         fallback: .region(.init(center: .init(latitude: 37.3382, longitude: -121.8863), latitudinalMeters: 1500, longitudinalMeters: 1500)))
+    /// Its own setting: this map and the Drive map can look different.
+    @AppStorage("signMapStyle") private var style: BaseMap = .standard
     private static let most = 250
 
     private var missed: [DriveDetail.Event] {
@@ -288,14 +290,12 @@ struct StopSignScreen: View {
             UserAnnotation()
             ForEach(lights) { l in
                 Annotation("", coordinate: .init(latitude: l.lat, longitude: l.lng)) {
-                    Image(systemName: "light.beacon.max.fill").font(.system(size: 11)).foregroundStyle(.black)
-                        .padding(4).background(.yellow, in: Circle()).accessibilityLabel("Traffic light")
+                    Image(uiImage: TrafficSignArt.image(.light)).accessibilityLabel("Traffic light")
                 }
             }
             ForEach(signs) { s in
                 Annotation("", coordinate: .init(latitude: s.lat, longitude: s.lng)) {
-                    Image(systemName: "octagon.fill").font(.system(size: 13)).foregroundStyle(.red)
-                        .background(.white, in: Circle().inset(by: 2)).accessibilityLabel("Stop sign")
+                    Image(uiImage: TrafficSignArt.image(.stop)).accessibilityLabel("Stop sign")
                 }
             }
             ForEach(missed) { e in
@@ -306,6 +306,16 @@ struct StopSignScreen: View {
             }
         }
         .onMapCameraChange(frequency: .onEnd) { load($0.region) }
+        .mapStyle(style.style(placeNames: false))
+        .safeAreaInset(edge: .top) {
+            Picker("Map style", selection: $style) {
+                ForEach(BaseMap.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal).padding(.vertical, 6)
+            .background(.thinMaterial)
+            .accessibilityIdentifier("signMapStyle")
+        }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 Text(tooWide ? "Zoom in to see stop signs and lights." : "The map is missing many signs. Always follow the real ones.")

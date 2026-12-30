@@ -17,7 +17,7 @@
 | `asc-free-download` | Makes the app free to download. John approved this on 2026-12-26. |
 | `asc-manual-release` | The app waits for a person after Apple approves it |
 | `asc-auto-release` | The app goes on sale as soon as Apple approves it. John chose this for 1.0 on 2026-12-26. |
-| `build-start testflight <branch>` | Starts a Codemagic build. Uses the 250 free Mac minutes a month, and refuses if the month would likely go past 220, because John wants 30 always left over. |
+| `build-start testflight <branch>` | Starts a Codemagic build. The month has 250 free Mac minutes, and John allows at most 100 paid ones on top (pay as you go is on since 2026-12-30), so it refuses if the month would likely go past 350. `PAY_AS_YOU_GO` in `tools/ops/codemagic.py` turns that off. |
 | `build-list`, `build-show <id>`, `build-cancel <id>` | Codemagic builds and minutes used |
 | `site-status` | The Cloudflare Worker, its settings and domains (read only) |
 | `site-deploy "" <branch>` | Puts that branch's `website/` on curvecrew.com |

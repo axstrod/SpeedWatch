@@ -7,14 +7,23 @@
   codemagic.py cancel <build id>
 
 The free plan is 250 Mac minutes a month, so nothing starts a build except "start".
-John wants 30 of them always left over, so "start" refuses a build that would
-likely go past 220.
+John allows at most 100 paid ones on top, so "start" refuses a build that would
+likely go past 350. With PAY_AS_YOU_GO off, it keeps 30 free ones and stops at 220.
 """
 import base64, datetime, io, json, os, re, subprocess, sys, urllib.error, urllib.request, zipfile
 
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
 SPARE_MINUTES = 30
+# John turned on pay as you go in Codemagic on 2026-12-30 and wants at most 100
+# paid minutes a month. Set this to False if he turns it off again.
+PAY_AS_YOU_GO = True
+PAID_MINUTES = 100
+
+
+def month_limit():
+    return FREE_MINUTES + PAID_MINUTES if PAY_AS_YOU_GO else FREE_MINUTES - SPARE_MINUTES
+
 UNKNOWN_BUILD = 20  # guess for a workflow that has not finished a build this month
 
 
@@ -82,6 +91,34 @@ def picture(build, name):
     return "no such picture"
 
 
+def sheet(build):
+    """All of the build's screenshots side by side in one picture, as base64 text."""
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True, env={"PATH": os.environ["PATH"]})
+    import site; sys.path.append(site.getusersitepackages())
+    from PIL import Image
+    shots = []
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith(".zip"):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=120) as r:
+                z = zipfile.ZipFile(io.BytesIO(r.read()))
+            print("FILES", z.namelist())
+            for n in sorted(z.namelist()):
+                if n.endswith(".png"):
+                    im = Image.open(io.BytesIO(z.read(n))).convert("RGB")
+                    im.thumbnail((420, 920))
+                    shots.append(im)
+    if not shots:
+        return "no pictures"
+    rows = [shots[i:i + 5] for i in range(0, len(shots), 5)]
+    out = Image.new("RGB", (5 * 430, 930 * len(rows)), "white")
+    for y, row in enumerate(rows):
+        for x, im in enumerate(row):
+            out.paste(im, (x * 430, y * 930))
+    b = io.BytesIO()
+    out.save(b, "JPEG", quality=75)
+    return base64.encodebytes(b.getvalue()).decode()
+
+
 def flags(build):
     """Which compile conditions and build number the archive was made with."""
     for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
@@ -103,6 +140,8 @@ def flags(build):
 def show(build):
     if build.endswith(":flags"):
         return flags(build.split(":")[0])
+    if build.endswith(":all"):
+        return print(sheet(build.split(":")[0]))
     if ":" in build:                       # <build>:<picture name>
         return print(picture(*build.split(":", 1)))
     print(json.dumps(call("GET", f"/builds/{build}"), indent=1)[:6000])
@@ -173,7 +212,7 @@ def listing():
         print(b.get("_id"), b.get("status"), b.get("fileWorkflowId") or b.get("workflowId"), b.get("branch"),
               b.get("startedAt"), f"{b['used']:.0f} min")
     print(f"About {likely_total(this_month):.0f} of {FREE_MINUTES} free minutes used this month, counting the "
-          f"{len(builds)} builds listed and running ones at their usual length. Builds stop at {FREE_MINUTES - SPARE_MINUTES}.")
+          f"{len(builds)} builds listed and running ones at their usual length. Builds stop at {month_limit()}.")
 
 
 def start(workflow, branch):
@@ -183,10 +222,11 @@ def start(workflow, branch):
     found = month_builds(a)
     if not found:
         sys.exit("FAILED: can't tell how many minutes are used, so no build was started")
-    used, needs, limit = likely_total(found[1]), expected(workflow, found[1]), FREE_MINUTES - SPARE_MINUTES
+    used, needs, limit = likely_total(found[1]), expected(workflow, found[1]), month_limit()
     print(f"About {used:.0f} minutes used this month; {workflow} likely takes up to {needs:.0f}; limit {limit}")
     if used + needs > limit:
-        sys.exit(f"FAILED: not started. John wants {SPARE_MINUTES} of the {FREE_MINUTES} free minutes always left over.")
+        sys.exit("FAILED: not started. " + (f"John allows {PAID_MINUTES} paid minutes a month on top of the {FREE_MINUTES} free ones."
+                 if PAY_AS_YOU_GO else f"John wants {SPARE_MINUTES} of the {FREE_MINUTES} free minutes always left over."))
     print(json.dumps(call("POST", f"/apps/{a['id']}/builds", {"workflow_id": workflow, "branch": branch}), indent=1))
 
 
