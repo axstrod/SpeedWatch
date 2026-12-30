@@ -12,6 +12,7 @@
 | `asc-review-draft` | Puts version 1.0, the plan group and all four products in one draft submission. Sends nothing. |
 | `asc-review-submit <build>` | Sends that draft to Apple. Needs John's yes every time. With automatic release, the app goes on sale once approved. |
 | `asc-us-only` | Sells the app and its four products in the United States only |
+| `asc-associated-domains` | Turns on Associated Domains for the App ID, so curvecrew.com/join links open the app. Needed once, before the first build with that entitlement. |
 | `asc-product-names` | Fills in the names buyers see for the plan group and Lifetime, only where they are blank. |
 | `asc-plans-picture <file>` | Puts the plans page picture on every Premium product, for Apple's reviewer. |
 | `asc-free-download` | Makes the app free to download. John approved this on 2026-12-26. |

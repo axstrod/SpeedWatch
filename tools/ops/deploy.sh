@@ -15,6 +15,12 @@ site)
     curl -sf -o /dev/null "https://curvecrew.com/$p" && echo "ok /$p" || { echo "FAILED: /$p doesn't load"; exit 1; }
   done
   [ "$(curl -s -o /dev/null -w '%{http_code}' https://curvecrew.com/no-such-page)" = 404 ]
+  if [ -f "$OUT/public/.well-known/apple-app-site-association" ]; then
+    # Convoy links: Apple wants this file as JSON, with no redirect.
+    [ "$(curl -s -o "$OUT/aasa" -w '%{http_code} %{content_type}' https://curvecrew.com/.well-known/apple-app-site-association)" = "200 application/json" ] \
+      && cmp -s "$OUT/aasa" "$OUT/public/.well-known/apple-app-site-association" && echo "ok convoy link file" || { echo "FAILED: the convoy link file isn't right"; exit 1; }
+    curl -sf -o /dev/null https://curvecrew.com/join && echo "ok /join" || { echo "FAILED: /join doesn't load"; exit 1; }
+  fi
   curl -sf https://curvecrew.com/ | sed 's/<script[^>]*cloudflareinsights[^>]*><\/script>//' > "$OUT/live.html"
   cmp -s "$OUT/live.html" "$OUT/public/index.html" && echo "The live home page matches the branch" \
     || echo "The live home page differs from the branch (Cloudflare may add its analytics tag); check it"

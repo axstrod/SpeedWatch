@@ -28,7 +28,14 @@ struct SpeedWatchApp: App {
             RootView()
                 .crashReportPrompt()
                 // Email sign-in links come back as speedwatch://auth-callback#access_token=…
-                .onOpenURL { url in Task { await Supabase.shared.handleAuthCallback(url) } }
+                // Convoy invites: https://curvecrew.com/join#CODE or speedwatch://join#CODE.
+                .onOpenURL { url in
+                    if let code = ConvoyLink.code(from: url) {
+                        DriveSummaryPresenter.shared.openConvoy(code)
+                    } else {
+                        Task { await Supabase.shared.handleAuthCallback(url) }
+                    }
+                }
         }
         .onChange(of: phase) { _, p in
             if p == .active {

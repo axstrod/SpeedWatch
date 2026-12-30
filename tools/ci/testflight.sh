@@ -31,6 +31,16 @@ archive)
     echo "$k = $(/usr/libexec/PlistBuddy -c "Print :$k" "$APP/Info.plist")"
   done
   ls "$APP/PlugIns"
+  # The archive is unsigned, so it carries no entitlements. Sign it with no
+  # identity, inside out: the export step reads the entitlements from here and
+  # signs again with Apple's certificate. Associated Domains (links to
+  # curvecrew.com/join open the app) must be on for the App ID first:
+  # tools/ops/run.sh asc-associated-domains
+  find "$APP" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' -o -name '*.app' \) ! -path "$APP" -print0 |
+    while IFS= read -r -d '' f; do codesign --force --sign - "$f"; done
+  codesign --force --sign - --entitlements tools/ci/AppStore.entitlements "$APP"
+  codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "applinks:curvecrew.com" || { echo "::error::The app has no curvecrew.com link entitlement"; exit 1; }
+  echo "entitlement applinks:curvecrew.com is in"
   [ -z "${CRASH_REPORT:-}" ] || ditto -c -k --keepParent "$ARCHIVE/dSYMs/SpeedWatch.app.dSYM" SpeedWatch.dSYM.zip
   ;;
 upload)

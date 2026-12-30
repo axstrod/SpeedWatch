@@ -56,7 +56,18 @@ struct Convoy: Codable, Hashable, Identifiable {
     var leader: UUID
     var code: String
     var startedAt: Date
-    enum CodingKeys: String, CodingKey { case id, name, leader, code, startedAt = "started_at" }
+    // From migration 0023; nil on a server without it.
+    var inviteExpiresAt: Date?
+    var isPublic: Bool?
+    var askFirst: Bool?
+    var area: String?
+    enum CodingKeys: String, CodingKey {
+        case id, name, leader, code, area, startedAt = "started_at", inviteExpiresAt = "invite_expires_at"
+        case isPublic = "is_public", askFirst = "ask_first"
+    }
+
+    /// Whether the link and code still let people in.
+    var linkWorks: Bool { (inviteExpiresAt ?? startedAt.addingTimeInterval(12 * 3600)) > Date() }
 }
 
 struct ConvoyPosition: Codable, Hashable, Identifiable {
@@ -162,6 +173,12 @@ final class ConvoySession {
     private(set) var others: [ConvoyPosition] = []
     private(set) var errorText: String?
     private(set) var unavailable = false
+    /// The last call never reached the server (as opposed to the server saying no).
+    private(set) var lostConnection = false
+    /// People waiting for the leader to let them in. Empty for everyone else.
+    private(set) var waiting: [ConvoyRequest] = []
+    @ObservationIgnored private var announced: Set<UUID> = []
+    @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var startedTrip = false
     @ObservationIgnored private var lastSent: CLLocation?
@@ -174,37 +191,155 @@ final class ConvoySession {
     private(set) var notice: String?
     @ObservationIgnored private var noticeAt = Date.distantPast
     var api: Supabase { .shared }
-    var isLeader: Bool { convoy.map { $0.leader.uuidString.lowercased() == api.session?.userID.lowercased() } ?? false }
+    #if DEBUG
+    @ObservationIgnored private var isDemo = false
+    #endif
+    var isLeader: Bool {
+        #if DEBUG
+        if isDemo { return true }
+        #endif
+        return convoy.map { $0.leader.uuidString.lowercased() == api.session?.userID.lowercased() } ?? false
+    }
 
     private func call(_ path: String, _ body: [String: Any]) async -> Data? {
+        lostConnection = false
         do {
             try await Community.shared.ensureSignedIn()
             let d = try await api.rest(path, method: "POST", json: body)
             errorText = nil; unavailable = false
             return d
         } catch SupabaseError.http(let code, let msg) {
-            if code == 404 { unavailable = true } else { errorText = msg.isEmpty ? "Server error \(code)" : msg }
+            if code == 404 { unavailable = true } else { errorText = msg.isEmpty ? "Server error \(code)" : msg.prefix(1).uppercased() + msg.dropFirst() }
         } catch {
+            lostConnection = true
             errorText = error.localizedDescription
         }
         return nil
     }
 
-    func start(name: String, club: Club?) async {
+    func start(name: String, club: Club?, hours: Int, isPublic: Bool, askFirst: Bool, area: String) async {
         var body: [String: Any] = ["p_name": name]
         if let club { body["p_club"] = club.id.uuidString }
         guard let d = await call("rpc/start_convoy", body), let v = try? Community.decoder.decode(Convoy.self, from: d) else { return }
         begin(v)
+        await setInvite(["p_hours": hours, "p_public": isPublic, "p_ask_first": askFirst, "p_area": isPublic ? area : ""])
+        if let e = errorText { notice = "It started as private, link on for 12 hours: \(e)"; noticeAt = Date() }
     }
 
-    func join(code: String) async {
-        guard let d = await call("rpc/join_convoy", ["p_code": code]), let v = try? Community.decoder.decode(Convoy.self, from: d) else { return }
-        begin(v)
+    /// What a link leads to, before joining. Nil with no error means it no longer works.
+    func invite(code: String) async -> ConvoyInvite? {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "SWInviteDemo") {
+            return ConvoyInvite(name: "Sunday Skyline run", leader: "maya_gr86", area: "Woodside", askFirst: false, drivers: 4,
+                                expiresAt: .now.addingTimeInterval(4 * 3600))
+        }
+        #endif
+        guard let d = await call("rpc/convoy_invite", ["p_code": code]) else { return nil }
+        return try? Community.decoder.decode(ConvoyInvite.self, from: d)
+    }
+
+    /// Joins, or asks the leader. Leaves the convoy you were in only once you're in the new one.
+    func enter(_ door: ConvoyDoor) async -> ConvoyEntry? {
+        let body: [String: Any] = switch door {
+        case .code(let c): ["p_code": c]
+        case .listed(let p): ["p_id": p.id.uuidString]
+        }
+        guard let d = await call("rpc/enter_convoy", body), let e = try? Community.decoder.decode(ConvoyEntry.self, from: d) else { return nil }
+        if e.status == .joined, let v = e.convoy {
+            if let old = convoy, old.id != v.id { await leave() }
+            begin(v)
+        }
+        return e
+    }
+
+    func cancelRequest(_ id: UUID) async { _ = await call("rpc/cancel_convoy_request", ["p_convoy": id.uuidString]) }
+
+    /// The leader's controls (see set_convoy_invite in migration 0023).
+    func setInvite(_ change: [String: Any]) async {
+        guard let v = convoy else { return }
+        guard let d = await call("rpc/set_convoy_invite", change.merging(["p_convoy": v.id.uuidString]) { a, _ in a }) else { return }
+        take(d)
+    }
+
+    func answer(_ user: UUID, yes: Bool) async {
+        guard let v = convoy else { return }
+        if await call("rpc/answer_convoy_request", ["p_convoy": v.id.uuidString, "p_user": user.uuidString, "p_yes": yes]) != nil {
+            waiting.removeAll { $0.userID == user }
+        }
+    }
+
+    func remove(_ user: UUID) async {
+        guard let v = convoy, let d = await call("rpc/remove_convoy_member", ["p_convoy": v.id.uuidString, "p_user": user.uuidString]) else { return }
+        others.removeAll { $0.userID == user }
+        take(d)
+    }
+
+    func members() async -> [ConvoyMember] {
+        #if DEBUG
+        if isDemo { return others.map { ConvoyMember(userID: $0.userID, profiles: $0.profiles) } }
+        #endif
+        guard let v = convoy,
+              let d = try? await api.rest("convoy_members?select=user_id,profiles(handle,car)&convoy_id=eq.\(v.id)&order=joined_at") else { return [] }
+        return (try? Community.decoder.decode([ConvoyMember].self, from: d)) ?? []
+    }
+
+    func publicList() async -> [PublicConvoy] {
+        guard let d = await call("rpc/public_convoys", [:]) else { return [] }
+        return (try? Community.decoder.decode([PublicConvoy].self, from: d)) ?? []
+    }
+
+    /// Convoys you're still in after the app was closed or you paused.
+    func mine() async -> [Convoy] {
+        guard api.isSignedIn, let d = try? await api.rest("convoys?select=*&ended_at=is.null&order=started_at.desc&limit=5") else { return [] }
+        let week = Date().addingTimeInterval(-8 * 86_400)
+        return ((try? Community.decoder.decode([Convoy].self, from: d)) ?? []).filter { $0.startedAt > week }
+    }
+
+    func resume(_ v: Convoy) async { if convoy == nil { begin(v) } }
+
+    func loadWaiting() async {
+        #if DEBUG
+        if isDemo { return }
+        #endif
+        guard let v = convoy, isLeader else { waiting = []; return }
+        guard let d = try? await api.rest("rpc/convoy_waiting", method: "POST", json: ["p_convoy": v.id.uuidString]),
+              let w = try? Community.decoder.decode([ConvoyRequest].self, from: d), convoy?.id == v.id else { return }
+        waiting = w
+        let new = w.filter { announced.insert($0.userID).inserted }
+        if let first = new.first {
+            say(new.count == 1 ? "\(first.handle) wants to join the convoy." : "\(new.count) people want to join the convoy.")
+        }
+    }
+
+    /// The convoy as the server just returned it.
+    private func take(_ d: Data) {
+        guard let v = try? Community.decoder.decode(Convoy.self, from: d), v.id == convoy?.id else { return }
+        convoy = v
+    }
+
+    private func say(_ text: String) {
+        notice = text; noticeAt = Date()
+        AppModel.shared.trip.speak(text)
+    }
+
+    /// Picks up the leader's changes, and notices when you were taken out.
+    private func refreshConvoy() async {
+        guard let v = convoy, let d = try? await api.rest("convoys?select=*&id=eq.\(v.id)"), convoy?.id == v.id else { return }
+        struct Ended: Codable { var ended_at: Date? }
+        guard let rows = try? Community.decoder.decode([Convoy].self, from: d),
+              let ends = try? Community.decoder.decode([Ended].self, from: d) else { return }
+        guard let now = rows.first else { stop(saying: "You're no longer in the convoy."); return }
+        if ends.first?.ended_at != nil { stop(saying: "The convoy has ended."); return }
+        if now.isPublic == true, v.isPublic != true, !isLeader {
+            say("The leader made this convoy public. New people still need the leader's OK or the link.")
+        }
+        convoy = now
     }
 
     private func begin(_ v: Convoy) {
         convoy = v
         clear()
+        ticks = 0
         let trip = AppModel.shared.trip
         if !trip.isActive { trip.start(); startedTrip = trip.isActive }
         timer?.invalidate()
@@ -219,12 +354,25 @@ final class ConvoySession {
         guard let v = convoy else { return }
         timer?.invalidate(); timer = nil
         _ = await call("rpc/leave_convoy", ["p_convoy": v.id.uuidString])
+        stop()
+    }
+
+    /// Stops sharing but stays in, so a link sent the night before keeps working.
+    func pause() async {
+        guard let v = convoy else { return }
+        stop()   // first, so no position goes up after this
+        _ = await call("rpc/pause_convoy", ["p_convoy": v.id.uuidString])
+    }
+
+    private func stop(saying text: String? = nil) {
+        timer?.invalidate(); timer = nil
         convoy = nil; clear()
         if startedTrip { AppModel.shared.trip.stop(); startedTrip = false }
+        if let text { AppModel.shared.trip.speak(text) }
     }
 
     private func clear() {
-        others = []; gaps = []; notice = nil
+        others = []; gaps = []; notice = nil; waiting = []; announced = []
         monitor = ConvoyMonitor()
         lastSent = nil; lastSentAt = .distantPast
     }
@@ -256,6 +404,13 @@ final class ConvoySession {
         guard let v = convoy, !ticking else { return }
         ticking = true
         defer { ticking = false }
+        // Every 20 seconds, starting with the second tick.
+        ticks += 1
+        if ticks % 5 == 2 {
+            await refreshConvoy()
+            await loadWaiting()
+            guard convoy?.id == v.id else { return }
+        }
         if let l = AppModel.shared.trip.location.fix, l.horizontalAccuracy < 100,
            ConvoyMonitor.shouldSend(moved: lastSent.map { l.distance(from: $0) }, sinceSent: Date().timeIntervalSince(lastSentAt),
                                     fixAge: Date().timeIntervalSince(l.timestamp), fixSpeed: l.speed) {
@@ -264,7 +419,9 @@ final class ConvoySession {
                 "p_heading": l.course >= 0 ? (l.course as Any) : (NSNull() as Any),
             ]) != nil
             if ok { lastSent = l; lastSentAt = Date() }
-            if !ok, errorText?.contains("ended") == true { await endedByLeader() ; return }
+            guard convoy?.id == v.id else { return }   // left or paused while this was sending
+            if !ok, errorText?.lowercased().contains("convoy has ended") == true { stop(saying: "The convoy has ended."); return }
+            if !ok, errorText?.lowercased().contains("not in this convoy") == true { stop(saying: "You're no longer in the convoy."); return }
         }
         do {
             let d = try await api.rest("convoy_positions?select=user_id,lat,lng,heading,updated_at,profiles(handle,car)&convoy_id=eq.\(v.id)")
@@ -278,12 +435,14 @@ final class ConvoySession {
     }
 
     #if DEBUG
-    /// Made-up friends for screenshots (-SWConvoyDemo YES).
+    /// Made-up friends for screenshots (-SWConvoyDemo YES). Nothing is sent.
     func demo() {
         func friend(_ name: String, _ place: ConvoyGap.Place, stopped: Bool = false, silent: Int? = nil) -> ConvoyGap {
             ConvoyGap(id: UUID(), name: name, place: place, stopped: stopped, silent: silent)
         }
-        convoy = Convoy(id: UUID(), name: "Sunday Hicks run", leader: UUID(), code: "K7M2QX", startedAt: .now)
+        isDemo = true
+        convoy = Convoy(id: UUID(), name: "Sunday Hicks run", leader: UUID(), code: "K7M2QXR4TB", startedAt: .now,
+                        inviteExpiresAt: .now.addingTimeInterval(4 * 3600), isPublic: false, askFirst: true)
         gaps = [friend("maya_gr86", .ahead(700)), friend("k20_dan", .together), friend("alex", .behind(1_300), stopped: true),
                 friend("sam_miata", .away(2_900), silent: 45)]
         for (i, g) in gaps.enumerated() {
@@ -291,15 +450,9 @@ final class ConvoySession {
                                          heading: 140, updatedAt: .now, profiles: .init(handle: g.name)))
         }
         notice = ConvoyMonitor.spoken([.stopped(name: "alex", place: .behind(1_300))])
+        waiting = [ConvoyRequest(userID: UUID(), handle: "rx7_kim", car: "1993 RX-7")]
     }
     #endif
-
-    private func endedByLeader() async {
-        timer?.invalidate(); timer = nil
-        convoy = nil; clear()
-        if startedTrip { AppModel.shared.trip.stop(); startedTrip = false }
-        AppModel.shared.trip.speak("The convoy has ended.")
-    }
 }
 
 // MARK: Screens
@@ -314,6 +467,9 @@ struct ClubsScreen: View {
     @State private var convoyCode = ""
     @State private var creating = false
     @State private var showConvoy = false
+    @State private var starting = false
+    @State private var joining: String?
+    @State private var paused: [Convoy] = []
 
     var body: some View {
         List {
@@ -328,15 +484,22 @@ struct ClubsScreen: View {
             Section {
                 if let v = convoy.convoy {
                     Button { showConvoy = true } label: {
-                        Label("\(v.name): \(convoy.others.count + 1) driving · code \(v.code)", systemImage: "car.2.fill")
+                        Label("\(v.name): \(convoy.others.count + 1) driving", systemImage: "car.2.fill")
                     }
                 } else {
-                    TextField("Convoy code", text: $convoyCode)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                    Button("Join convoy") { Task { await convoy.join(code: convoyCode); if convoy.convoy != nil { showConvoy = true } } }
-                        .disabled(convoyCode.count < 6)
-                    Button("Start a convoy") { Task { await convoy.start(name: "\(community.profile?.handle ?? "My")'s convoy", club: nil); if convoy.convoy != nil { showConvoy = true } } }
+                    ForEach(paused) { v in
+                        Button { Task { await convoy.resume(v); showConvoy = convoy.convoy != nil } } label: {
+                            Label("Back to \(v.name)", systemImage: "arrow.uturn.forward")
+                        }
+                    }
+                    Button { starting = true } label: { Label("Start a convoy", systemImage: "car.2.fill") }
+                        .accessibilityIdentifier("startConvoy")
+                    TextField("Invite link or code", text: $convoyCode)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Join convoy") { joining = ConvoyLink.code(fromText: convoyCode) }
+                        .disabled(ConvoyLink.code(fromText: convoyCode) == nil)
                 }
+                NavigationLink { PublicConvoysView() } label: { Label("Public convoys", systemImage: "globe") }
                 if let e = convoy.errorText { Text(e).font(.footnote).foregroundStyle(.red) }
             } header: {
                 Text("Convoy")
@@ -368,6 +531,11 @@ struct ClubsScreen: View {
         .appBackground()
         .navigationTitle("Clubs")
         .task { try? await community.ensureSignedIn(); await store.load() }
+        .task(id: convoy.convoy?.id) { paused = convoy.convoy == nil ? await convoy.mine() : [] }
+        .sheet(isPresented: $starting) { NewConvoySheet { showConvoy = true } }
+        .sheet(isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil; convoyCode = "" } })) {
+            if let joining { JoinConvoySheet(door: .code(joining)) }
+        }
         .refreshable { await store.load() }
         .fullScreenCover(isPresented: $showConvoy) { ConvoyMapView { showConvoy = false } }
     }
@@ -381,6 +549,7 @@ struct ClubDetailView: View {
     @State private var sharing = false
     @State private var added: Set<UUID> = []
     @State private var showConvoy = false
+    @State private var starting = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -395,12 +564,8 @@ struct ClubDetailView: View {
                 ShareLink(item: "Join \(club.name) on CurveCrew: Garage › Clubs › Join, code \(club.inviteCode)") {
                     Label("Invite people", systemImage: "person.badge.plus")
                 }
-                Button {
-                    Task {
-                        await ConvoySession.shared.start(name: club.name, club: club)
-                        if ConvoySession.shared.convoy != nil { showConvoy = true }
-                    }
-                } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
+                Button { starting = true } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
+                    .disabled(ConvoySession.shared.convoy != nil)
             }
             ClubDriveBoard(club: club)
             Section("Private routes") {
@@ -439,6 +604,7 @@ struct ClubDetailView: View {
         .navigationTitle(club.name)
         .task { members = await store.members(club); routes = await store.routes(club) }
         .refreshable { members = await store.members(club); routes = await store.routes(club) }
+        .sheet(isPresented: $starting) { NewConvoySheet(club: club) { showConvoy = true } }
         .sheet(isPresented: $sharing) {
             NavigationStack {
                 List(RouteStore.shared.records) { r in
@@ -458,6 +624,7 @@ struct ConvoyMapView: View {
     @State private var convoy = ConvoySession.shared
     @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var confirmLeave = false
+    @State private var inviting = false
 
     var body: some View {
         Map(position: $position) {
@@ -480,12 +647,11 @@ struct ConvoyMapView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(v.name).font(.headline)
-                        Text("\(convoy.others.count + 1) in convoy · code \(v.code)").font(.caption).foregroundStyle(.secondary)
+                        Text("\(convoy.others.count + 1) in convoy · \(v.isPublic == true ? "public" : "private")").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    ShareLink(item: "Join my CurveCrew convoy: Garage › Clubs › Join convoy, code \(v.code)") {
-                        Image(systemName: "person.badge.plus").font(.title3)
-                    }
+                    Button { inviting = true } label: { Label("Invite", systemImage: "person.badge.plus").font(.headline).frame(minHeight: 44) }
+                        .accessibilityIdentifier("convoyInvite")
                 }
                 .padding(12).dashPanel().padding(.horizontal)
             }
@@ -497,6 +663,9 @@ struct ConvoyMapView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12).dashPanel()
+                }
+                if let w = convoy.waiting.first {
+                    ConvoyRequestRow(request: w).padding(12).dashPanel()
                 }
                 if !convoy.gaps.isEmpty { ConvoyGapList(gaps: convoy.gaps) }
                 HStack(spacing: 12) {
@@ -512,7 +681,11 @@ struct ConvoyMapView: View {
         }
         .confirmationDialog(convoy.isLeader ? "End the convoy for everyone?" : "Leave the convoy?", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(convoy.isLeader ? "End convoy" : "Leave", role: .destructive) { Task { await convoy.leave(); onClose() } }
+            Button("Pause sharing, stay in") { Task { await convoy.pause(); onClose() } }
+        } message: {
+            Text("Pausing hides you from the map. Come back from Garage › Clubs.")
         }
+        .sheet(isPresented: $inviting) { ConvoyInviteSheet() }
         .preferredColorScheme(.dark)
         .onChange(of: convoy.convoy == nil) { _, ended in if ended { onClose() } }
     }

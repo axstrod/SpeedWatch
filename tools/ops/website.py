@@ -33,6 +33,11 @@ def status():
     print("latest deployment:", json.dumps(get("deployments")["deployments"][:1]))
 
 
+def skipped(_, names):
+    """Leaves out the README and hidden files, but not .well-known (Apple reads the link file there)."""
+    return [n for n in names if n == "README.md" or (n.startswith(".") and n != ".well-known")]
+
+
 def main(source, out):
     missing = [p for p in PAGES if not os.path.isfile(os.path.join(source, p))]
     if missing:
@@ -44,7 +49,7 @@ def main(source, out):
     extra = [b for b in settings.get("bindings", []) if b.get("type") != "assets"]
     if extra:
         sys.exit(f"FAILED: the Worker has bindings this would drop: {extra}")
-    shutil.copytree(source, os.path.join(out, "public"), ignore=shutil.ignore_patterns("README.md", ".*"))
+    shutil.copytree(source, os.path.join(out, "public"), ignore=skipped)
     config = {
         "name": NAME,
         "compatibility_date": settings.get("compatibility_date") or "2026-12-01",

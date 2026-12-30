@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// Opens the "Drive Summary" popup when a "Drive saved" notification is tapped,
-/// and the weekly recap when that one is.
+/// the weekly recap when that one is, and a convoy invite when its link is.
 ///
 /// The popup lives in its own window on top of the app: SwiftUI drops a sheet
 /// asked for while another one is open, and the tap can arrive on any screen
@@ -18,6 +18,8 @@ final class DriveSummaryPresenter {
         case drive(UUID)
         /// The recap for the week with this key (WeeklyRecap.key).
         case recap(String)
+        /// A convoy invite link with this code.
+        case convoy(String)
     }
 
     /// Page waiting to be shown. RootView shows it once the load-in is over.
@@ -27,6 +29,7 @@ final class DriveSummaryPresenter {
 
     func open(_ id: UUID) { pending = .drive(id) }
     func openRecap(_ week: String) { pending = .recap(week) }
+    func openConvoy(_ code: String) { pending = .convoy(code) }
 
     /// Shows the waiting drive, or closes the popup when something urgent (the crash countdown) needs the screen.
     func update(splash: Bool, crashAlert: Bool) {
@@ -105,6 +108,7 @@ private struct DriveSummaryWindowRoot: View {
         switch page {
         case .drive(let id): DriveSummaryView(history: AppModel.shared.trip.history, id: id)
         case .recap(let key): WeeklyRecapSheet(history: AppModel.shared.trip.history, week: WeeklyRecap.week(key: key))
+        case .convoy(let code): JoinConvoySheet(door: .code(code))
         }
     }
 }

@@ -73,7 +73,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
-        .modifier(DriveSummaryHost(splash: showSplash))   // tapped "Drive saved" notification
+        .modifier(DriveSummaryHost(splash: showSplash || showWelcome))   // tapped "Drive saved" notification or convoy link
         // Auto-record can't work (Location not Always, Motion off...): say so, at most once a day.
         .task {
             try? await Task.sleep(for: .seconds(4))

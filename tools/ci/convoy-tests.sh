@@ -15,15 +15,15 @@ PART="${PART:-all}"
 xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme SpeedWatch \
   -destination "id=$UDID" -derivedDataPath build > convoy.log 2>&1 || {
     grep -E "error:" convoy.log | sort -u | head -15 | sed 's/^/::error title=Compile::/'; tail -20 convoy.log; exit 1; }
-grep -E "(Clubs|ConvoyGaps|TripBanner|RootView)\.swift.*warning:" convoy.log | sort -u
+grep -E "(Clubs|ConvoyGaps|ConvoyInvites|TripBanner|RootView)\.swift.*warning:" convoy.log | sort -u
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 status=0
 if [ "$PART" != shots ]; then
 xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" \
-  -derivedDataPath build -parallel-testing-enabled NO -only-testing:SpeedWatchTests/ConvoyGapsTests -only-testing:SpeedWatchTests/NotificationTapTests \
+  -derivedDataPath build -parallel-testing-enabled NO -only-testing:SpeedWatchTests/ConvoyGapsTests -only-testing:SpeedWatchTests/ConvoyInviteTests -only-testing:SpeedWatchTests/NotificationTapTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
   >> convoy.log 2>&1 || status=$?
-grep -E "error:|Test Case .*ConvoyGaps.*(passed|failed)|Test Case .*failed|Executed [0-9]+ test|TEST .*(SUCCEEDED|FAILED)" convoy.log | sort -u | head -90
+grep -E "error:|Test Case .*Convoy.*(passed|failed)|Test Case .*failed|Executed [0-9]+ test|TEST .*(SUCCEEDED|FAILED)" convoy.log | sort -u | head -90
 fi
 [ "$PART" != tests ] || exit $status
 xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
