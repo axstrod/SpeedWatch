@@ -91,6 +91,21 @@ def picture(build, name):
     return "no such picture"
 
 
+def whole_file(build, name):
+    """One text file from the build's artifacts, complete."""
+    for a in call("GET", f"/builds/{build}")["data"]["artifacts"]:
+        if a["name"].endswith((".zip", name)):
+            with urllib.request.urlopen(a["short_lived_download_url"], timeout=120) as r:
+                data = r.read()
+            if a["name"].endswith(name):
+                return data.decode(errors="replace")
+            z = zipfile.ZipFile(io.BytesIO(data))
+            for n in z.namelist():
+                if n.split("/")[-1] == name:
+                    return z.read(n).decode(errors="replace")
+    return "no such file"
+
+
 def sheet(build):
     """All of the build's screenshots side by side in one picture, as base64 text."""
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True, env={"PATH": os.environ["PATH"]})
@@ -142,6 +157,8 @@ def show(build):
         return flags(build.split(":")[0])
     if build.endswith(":all"):
         return print(sheet(build.split(":")[0]))
+    if build.endswith((".txt", ".log")):   # <build>:<file name>
+        return print(whole_file(*build.split(":", 1)))
     if ":" in build:                       # <build>:<picture name>
         return print(picture(*build.split(":", 1)))
     print(json.dumps(call("GET", f"/builds/{build}"), indent=1)[:6000])
