@@ -17,13 +17,13 @@ Apple's App Privacy answers don't need to change for 1.1. There is nothing to en
 | Names on both boards | Handle; car | User ID; Other User Content |
 | Convoy gaps | Nothing new. Worked out on the phone from positions convoys already share | Precise Location |
 
-Private driving stats and Ghost send nothing. They use drives saved on the phone, and Apple only counts data that leaves it. The stats are still being built, so this gets checked again when they are done.
+Private driving stats send nothing. They use drives saved on the phone, and Apple only counts data that leaves it. The stats are still being built, so this gets checked again when they are done.
 
 Road and pins are chosen by the user, so they may not count as location under Apple's wording. Precise Location is the cautious answer and is already declared. Gameplay Content doesn't fit, because CurveCrew isn't a game. The types come from [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/) and were checked against the 1.1 code.
 
 ## What's New
 
-1,353 of 4,000 characters.
+1,197 of 4,000 characters.
 
 ```
 New in 1.1
@@ -39,9 +39,6 @@ See the smoothest drivers of the week and who has driven the most miles. It's fr
 
 YOUR DRIVING STATS
 Open a drive to see your top and average speed, hard braking, hard launches, hard corners, what lowered your smoothness, and where each one happened on the map. Weekly and all-time totals show whether you're getting smoother. All of it stays on your iPhone.
-
-GHOST IS NOW FREE
-Get directions for a trip you've driven before and see your last drive replayed on the map as you go. You no longer need Premium for it.
 
 CONVOYS
 See how far ahead or behind each friend is, in feet and miles. CurveCrew tells you when someone drops back or stops. Friends who stop now stay on the map.
@@ -59,7 +56,7 @@ New: pin your own drive, publish it and go for the smoothest run. Plus spoken al
 
 ## Description
 
-3,870 of 4,000 characters. New: the custom drives and Leaderboard sections, the convoy and private stats lines, More custom drives under Premium, and two lines under Good to know. Ghost moved from Premium to the free list.
+3,831 of 4,000 characters. New: the custom drives and Leaderboard sections, the convoy and private stats lines, More custom drives under Premium, and two lines under Good to know.
 
 ```
 CurveCrew is a driving app for people who take the long way home. It finds the good roads around the San Francisco Bay Area, warns you about speed cameras on the way, and shows you where the meet is.
@@ -84,7 +81,6 @@ Navigation
 • Turn-by-turn directions with standard, satellite and hybrid maps
 • A 3D preview of your route before you leave
 • Speed, limit and the next camera on your Lock Screen
-• Ghost: see your last drive on the same trip replayed on the map as you drive it again
 
 Meets
 • Cars and coffee, track days, drift days, autocross and shows
@@ -111,6 +107,7 @@ CURVECREW PREMIUM (OPTIONAL PURCHASE)
 • Cornering coach and Apex coach: feedback on smooth, clean corners
 • Road trip planner for California
 • OBD-II link: live engine readings from a compatible Bluetooth LE adapter, sold separately
+• Ghost: replay your last drive on the same trip
 • UC Santa Cruz area bike trail rankings, the full trail list and a ride coach
 
 PRIVACY
@@ -134,7 +131,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,993 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
+3,838 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
 
 ```
 NEW IN 1.1
@@ -143,7 +140,6 @@ NEW IN 1.1
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. New accounts have no score until they drive.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. Needs two moving phones.
 5. Private stats: each recorded drive shows its speed, hard braking and corners, and smoothness, only to the driver. They stay on the phone.
-6. Ghost is now free: navigate a trip you already recorded and turn on Ghost to see that drive on the map. It has no score and pauses after a speed alert.
 Free accounts keep 3 saved drives and publish their first 3 free. Driving published drives is free.
 
 NO LOGIN NEEDED
@@ -184,5 +180,4 @@ Name, subtitle, keywords, categories, links, prices, screenshots and age rating 
 ## To check before 1.1 goes to Apple
 
 - The private driving stats are still being built. The text lists what John approved, so match it to what ships. Possible missed stop signs are left out until they are known to work.
-- Ghost has to be unlocked for free users in the app, and taken off the Premium page. In 1.0 it stays Premium.
 - Recheck this text against the final 1.1 build, and release it together with the website's 1.1 pages.
