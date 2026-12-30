@@ -3,6 +3,7 @@ name: Map taps
 # Quick check that places and camera pins on the Drive map answer a tap.
 # The full suite in ios-build.yml runs these too, but takes over an hour.
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'SpeedWatch/Map/**'
@@ -23,13 +24,13 @@ permissions:
 
 jobs:
   taps:
-    # Either kind of Mac can be out of stock for hours, so ask for both.
+    # Any kind of Mac can be out of stock for hours, so ask for all.
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel]
+        runner: [macos-15, macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 50
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 16
@@ -37,7 +38,7 @@ jobs:
           XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
       - name: Tap tests
-        timeout-minutes: 40
+        timeout-minutes: 65
         run: tools/ci/tap-tests.sh
       - name: Screenshots
         if: ${{ !cancelled() }}

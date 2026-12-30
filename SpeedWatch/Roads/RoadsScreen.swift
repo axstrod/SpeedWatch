@@ -82,6 +82,7 @@ struct RoadsScreen: View {
             .navigationDestination(for: CoverageDestination.self) { _ in CoverageScreen() }
             .navigationDestination(for: GoldenHourDestination.self) { _ in GoldenHourScreen() }
             .navigationDestination(for: TripsDestination.self) { _ in PremiumGate(.trips) { TripsScreen() } }
+            .navigationDestination(for: CoursesDestination.self) { _ in CoursesScreen(origin: origin) }
             .navigationDestination(for: BayAreaDestination.self) { _ in BayAreaRoadsScreen(origin: origin) }
             .navigationDestination(for: AreaRoadDestination.self) { d in
                 if let r = BayAreaRoads.shared.road(d.id) {
@@ -127,6 +128,7 @@ struct RoadsScreen: View {
                 if d.bool(forKey: "SWCoverage"), path.isEmpty { path.append(CoverageDestination()) }
                 if d.bool(forKey: "SWGolden"), path.isEmpty { path.append(GoldenHourDestination()) }
                 if d.bool(forKey: "SWTripDemo"), path.isEmpty { path.append(TripsDestination()) }
+                if d.string(forKey: "SWCourses") != nil, path.isEmpty { path.append(CoursesDestination()) }
                 if d.string(forKey: "SWBayArea") != nil, path.isEmpty { path.append(BayAreaDestination()) }
                 if d.string(forKey: "SWRoadAsk") != nil, path.isEmpty { path.append(RoadAskDestination()) }
                 if let id = d.string(forKey: "SWAreaRoad"), path.isEmpty { path.append(AreaRoadDestination(id: id)) }
@@ -259,6 +261,17 @@ struct RoadsScreen: View {
                     }
                 }
                 .accessibilityIdentifier("roadsAsk")
+                NavigationLink(value: CoursesDestination()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "mappin.and.ellipse").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Custom drives and course records").font(.headline)
+                            Text("Pin your own drive, publish it, and go for the smoothest run on other people's.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("coursesLink")
                 Button { showPicker = true } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars").font(.title2).foregroundStyle(Theme.accent)

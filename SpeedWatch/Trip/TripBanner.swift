@@ -38,6 +38,7 @@ struct TripBanner: View {
                     TripClusterStats(miles: trip.tripMiles, moving: trip.movingSeconds,
                                      stopped: trip.stoppedSeconds, altitudeFt: trip.altitudeFt)
                 }
+                if ConvoySession.shared.convoy != nil { ConvoyStrip(gaps: ConvoySession.shared.gaps) }
                 if trip.location.reducedAccuracy {
                     Button("Turn on Precise Location for accurate alerts") { trip.location.requestFullAccuracy() }
                         .font(.subheadline)

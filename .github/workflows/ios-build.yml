@@ -2,7 +2,10 @@ name: iOS build
 
 on:
   push:
+    # These don't change the app, so they don't need a Mac.
+    paths-ignore: ['website/**', 'tools/ops/**', '.github/workflows/ops.yml', 'docs/**']
   pull_request:
+    paths-ignore: ['website/**', 'tools/ops/**', '.github/workflows/ops.yml', 'docs/**']
   workflow_dispatch:
 
 concurrency:
@@ -223,6 +226,12 @@ jobs:
           shot story-card -SWTab garage -SWGarage story
           shot obd -SWTab garage -SWGarage obd
           shot badges -SWTab garage -SWGarage badges
+          shot leaderboard -SWTab garage -SWGarage leaderboard -SWBoardDemo YES
+          shot my-drives -SWTab garage -SWGarage mydrives
+          shot rank-card -SWTab garage -SWGarage rankcard
+          shot courses -SWTab roads -SWCourses list
+          shot course-detail -SWTab roads -SWCourses detail
+          shot course-builder -SWTab roads -SWCourses builder
           shot clubs -SWTab garage -SWGarage clubs
           shot crash-settings -SWTab garage -SWGarage crash
           shot crash-alert -SWCrashDemo YES
@@ -447,6 +456,9 @@ jobs:
           snap picker-tight 30 -SWTab roads -SWDriveType tight
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
 
+      # CrashRecorderUITests needs a build with CRASH_REPORT, which this one isn't: here it
+      # can only hang until the step times out. "Garage and You" runs it on the right build.
+      # GarageScroll and YouPage need the data tools/ci/garage-tests.sh puts in the app, so they run there too.
       - name: UI acceptance tests
         id: uitests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -462,7 +474,8 @@ jobs:
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test \
             -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build \
-            -parallel-testing-enabled NO -only-testing:SpeedWatchUITests \
+            -parallel-testing-enabled NO -only-testing:SpeedWatchUITests -skip-testing:SpeedWatchUITests/CrashRecorderUITests \
+            -skip-testing:SpeedWatchUITests/GarageScrollUITests -skip-testing:SpeedWatchUITests/YouPageUITests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 \
             | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)|Waiting|idle|t = " || {
               # Save the tail of the test log where it can be read before the job ends.

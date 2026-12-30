@@ -18,7 +18,7 @@ archive)
   # com.axstrod.SpeedWatch so sideloaded copies keep updating in place.
   xcodebuild archive -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-    APP_BUNDLE_ID=com.axstrod.CurveCrew CURRENT_PROJECT_VERSION="$BUILD" \
+    APP_BUNDLE_ID=com.axstrod.CurveCrew CURRENT_PROJECT_VERSION="$BUILD" ${CRASH_REPORT:+"SWIFT_ACTIVE_COMPILATION_CONDITIONS=CRASH_REPORT"} \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
     > archive.log 2>&1 || true
   if ! grep -q "ARCHIVE SUCCEEDED" archive.log; then
@@ -31,6 +31,7 @@ archive)
     echo "$k = $(/usr/libexec/PlistBuddy -c "Print :$k" "$APP/Info.plist")"
   done
   ls "$APP/PlugIns"
+  [ -z "${CRASH_REPORT:-}" ] || ditto -c -k --keepParent "$ARCHIVE/dSYMs/SpeedWatch.app.dSYM" SpeedWatch.dSYM.zip
   ;;
 upload)
   for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do

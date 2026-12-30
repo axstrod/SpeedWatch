@@ -60,7 +60,11 @@ final class RoadWatch {
         var stillLive = Set<String>()
         for r in roads {
             let (checked, items) = await ConditionsService.shared.alerts(for: r.coordinates)
-            guard checked || !items.isEmpty else { continue }
+            guard checked || !items.isEmpty else {
+                current[r.id] = nil
+                stillLive.formUnion(seen.filter { $0.hasPrefix("\(r.id)|") })   // unknown, not cleared
+                continue
+            }
             current[r.id] = items
             for text in items {
                 let key = "\(r.id)|\(text)"
@@ -113,7 +117,9 @@ struct WatchedRoadsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(r.name).font(.headline)
                     let items = watch.current[r.id] ?? []
-                    if items.isEmpty {
+                    if watch.current[r.id] == nil {
+                        Label("Couldn't check Caltrans yet", systemImage: "questionmark.circle").font(.caption).foregroundStyle(.secondary)
+                    } else if items.isEmpty {
                         Label("No closures or chain controls", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.green)
                     }
                     ForEach(items, id: \.self) { Label($0, systemImage: "exclamationmark.octagon.fill").font(.caption).foregroundStyle(.red) }

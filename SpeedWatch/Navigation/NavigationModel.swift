@@ -46,6 +46,18 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
     private(set) var traveledLine: [CLLocationCoordinate2D] = []
     private(set) var aheadLine: [CLLocationCoordinate2D] = []
 
+    /// A custom drive is guided pin to pin. Every leg is fetched before setting
+    /// off, so losing signal in the hills doesn't end guidance at the next pin.
+    struct CourseLeg {
+        var route: MKRoute
+        var name: String
+        var coordinate: CLLocationCoordinate2D
+    }
+    private(set) var upcoming: [CourseLeg] = []
+    @ObservationIgnored private var currentLeg: CourseLeg?
+    /// The legs after this one, for the map.
+    private(set) var upcomingLines: [[CLLocationCoordinate2D]] = []
+
     @ObservationIgnored private let completer = MKLocalSearchCompleter()
     @ObservationIgnored private let trip: TripSession
     @ObservationIgnored private let log = Logger(subsystem: "SpeedWatch", category: "Nav")
@@ -78,6 +90,10 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     func cancel() {
         GhostSession.shared.stop()
+        CourseSession.shared.stop()
+        upcoming = []
+        upcomingLines = []
+        currentLeg = nil
         if startedTrip { trip.stop(); startedTrip = false }
         transitETA = nil
         phase = .idle
@@ -203,8 +219,9 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     func start() {
         guard let route else { return }
-        if let d = destination { RecentDestinations.record(d) }
-        progress = Self.progress(for: route)
+        // A custom drive's pins would push real places out of Recent.
+        if let d = destination, !CourseSession.shared.isOn { RecentDestinations.record(d) }
+        progress = guidance(for: route)
         startedAt = Date()
         clearPuck()
         updatePuck(trip.location.fix)
@@ -225,6 +242,58 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     func end() { cancel() }
 
+    // MARK: Custom drives
+
+    /// Guides through every leg in order, without stopping at the pins between.
+    func startCourse(_ legs: [CourseLeg]) {
+        guard let first = legs.first else { return }
+        if mode != .car { mode = .car }
+        GhostSession.shared.prepare(from: nil, to: first.coordinate)   // forget an earlier trip's ghost
+        setLegs(first, then: Array(legs.dropFirst()))
+        start()
+    }
+
+    /// Leaves out the pin being driven to and heads for the one after it.
+    func skipPin() {
+        guard phase == .navigating, !upcoming.isEmpty else { return }
+        nextLeg()
+        // The next leg starts at the skipped pin, so route to its end from here.
+        Task { await reroute() }
+    }
+
+    private func setLegs(_ leg: CourseLeg, then rest: [CourseLeg]) {
+        currentLeg = leg
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: leg.coordinate))
+        item.name = leg.name
+        destination = item
+        routes = [leg.route]
+        selectedRoute = 0
+        upcoming = rest
+        upcomingLines = rest.map { Self.coordinates($0.route.polyline) }
+    }
+
+    private func nextLeg() {
+        guard let leg = upcoming.first else { return }
+        setLegs(leg, then: Array(upcoming.dropFirst()))
+        var p = guidance(for: leg.route)
+        if let l = trip.location.fix { _ = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude)) }
+        progress = p
+        updatePuck(trip.location.fix)
+        print("SpeedWatch NAV LEG \(leg.name)"); fflush(stdout)
+    }
+
+    /// Between pins there's nothing to arrive at, so the last instruction says to carry on.
+    private func guidance(for route: MKRoute) -> RouteProgress {
+        let p = Self.progress(for: route)
+        return upcoming.isEmpty ? p : Self.passingThrough(p, pin: destination?.name ?? "the pin")
+    }
+
+    nonisolated static func passingThrough(_ p: RouteProgress, pin: String) -> RouteProgress {
+        guard var last = p.maneuvers.last, last.along > p.total - 60 else { return p }
+        last.instruction = "Continue past \(pin)"
+        return RouteProgress(points: p.points, maneuvers: Array(p.maneuvers.dropLast()) + [last])
+    }
+
     /// Hands the destination to Apple Maps in the current mode (transit steps live there).
     func openInAppleMaps() {
         guard let d = destination else { return }
@@ -241,6 +310,9 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         for e in events {
             switch e {
             case .speak(let text): say(text)
+            case .arrived where !upcoming.isEmpty:
+                nextLeg()
+                return
             case .arrived:
                 DriveLiveActivity.shared.next = "Arrived"
                 say("You have arrived" + (destination?.name.map { " at \($0)" } ?? ""))
@@ -260,8 +332,14 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         say("Rerouting")
         print("SpeedWatch NAV REROUTE"); fflush(stdout)
         await plan(to: destination)
+        // Reached the pin or pressed Exit while Apple was answering: that answer is old.
+        guard phase == .navigating, self.destination === destination else {
+            if phase == .navigating, let leg = currentLeg { routes = [leg.route]; selectedRoute = 0 }
+            if phase == .idle { routes = [] }
+            return
+        }
         if let route {
-            progress = Self.progress(for: route)
+            progress = guidance(for: route)
             if let l = trip.location.fix, var p = progress {
                 _ = p.update(.init(lat: l.coordinate.latitude, lng: l.coordinate.longitude))
                 progress = p
@@ -310,7 +388,12 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
 
     var remainingTime: TimeInterval? {
         guard let route, let p = progress, p.total > 0 else { return nil }
-        return route.expectedTravelTime * p.remaining / p.total
+        return route.expectedTravelTime * p.remaining / p.total + upcoming.reduce(0) { $0 + $1.route.expectedTravelTime }
+    }
+
+    /// Metres left, through every pin still to come.
+    var remainingDistance: Double {
+        (progress?.remaining ?? 0) + upcoming.reduce(0) { $0 + $1.route.distance }
     }
 
     static func progress(for route: MKRoute) -> RouteProgress {

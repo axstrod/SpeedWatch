@@ -191,6 +191,16 @@ final class Community {
                                prefer: "resolution=ignore-duplicates")
     }
 
+    /// The account behind a handle, for boards that send only the handle.
+    /// Handles are unique; nil when that person renamed or deleted theirs.
+    func userID(handle: String) async throws -> UUID? {
+        struct Found: Decodable { var id: UUID }
+        try await ensureSignedIn()
+        return try Self.decoder.decode([Found].self, from: try await api.rest(Self.userPath(handle: handle))).first?.id
+    }
+
+    nonisolated static func userPath(handle: String) -> String { "profiles?select=id&handle=eq.\(enc(handle))" }
+
     func deleteAccount() async throws {
         guard let me = api.session?.userID else { return }
         let data = try await api.rest("posts?select=photo_key&author=eq.\(me)")

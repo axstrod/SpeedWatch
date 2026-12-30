@@ -48,6 +48,17 @@ final class PremiumTests: XCTestCase {
         XCTAssertEqual(reinstalled.plan, .monthly)
         XCTAssertEqual(reinstalled.notice, .restored)
 
+        // A test purchase can look at the free version, and Restore ends that.
+        XCTAssertTrue(store.canShowFreeVersion)
+        store.showFreeVersion()
+        XCTAssertFalse(store.isActive)
+        XCTAssertNil(store.plan)
+        await store.refresh()
+        XCTAssertFalse(store.isActive, "coming back to the app doesn't end it")
+        await store.restore()
+        XCTAssertEqual(store.plan, .monthly)
+        XCTAssertEqual(store.notice, .restored)
+
         let bought = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: bought.identifier)
         for _ in 0..<20 where store.isActive {
@@ -55,6 +66,7 @@ final class PremiumTests: XCTestCase {
             await store.refresh()
         }
         XCTAssertFalse(store.isActive, "a refund locks Premium again")
+        XCTAssertFalse(store.canShowFreeVersion, "nothing to hide without a purchase")
         await store.restore()
         XCTAssertEqual(store.notice, .nothingToRestore)
         XCTAssertFalse(store.isBuying)

@@ -261,6 +261,7 @@ struct CarRoadsSection: View {
     let history: HistoryStore
 
     var body: some View {
+        let _ = crashCount("road rows")
         let cars = history.vehicles.filter { $0.kind == .car || $0.kind == .motorcycle }
         if !cars.isEmpty {
             Section {

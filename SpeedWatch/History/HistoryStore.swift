@@ -90,6 +90,10 @@ final class HistoryStore {
         save()
     }
 
+    #if DEBUG
+    func setDemo(_ t: [TripRecord]) { trips = t }
+    #endif
+
     func trip(id: UUID) -> TripRecord? { trips.first { $0.id == id } }
 
     // MARK: Garage
@@ -155,6 +159,7 @@ final class HistoryStore {
 
     private func save() {
         guard let url else { return }
+        crashCount("drives saved")
         do {
             let data = try JSONEncoder.history.encode(File(trips: trips, odometer: odometer, vehicles: vehicles))
             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

@@ -19,6 +19,7 @@ HOW TO TEST
 
 PREMIUM
 Garage > person button > CurveCrew Premium shows all four products: weekly, monthly and yearly subscriptions in one group, and a lifetime non-consumable. The page has Restore purchases, Terms and Privacy policy. Restore purchases reads the Apple Account's current entitlements from StoreKit 2, so it doesn't ask for a password. A free user who opens a locked feature, such as "Describe the drive you want" in Twisties, sees the same page.
+With a test purchase (TestFlight or App Review), the same page also has "Show the free version", so you can check what free users get after buying. It only hides Premium on that phone and never unlocks anything. Restore purchases or reopening the app turns Premium back on. Customers who bought in the App Store don't see this button.
 OBD-II link (Garage) needs a Bluetooth LE adapter. With Premium, tap "Try the demo adapter" to test it without hardware.
 
 BACKGROUND MODES

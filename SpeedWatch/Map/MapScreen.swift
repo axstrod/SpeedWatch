@@ -132,10 +132,22 @@ struct MapScreen: View {
         trip.isActive ? trip.kind : (trip.history.vehicle(id: trip.history.defaultVehicleID)?.kind ?? .car)
     }
 
+    /// Tabs keep their screens alive, and a map with the heatmap and satellite
+    /// pictures needs a lot of memory. So it's only there while Drive is the
+    /// open tab; coming back frames it again (see onAppear).
+    private var isOnScreen: Bool {
+        #if CRASH_REPORT
+        if UserDefaults.standard.bool(forKey: "keepMapBehind") { return true }   // to compare in CI
+        #endif
+        return AppRouter.shared.tab == .drive && !showCameras   // Cameras covers the whole screen
+    }
+
     private var isGuiding: Bool { nav.phase == .navigating || nav.phase == .arrived }
 
     var body: some View {
+        let _ = crashCount("map")
         MapReader { proxy in
+        if isOnScreen {
         Map(position: $position, selection: $selectedPlace) {
             if showHeatmap && flyover == nil { DriveHeatmapContent(trips: trip.history.trips) }
             if !(isGuiding && nav.puck != nil) { UserAnnotation() }
@@ -176,6 +188,9 @@ struct MapScreen: View {
                 FlyoverMap(player: flyover, line: flyover.path.coordinates).ignoresSafeArea()
             }
         }
+        } else {
+            Color.clear
+        }
         }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
@@ -184,11 +199,14 @@ struct MapScreen: View {
                 } else if nav.phase == .navigating {
                     NavigationBanner(nav: nav)
                     GhostPill()
+                    CourseRunBanner(nav: nav)
+                } else if nav.phase == .arrived {
+                    CourseRunBanner(nav: nav)
                 } else if nav.phase == .idle || nav.phase == .searching {
                     whereToBar
                     BookmarksBar(bookmarks: bookmarks, onSelect: route(to:), onAdd: bookmarkHere)
                     if showHeatmap && !trip.history.trips.isEmpty {
-                        DriveHeatLegend(peak: DriveHeat.cached(trip.history.trips).peak)
+                        DriveHeatLegend()
                     }
                 }
                 if trip.isActive || trip.location.auth == .denied {
@@ -330,6 +348,13 @@ struct MapScreen: View {
     /// Planned route(s): alternates in grey underneath, the chosen one in blue.
     @MapContentBuilder
     private var routeContent: some MapContent {
+        if isGuiding {
+            // A custom drive's road after the next pin.
+            ForEach(Array(nav.upcomingLines.enumerated()), id: \.offset) { _, line in
+                MapPolyline(coordinates: line)
+                    .stroke(NavColor.route.opacity(0.45), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            }
+        }
         if isGuiding && !nav.aheadLine.isEmpty {
             // Covered stretch fades to pale blue; the road ahead stays strong.
             if nav.traveledLine.count >= 2 {
@@ -712,7 +737,7 @@ struct LayerSheet: View {
                     }
                     Toggle(isOn: $heatmap) { Label("Heatmap of my drives", systemImage: "flame") }
                 } header: { Text("Layers") } footer: {
-                    Text("Camera alerts follow your alert settings, whether or not the layer is showing.")
+                    Text("\(DriveHeat.note) Camera alerts follow your alert settings, whether or not the layer is showing.")
                 }
                 Section {
                     Button(action: openCameras) {

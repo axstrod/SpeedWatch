@@ -160,6 +160,7 @@ struct LeaderboardSection: View {
                     }
                     ForEach(Array(rows.prefix(10).enumerated()), id: \.element.id) { i, r in
                         LeaderboardRowView(rank: i + 1, row: r)
+                            .reportOrBlock(handle: r.handle, isMe: r.isMe) { await boards.load(route: id, period: period) }
                     }
                     if let me = rows.firstIndex(where: \.isMe), me >= 10 {
                         LeaderboardRowView(rank: me + 1, row: rows[me])
@@ -170,7 +171,7 @@ struct LeaderboardSection: View {
             } header: {
                 Text("Smoothest drivers")
             } footer: {
-                Text("Ranked by smoothness from the motion sensor, never by time or speed. Runs with a speed alert don't count.")
+                Text("Ranked by smoothness from the motion sensor, never by time or speed. Runs with a speed alert don't count. Touch and hold a name to report or block.")
             }
             .task(id: period) { await boards.load(route: id, period: period) }
         }
