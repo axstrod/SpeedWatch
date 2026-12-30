@@ -33,6 +33,8 @@ struct SpeedWatchApp: App {
                 Task { await PremiumStore.shared.refresh() }
                 Task { await RoadWatch.shared.check() }
                 AppModel.shared.autoDrive.appBecameActive()
+                // iOS doesn't let a drive that started in the background put its card up; do it now.
+                if AppModel.shared.trip.isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
                 Task { await CrewDrives.shared.poll() }
             }
             if p == .background, !RoadWatch.shared.roads.isEmpty || CrewDrives.shared.friendAlerts { RoadWatch.schedule() }

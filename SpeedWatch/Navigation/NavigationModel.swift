@@ -95,6 +95,9 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         upcomingLines = []
         currentLeg = nil
         if startedTrip { trip.stop(); startedTrip = false }
+        // The drive can go on after Exit: take the old turn off the card.
+        DriveLiveActivity.shared.next = nil
+        DriveLiveActivity.shared.nextIn = nil
         transitETA = nil
         phase = .idle
         destination = nil
@@ -228,6 +231,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         phase = .navigating
         DriveLiveActivity.shared.title = destination?.name.map { "To \($0)" } ?? "Navigating"
         DriveLiveActivity.shared.next = progress?.nextManeuver?.instruction
+        DriveLiveActivity.shared.nextIn = progress?.distanceToNext.map(Units.distance)
         if !trip.isActive {                    // camera alerts run alongside guidance
             trip.travelMode = mode
             trip.start()
@@ -307,6 +311,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
         updatePuck(l)
         GhostSession.shared.update(l, overLimitCount: trip.overLimitCount)
         DriveLiveActivity.shared.next = p.nextManeuver?.instruction
+        DriveLiveActivity.shared.nextIn = p.distanceToNext.map(Units.distance)
         for e in events {
             switch e {
             case .speak(let text): say(text)
@@ -315,6 +320,7 @@ final class NavigationModel: NSObject, MKLocalSearchCompleterDelegate {
                 return
             case .arrived:
                 DriveLiveActivity.shared.next = "Arrived"
+                DriveLiveActivity.shared.nextIn = nil
                 say("You have arrived" + (destination?.name.map { " at \($0)" } ?? ""))
                 phase = .arrived
                 GhostSession.shared.stop()

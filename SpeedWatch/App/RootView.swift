@@ -99,6 +99,7 @@ struct RootView: View {
             }
             .presentationDetents([.medium, .large])
         }
+        .background { CarScreenRegistration(enabled: CarScreen.shared.enabled).frame(width: 0, height: 0) }
         .fullScreenCover(isPresented: $crash.isAlerting) { CrashAlertView() }
         .onChange(of: onboarded) { _, done in if done { showWelcome = false } }
         .onAppear {

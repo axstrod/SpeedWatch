@@ -6,13 +6,14 @@ import WidgetKit
 struct SpeedWatchWidgetsBundle: WidgetBundle {
     var body: some Widget {
         DriveLiveActivity()
+        NearbyRoadWidget()
     }
 }
 
 struct DriveLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DriveActivityAttributes.self) { ctx in
-            LockScreenDrive(title: ctx.attributes.title, s: ctx.state)
+            DriveCard(title: ctx.attributes.title, s: ctx.state)
                 .activityBackgroundTint(Color.black.opacity(0.85))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
@@ -25,7 +26,7 @@ struct DriveLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let l = s.limitMph { LimitSign(limit: l) }
+                    if let l = s.limitMph { SpeedLimitSign(limit: l) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -44,6 +45,43 @@ struct DriveLiveActivity: Widget {
             } minimal: {
                 Text("\(s.speedMph)").font(.caption.weight(.bold)).foregroundStyle(s.over ? .red : .white)
             }
+        }
+        .withCarPlaySize()
+    }
+}
+
+private extension WidgetConfiguration {
+    /// Our own layout on the CarPlay Dashboard and Apple Watch, instead of the
+    /// one iOS makes from the Dynamic Island pieces.
+    func withCarPlaySize() -> some WidgetConfiguration {
+        if #available(iOS 18.0, *) {
+            return supplementalActivityFamilies([.small])
+        } else {
+            return self
+        }
+    }
+}
+
+private struct DriveCard: View {
+    let title: String
+    let s: DriveActivityAttributes.ContentState
+
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            BySize(title: title, s: s)
+        } else {
+            LockScreenDrive(title: title, s: s)
+        }
+    }
+
+    @available(iOS 18.0, *)
+    private struct BySize: View {
+        @Environment(\.activityFamily) private var family
+        let title: String
+        let s: DriveActivityAttributes.ContentState
+
+        var body: some View {
+            if family == .small { CarDriveCard(title: title, s: s) } else { LockScreenDrive(title: title, s: s) }
         }
     }
 }
@@ -66,22 +104,8 @@ private struct LockScreenDrive: View {
                 if s.alert == nil && s.next == nil { Text("No cameras close").font(.subheadline).foregroundStyle(.white.opacity(0.7)) }
             }
             Spacer(minLength: 0)
-            if let l = s.limitMph { LimitSign(limit: l) }
+            if let l = s.limitMph { SpeedLimitSign(limit: l) }
         }
         .padding()
-    }
-}
-
-private struct LimitSign: View {
-    let limit: Int
-    var body: some View {
-        VStack(spacing: 0) {
-            Text("LIMIT").font(.system(size: 8, weight: .bold))
-            Text("\(limit)").font(.system(size: 22, weight: .bold, design: .rounded))
-        }
-        .foregroundStyle(.black)
-        .frame(width: 44, height: 50)
-        .background(.white, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black, lineWidth: 2).padding(2))
     }
 }

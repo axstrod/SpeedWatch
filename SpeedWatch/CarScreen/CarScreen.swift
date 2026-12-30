@@ -1,0 +1,126 @@
+import Observation
+import SwiftUI
+import UIKit
+import WidgetKit
+
+/// The big drive view on a screen the phone is connected to, by an HDMI
+/// adapter or AirPlay. iOS copies the phone's screen there by default; while
+/// CurveCrew is open it shows CarScreenView instead. Nothing on it can be
+/// tapped, the phone keeps the controls.
+@MainActor
+@Observable
+final class CarScreen {
+    static let shared = CarScreen()
+    static let defaultsKey = "carScreen"
+
+    /// Off = iOS copies the whole phone screen.
+    var enabled: Bool {
+        didSet {
+            UserDefaults.standard.set(enabled, forKey: Self.defaultsKey)
+            show()
+        }
+    }
+    private(set) var isConnected = false
+    @ObservationIgnored private var scene: UIWindowScene?
+    @ObservationIgnored private var window: UIWindow?
+
+    private init() {
+        enabled = UserDefaults.standard.object(forKey: Self.defaultsKey) as? Bool ?? true
+    }
+
+    func connected(_ s: UIWindowScene) {
+        scene = s
+        isConnected = true
+        // The picture stops when the phone locks, so keep it awake for the drive.
+        if AppModel.shared.trip.isActive { UIApplication.shared.isIdleTimerDisabled = true }
+        show()
+        print("SpeedWatch CAR SCREEN connected \(Int(s.coordinateSpace.bounds.width))x\(Int(s.coordinateSpace.bounds.height))")
+        fflush(stdout)
+    }
+
+    func disconnected(_ s: UIScene) {
+        guard s === scene else { return }
+        window = nil
+        scene = nil
+        isConnected = false
+        let trip = AppModel.shared.trip
+        UIApplication.shared.isIdleTimerDisabled = trip.isActive && !trip.autoStarted
+        print("SpeedWatch CAR SCREEN disconnected"); fflush(stdout)
+    }
+
+    private func show() {
+        guard let scene, enabled else {
+            window?.isHidden = true
+            window = nil
+            return
+        }
+        guard window == nil else { return }
+        let w = UIWindow(windowScene: scene)
+        w.rootViewController = UIHostingController(rootView: CarScreenView())
+        w.isHidden = false      // not key: typing stays on the phone
+        window = w
+    }
+}
+
+/// iOS makes this for a connected screen (Info.plist up to iOS 26, CarScreenRegistration from iOS 27).
+final class CarScreenSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let s = scene as? UIWindowScene else { return }
+        CarScreen.shared.connected(s)
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) { CarScreen.shared.disconnected(scene) }
+}
+
+/// Apps built with Xcode 27 have to ask for the connected screen from a view
+/// controller; the Info.plist entry alone no longer does it. Xcode 26 builds
+/// don't have this call and keep using Info.plist.
+struct CarScreenRegistration: UIViewControllerRepresentable {
+    var enabled: Bool
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ c: Controller, context: Context) { c.setEnabled(enabled) }
+
+    final class Controller: UIViewController {
+        private var registration: AnyObject?
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.isHidden = true
+            #if compiler(>=6.4)
+            if #available(iOS 27.0, *) {
+                let c = UISceneConfiguration(name: "Car screen", sessionRole: .windowExternalDisplayNonInteractive)
+                c.delegateClass = CarScreenSceneDelegate.self
+                registration = registerSceneAccessory(.externalNonInteractive(sceneConfiguration: c))
+            }
+            #endif
+        }
+
+        func setEnabled(_ on: Bool) {
+            loadViewIfNeeded()
+            #if compiler(>=6.4)
+            if #available(iOS 27.0, *) { (registration as? UISceneAccessoryRegistration)?.isEnabled = on }
+            #endif
+        }
+    }
+}
+
+/// Keeps the "Good road nearby" widget current while you drive. iOS limits how
+/// often widgets redraw, so only every couple of miles.
+enum WidgetRefresh {
+    static let everyMiles = 2.0
+    static let everySeconds: TimeInterval = 5 * 60
+    @MainActor private static var last: (miles: Double, at: Date)?
+
+    static func isDue(miles: Double, now: Date, last: (miles: Double, at: Date)?) -> Bool {
+        guard let last, miles >= last.miles else { return true }      // first fix of a drive
+        return miles - last.miles >= everyMiles && now.timeIntervalSince(last.at) >= everySeconds
+    }
+
+    @MainActor
+    static func moved(miles: Double, now: Date = Date()) {
+        guard isDue(miles: miles, now: now, last: last) else { return }
+        last = (miles, now)
+        WidgetCenter.shared.reloadTimelines(ofKind: "nearbyRoad")
+    }
+}
