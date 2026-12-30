@@ -456,6 +456,8 @@ jobs:
           snap picker-tight 30 -SWTab roads -SWDriveType tight
           xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
 
+      # CrashRecorderUITests needs a build with CRASH_REPORT, which this one isn't: here it
+      # can only hang until the step times out. "Garage and You" runs it on the right build.
       - name: UI acceptance tests
         id: uitests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -471,7 +473,7 @@ jobs:
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test \
             -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build \
-            -parallel-testing-enabled NO -only-testing:SpeedWatchUITests \
+            -parallel-testing-enabled NO -only-testing:SpeedWatchUITests -skip-testing:SpeedWatchUITests/CrashRecorderUITests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 \
             | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)|Waiting|idle|t = " || {
               # Save the tail of the test log where it can be read before the job ends.
