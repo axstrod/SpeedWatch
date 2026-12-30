@@ -31,6 +31,8 @@ struct TripRecord: SyncedRecord {
     var smooth: Double?
     var smoothInputs: Int?
     var turns: Int?
+    /// Hard moments and possible missed stops. Private: never sent. nil on older drives.
+    var detail: DriveDetail?
     // Sync seam (older files decode with defaults).
     @Defaulted<DefaultNow> var createdAt: Date = Date()
     @Defaulted<DefaultNow> var updatedAt: Date = Date()
@@ -125,6 +127,8 @@ struct TripRecorder {
         var altitude: Double? = nil
         /// Degrees clockwise from north (negative: unknown).
         var course: Double = -1
+        /// Position accuracy in metres (negative: unknown).
+        var accuracy: Double = -1
     }
 
     static let minMiles = 0.1          // shorter "trips" are discarded
@@ -150,15 +154,22 @@ struct TripRecorder {
     /// single GPS spike (the "140 mph on a side street" bug) never counts.
     private var lastTrustedSpeed: Double?
     private var smoothness = DriveSmoothness()
+    private var stops: StopWatcher?
+    private var lightWatcher: LightWatcher?
+    private var lights: [DriveDetail.Light] = []
+    private var stopSigns = 0
+    private var missedStops: [DriveDetail.Event] = []
     var cameraPasses = 0
     var overLimitAlerts = 0
     var kind: VehicleKind = .car
     var vehicleID: UUID?
 
-    init(kind: VehicleKind = .car, vehicleID: UUID? = nil) {
+    init(kind: VehicleKind = .car, vehicleID: UUID? = nil, stopMap: StopSignMap? = nil, signals: SignalMap? = nil) {
         self.kind = kind
         self.vehicleID = vehicleID
         self.maxPlausibleMps = kind.maxPlausibleMps
+        if kind.roadAlerts, let stopMap { stops = StopWatcher(map: stopMap, lights: signals) }
+        if kind.roadAlerts, let signals { lightWatcher = LightWatcher(map: signals) }
     }
 
     var miles: Double { metres / 1609.344 }
@@ -174,7 +185,19 @@ struct TripRecorder {
             metres += d
             if dt > 0 { derived = d / dt }
         }
-        smoothness.add(mps: f.speed, course: f.course, at: f.time, speedAccuracy: f.speedAccuracy)
+        smoothness.add(mps: f.speed, course: f.course, at: f.time, speedAccuracy: f.speedAccuracy, lat: f.lat, lng: f.lng)
+        let passed = stops?.add(lat: f.lat, lng: f.lng, mps: f.speed, course: f.course, at: f.time,
+                                accuracy: f.accuracy, speedAccuracy: f.speedAccuracy) ?? []
+        if let l = lightWatcher?.add(lat: f.lat, lng: f.lng, mps: f.speed, at: f.time, accuracy: f.accuracy) {
+            lights.append(.init(t: l.time.timeIntervalSince(startTime ?? f.time), lat: l.lat, lng: l.lng, wait: l.wait))
+        }
+        for p in passed {
+            stopSigns += 1
+            if p.missed {
+                missedStops.append(.init(kind: .stopSign, t: p.time.timeIntervalSince(startTime ?? f.time),
+                                         lat: p.sign.lat, lng: p.sign.lng, value: p.slowestMph, heading: p.sign.heading))
+            }
+        }
         let checked = dt > 10 ? nil : derived     // too far apart to cross-check a speed reading
         let speedOK = trusted(f, derived: checked)
         if dt > 0 {
@@ -212,13 +235,19 @@ struct TripRecorder {
             pts.append([b.lat, b.lng, b.time.timeIntervalSince(start)])
         }
         let s = smoothness.result()
+        var detail = smoothness.finishedDetail()
+        for i in detail.events.indices { detail.events[i].t -= start.timeIntervalSince1970 }
+        detail.events = (detail.events + missedStops).sorted { $0.t < $1.t }
+        detail.stopSigns = stopSigns
+        detail.lights = lights
         return TripRecord(start: start, end: max(b.time, start), miles: miles,
                           startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng,
                           cameraPasses: cameraPasses, overLimitAlerts: overLimitAlerts,
                           maxSpeedMph: maxMps * 2.236936, path: pts,
                           vehicleID: vehicleID, kindRaw: kind,
                           movingSeconds: movingSeconds, stoppedSeconds: stoppedSeconds,
-                          smooth: s?.score, smoothInputs: s?.inputs, turns: s?.turns)
+                          smooth: s?.score, smoothInputs: s?.inputs, turns: s?.turns,
+                          detail: kind.roadAlerts ? detail : nil)
     }
 
     static func metres(_ lat1: Double, _ lng1: Double, _ lat2: Double, _ lng2: Double) -> Double {

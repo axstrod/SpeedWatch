@@ -149,6 +149,7 @@ struct DriveSummaryView: View {
             }
             SpeedRatingCard(trip: t)
             DriveSmoothnessCard(trip: t)
+            DrivingDetailSections(trip: t) { history.removeEvent($0, from: id) }
             Section {
                 NavigationLink("Edit trip and tax log") { TripDetailView(history: history, id: id) }
             }

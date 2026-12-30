@@ -67,7 +67,7 @@ struct BayAreaRoadsScreen: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 } footer: {
-                    Text("Ratings are CurveCrew's own, from maps, road data and local knowledge. Conditions change. Posted limits govern. \(DataCredits.short)")
+                    Text("Ratings are CurveCrew's own, from maps, road data and local knowledge. Conditions change. Posted limits govern.")
                 }
                 Section {
                     NavigationLink(value: RoadAskDestination()) {
@@ -84,6 +84,7 @@ struct BayAreaRoadsScreen: View {
                     }
                     .accessibilityIdentifier("roadAskLink")
                 }
+                Section { CreditBar() }
             }
             .listStyle(.plain)
         }

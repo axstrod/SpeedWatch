@@ -1,0 +1,35 @@
+name: Traffic signs
+
+# Unit tests, pictures and memory for the traffic signs layer.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Map/**'
+      - 'SpeedWatch/Resources/controls.*'
+      - 'SpeedWatchTests/TrafficSignLayerTests.swift'
+      - 'SpeedWatchUITests/TrafficSignsUITests.swift'
+      - 'tools/ci/signs-tests.sh'
+      - '.github/workflows/traffic-signs.yml'
+
+concurrency:
+  group: traffic-signs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  signs:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, shots]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/signs-tests.sh
