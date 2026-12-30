@@ -76,6 +76,9 @@ enum DataCredits {
     static let osm = URL(string: "https://www.openstreetmap.org/copyright")!
     static let ccBy = URL(string: "https://creativecommons.org/licenses/by/4.0/")!
 
+    static let ccBySa = URL(string: "https://creativecommons.org/licenses/by-sa/3.0/us/")!
+    static let sonoma = URL(string: "https://socogis.sonomacounty.ca.gov/map/rest/services/TPWPublic/Signage_All/FeatureServer")!
+
     static let groups = [
         Group(title: "Community map", sources: [
             Source(name: "© OpenStreetMap contributors",
@@ -86,6 +89,15 @@ enum DataCredits {
             Source(name: "City of San José", what: "Stop-controlled intersections, traffic lights, beacons, speed cameras and school zones."),
             Source(name: "City and County of San Francisco", what: "Stop signs, traffic lights, beacons and your-speed signs."),
             Source(name: "City of Mountain View", what: "Stop, yield and warning signs, and traffic lights."),
+            Source(name: "City of Cupertino", what: "Stop, yield and warning signs, traffic lights, pedestrian signals, beacons and speed bumps."),
+            Source(name: "City of Campbell", what: "Stop, yield and warning signs, traffic lights, beacons, HAWK crossings and your-speed signs."),
+            Source(name: "City of San Ramon", what: "Stop, yield and warning signs, traffic lights, beacons and your-speed signs."),
+            Source(name: "City of Oakland", what: "Traffic lights, beacons, HAWK crossings and your-speed signs."),
+            Source(name: "County of Sonoma", what: "Stop, yield and warning signs, from Signage_All. Converted, with duplicates and unverified records removed. CC BY-SA 3.0 US.",
+                   link: ("Original data", sonoma)),
+            Source(name: "County of Sonoma, license", what: "The adapted sign records are shared under the same license.",
+                   link: ("CC BY-SA 3.0 US", ccBySa)),
+            Source(name: "County of Sonoma, signals", what: "Traffic lights."),
             Source(name: "California Department of Transportation (Caltrans)", what: "Traffic lights, beacons and stops on state highways. CC BY 4.0, adapted.",
                    link: ("CC BY 4.0", ccBy)),
         ]),

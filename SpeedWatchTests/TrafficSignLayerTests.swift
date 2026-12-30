@@ -96,7 +96,7 @@ final class TrafficSignLayerTests: XCTestCase {
     /// The real files: downtown San José has both, quickly enough to do on every pan.
     func testBundledSignsDowntown() {
         let l = TrafficSignLayer()
-        XCTAssertEqual(l.types, [.stop, .allway, .partstop, .yield, .light, .pedsignal, .hawk, .beacon, .warning, .radar])
+        XCTAssertEqual(l.types, [.stop, .allway, .partstop, .yield, .light, .pedsignal, .hawk, .beacon, .warning, .radar, .calming])
         let wasOn = l.isOn, was = l.shown
         defer { l.isOn = wasOn; l.showNone(); was.forEach { l.set($0, shown: true) } }
         l.isOn = true; l.showAll()

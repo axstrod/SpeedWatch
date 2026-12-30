@@ -10,18 +10,21 @@ stats. A type gets a switch only when a file for it is there.
 
 | Type | Government records | OpenStreetMap |
 |---|---|---|
-| stop | 11,481 | 53,841 |
-| allway (intersections) | 515 | |
-| partstop (intersections, 1, 2 or 3-way) | 5,707 | |
-| light | 2,993 | 5,077 |
-| pedsignal | 8 | 29,058 |
-| beacon | 169 | 230 |
-| hawk | 12 | 8 |
-| yield | 61 | 2,254 |
-| warning | 729 | |
-| radar | 164 | |
+| stop | 15,392 | 51,988 |
+| allway (intersections) | 515 |  |
+| partstop (intersections, 1, 2 or 3-way) | 5,707 |  |
+| light | 3,919 | 4,271 |
+| pedsignal | 383 | 29,058 |
+| beacon | 272 | 227 |
+| hawk | 26 | 5 |
+| yield | 167 | 2,224 |
+| warning | 8,883 |  |
+| radar | 233 |  |
+| calming | 93 |  |
 
-Bay Area, 2026-12-30. Government: City of San José, City and County of San Francisco, City of Mountain View, Caltrans (CC BY 4.0).
+Bay Area, 2026-12-30. Government: City of San José, City and County of San Francisco, City of Mountain View, Caltrans (CC BY 4.0),
+Cupertino, Campbell, San Ramon and Oakland (no license stated; John chose on 2026-12-29 to show them with credit), and County of Sonoma
+(signs CC BY-SA 3.0 US; anyone may have the adapted Sonoma records under that license; signals, no license stated).
 OpenStreetMap files are under the ODbL and stay separate. When a source is added, name it in `DataCredits` (`SpeedWatch/You/CreditsScreen.swift`) too.
 Credits live only on the Credits page, opened from the Credits bar (John, 2026-12-29), not next to the switches.
 
