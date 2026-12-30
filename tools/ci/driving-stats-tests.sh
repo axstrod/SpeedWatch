@@ -29,7 +29,7 @@ ID=com.axstrod.SpeedWatch
 xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
 xcrun simctl privacy "$UDID" grant location-always $ID || true
 xcrun simctl location "$UDID" set 37.3352,-121.8890 || true
-for p in recap recapend mydrives drivedetail drivemoments stopsigns topdrives drivereplay replayroute; do
+for p in ${SHOTS:-recap recapend mydrives drivedetail drivemoments stopsigns topdrives drivereplay replayroute}; do
   xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
   xcrun simctl launch "$UDID" $ID -SWTab garage -SWGarage $p >/dev/null
   if [ $p = recapend ]; then sleep 60; else sleep 25; fi      # it waits for the map, then scrolls down

@@ -87,6 +87,25 @@ workflows:
       - ui.log
       - uishots/*.png
 
+  stats:
+    # Pictures first, so a failing unit test doesn't cost a second run to see them.
+    name: CurveCrew driving stats
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: 26.4
+      vars:
+        SHOTS: mydrives drivedetail topdrives drivereplay replayroute
+    scripts:
+      - name: Private driving stats pictures
+        script: mkdir -p uishots; PART=shots tools/ci/driving-stats-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d'; r=${PIPESTATUS[0]}; cp ./*.png uishots/; exit $r
+      - name: Run the unit tests
+        script: tools/ci/unit-tests.sh
+    artifacts:
+      - unit.log
+      - stats.log
+      - uishots/*.png
+
   pictures:
     name: CurveCrew sign and stats pictures
     instance_type: mac_mini_m2
