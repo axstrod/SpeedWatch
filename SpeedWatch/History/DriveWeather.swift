@@ -41,8 +41,10 @@ struct DriveWeather: Codable, Equatable {
     }
 
     var short: String { sky.isEmpty ? temperature : "\(temperature), \(sky)" }
-    /// The most notable sky of the drive.
-    var icon: String { samples.max { Self.weight($0.text) < Self.weight($1.text) }.map(Self.icon) ?? "cloud" }
+    /// For one line in a list: only the most notable sky, the one the picture shows.
+    var brief: String { notable.map { $0.text.isEmpty ? temperature : "\(temperature), \($0.text)" } ?? "" }
+    private var notable: Sample? { samples.max { Self.weight($0.text) < Self.weight($1.text) } }
+    var icon: String { notable.map(Self.icon) ?? "cloud" }
 
     private static func weight(_ text: String) -> Int {
         let t = text.lowercased()
@@ -217,7 +219,9 @@ struct DriveWeatherLabel: View {
     let weather: DriveWeather?
     var body: some View {
         if let w = weather {
-            Label(w.short, systemImage: w.icon).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            HStack(spacing: 4) { Image(systemName: w.icon); Text(w.brief) }
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Weather: \(w.short)")
         }
     }

@@ -283,5 +283,26 @@ extension HistoryStore {
         })
         return h
     }()
+
+    /// A made-up drive up a real road (Mount Hamilton Road), at 33 mph with one stop.
+    static let replayDemo: TripRecord = {
+        let road = RoadStore(cacheName: nil).roads.first { $0.id == "rd-130" }?.geometry?.points ?? []
+        let line = FlyoverPath(points: road)
+        var t = boardDemo.trips[0]
+        t.path = stride(from: 0.0, to: min(line.total, 9000), by: 30).map { (m: Double) -> [Double] in
+            let p = line.point(at: m), wait = m > 3000 ? 40.0 : 0
+            return [p[0], p[1], m / 15 + wait]
+        }
+        t.startAddress = "Alum Rock"; t.endAddress = "Mount Hamilton Road"
+        t.detail?.lights = []
+        // Close together, so a picture is likely to catch one.
+        let kinds: [DriveDetail.Kind] = [.brake, .corner, .launch]
+        t.detail?.events = (0..<9).compactMap { (i: Int) -> DriveDetail.Event? in
+            let s = 30 + Double(i) * 13
+            guard let p = t.path.last(where: { $0[2] <= s }) else { return nil }
+            return DriveDetail.Event(kind: kinds[i % 3], t: s, lat: p[0], lng: p[1], value: 0.42)
+        }
+        return t
+    }()
 }
 #endif

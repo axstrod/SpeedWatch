@@ -92,8 +92,9 @@ struct DriveReplayScreen: View {
     var body: some View {
         ZStack {
             if let player {
+                // Maps fill the screen on their own but keep what matters clear of the panel.
                 if view == .route { ReplayRouteMap(player: player, trip: trip) }
-                else { FlyoverMap(player: player, line: player.path.coordinates).ignoresSafeArea() }
+                else { FlyoverMap(player: player, line: player.path.coordinates) }
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -120,12 +121,18 @@ private struct ReplayRouteMap: View {
     let trip: TripRecord
 
     var body: some View {
-        Map(initialPosition: .automatic) {
+        Map(initialPosition: .rect(Self.frame(player.path.coordinates))) {
             MapPolyline(coordinates: player.path.coordinates).stroke(NavColor.route, lineWidth: 5)
             DriveMomentMarks(detail: trip.detail)
             ReplayCar(player: player)
         }
-        .ignoresSafeArea()
+    }
+
+    /// The whole drive with a little room around it.
+    static func frame(_ line: [CLLocationCoordinate2D]) -> MKMapRect {
+        let r = line.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1), size: .init(width: 0, height: 0))) }
+        let pad = max(r.width, r.height) * 0.1 + 500
+        return r.insetBy(dx: -pad, dy: -pad)
     }
 }
 

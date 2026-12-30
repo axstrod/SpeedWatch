@@ -97,6 +97,9 @@ final class DriveWeatherTests: XCTestCase {
         XCTAssertFalse(s.night)
         XCTAssertEqual(DriveWeather.icon(s), "cloud.rain.fill")
         XCTAssertEqual(DriveWeather(samples: [s], final: true).short, "59°F, Light Rain")
+        var later = s
+        later.text = "Clear"; later.tempF = 66; later.t = 900
+        XCTAssertEqual(DriveWeather(samples: [later, s], final: true).brief, "59 to 66°F, Light Rain")
     }
 
     func testPrefersAReadingThatSaysTheSky() throws {
