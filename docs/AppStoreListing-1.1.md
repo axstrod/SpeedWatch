@@ -17,13 +17,13 @@ Apple's App Privacy answers don't need to change for 1.1. There is nothing to en
 | Names on both boards | Handle; car | User ID; Other User Content |
 | Convoy gaps | Nothing new. Worked out on the phone from positions convoys already share | Precise Location |
 
-Private driving stats send nothing. They use drives saved on the phone, and Apple only counts data that leaves it.
+Private driving stats and the traffic signs layer send nothing. They use drives and sign data saved on the phone, and Apple only counts data that leaves it.
 
 Road and pins are chosen by the user, so they may not count as location under Apple's wording. Precise Location is the cautious answer and is already declared. Gameplay Content doesn't fit, because CurveCrew isn't a game. The types come from [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/) and were checked against the 1.1 code.
 
 ## What's New
 
-1,388 of 4,000 characters.
+1,614 of 4,000 characters.
 
 ```
 New in 1.1
@@ -39,6 +39,9 @@ See the smoothest drivers of the week and who has driven the most miles. It's fr
 
 YOUR DRIVING STATS
 Open a drive to see your top and average speed, hard braking, hard launches, hard corners, what lowered your smoothness, and where each one happened on the map. Totals for the week, month, year and all time, plus a weekly trend, show whether you're getting smoother. Only you can see these stats, and they stay on your iPhone. Drives recorded before this update show only speed, time and smoothness. Find it all in Garage > Leaderboard > My drives.
+
+TRAFFIC SIGNS ON THE MAP
+Turn on Bay Area stop signs, traffic lights, yield signs and more in the map layers, and pick which ones to show. It's free and off by default. Many signs are missing, so always follow the real ones.
 
 CONVOYS
 See how far ahead or behind each friend is, in feet and miles. CurveCrew tells you when someone drops back or stops. Friends who stop now stay on the map.
@@ -56,7 +59,7 @@ New: pin your own drive, publish it and go for the smoothest run. Plus spoken al
 
 ## Description
 
-3,831 of 4,000 characters. New: the custom drives and Leaderboard sections, the convoy and private stats lines, More custom drives under Premium, and two lines under Good to know.
+3,932 of 4,000 characters. New: the custom drives and Leaderboard sections, the convoy, private stats and traffic signs lines, More custom drives under Premium, and two lines under Good to know.
 
 ```
 CurveCrew is a driving app for people who take the long way home. It finds the good roads around the San Francisco Bay Area, warns you about speed cameras on the way, and shows you where the meet is.
@@ -81,6 +84,7 @@ Navigation
 • Turn-by-turn directions with standard, satellite and hybrid maps
 • A 3D preview of your route before you leave
 • Speed, limit and the next camera on your Lock Screen
+• Optional map layer of Bay Area stop signs, traffic lights and other signs. Many signs are missing.
 
 Meets
 • Cars and coffee, track days, drift days, autocross and shows
@@ -131,7 +135,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,965 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
+3,999 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
 
 ```
 NEW IN 1.1
@@ -140,23 +144,24 @@ NEW IN 1.1
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. New accounts have no score until they drive.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. Needs two moving phones.
 5. Private driving stats: Garage > Leaderboard > My drives, and each drive's page. Speed, hard braking, launches and corners, smoothness and "possible missed stops", from GPS. Only the driver sees them, and they never leave the phone. Empty until a drive is recorded.
+7. Drive tab > Map layers > Traffic signs and lights: free, off by default, Bay Area. Many signs are missing, and the app says so.
 Free accounts keep 3 saved drives and publish their first 3 free. Driving published drives is free.
 
 NO LOGIN NEEDED
-The app opens without an account. The first community action creates one automatically and asks for a handle and agreement to the community rules. No email or password is needed. Garage > person button > Account has an optional email and Delete account.
+The app opens without an account. The first community action creates one automatically and asks for a handle and agreement to the community rules. Garage > person button > Account has an optional email and Delete account.
 
 WHAT IT DOES
-CurveCrew finds scenic roads, gives directions, speaks an alert before San Jose's 33 fixed speed safety cameras (public City data), lists car meets and records drives. Alerts help drivers slow to the posted limit. The app is not for racing: nothing ranks speed or time.
+CurveCrew finds scenic roads, gives directions, speaks an alert before San Jose's 33 fixed speed safety cameras, lists car meets and records drives. Alerts help drivers slow to the posted limit. The app is not for racing: nothing ranks speed or time.
 
 HOW TO TEST
 - Drive tab: tap "Where to?", enter "Alum Rock Ave, San Jose", then Preview drive or Start.
 - Camera list: Garage > person button > Cameras. Alerts need a moving device near a camera.
-- Twisties > "Bay Area roads by mood": free shows the same five roads per mood, Premium the full list.
+- Twisties > "Bay Area roads by mood": five roads per mood free, the full list with Premium.
 - Meets: check-in only works at the meet.
 - Bike tab: trails not officially open to bikes are labeled.
 
 PREMIUM
-Garage > person button > CurveCrew Premium shows three subscriptions in one group and a lifetime non-consumable, with Restore purchases, Terms and Privacy policy. Locked features open the same page. Restore doesn't ask for a password.
+Garage > person button > CurveCrew Premium shows three subscriptions in one group and a lifetime non-consumable, with Restore purchases, Terms and Privacy policy. Locked features open the same page.
 With a test purchase, the page also has "Show the free version", which only hides Premium on that phone. Restore purchases or reopening the app turns it back on. App Store customers don't see it.
 OBD-II link (Garage): tap "Try the demo adapter" to test without hardware.
 
@@ -180,4 +185,6 @@ Name, subtitle, keywords, categories, links, prices, screenshots and age rating 
 ## To check before 1.1 goes to Apple
 
 - Don't claim that the app detects running a stop sign or a red light. It shows only "possible missed stops", the sign map is missing many signs, and red lights can't be detected.
+- The traffic signs layer still has to pass its tests. If it drops out of 1.1, take out its three mentions: What's New, the Navigation list and note 7 for the reviewer.
+- App Store Connect says CurveCrew has the rights to the third-party content it shows. Some cities in the sign data state no license, and John chose to show them with credit. Keep that in mind when confirming the answer.
 - Recheck this text against the final 1.1 build, and release it together with the website's 1.1 pages.
