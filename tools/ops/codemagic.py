@@ -10,15 +10,16 @@ The free plan is 250 Mac minutes a month, so nothing starts a build except "star
 John allows at most 100 paid ones on top, so "start" refuses a build that would
 likely go past 350. With PAY_AS_YOU_GO off, it keeps 30 free ones and stops at 220.
 """
-import base64, datetime, io, json, os, re, subprocess, sys, urllib.error, urllib.request, zipfile
+import base64, datetime, io, json, os, re, subprocess, sys, time, urllib.error, urllib.request, zipfile
 
 API = "https://codemagic.io/api/v3"
 FREE_MINUTES = 250
 SPARE_MINUTES = 30
 # John turned on pay as you go in Codemagic on 2026-12-30 and wants at most 100
-# paid minutes a month. Set this to False if he turns it off again.
+# paid minutes a month. Set this to False if he turns it off again. Later that day,
+# at 338 used, he allowed at most $8 more: 75 minutes at $0.095 plus room for tax.
 PAY_AS_YOU_GO = True
-PAID_MINUTES = 100
+PAID_MINUTES = 163 if time.strftime("%Y-%m", time.gmtime()) == "2026-12" else 100
 
 
 def month_limit():
