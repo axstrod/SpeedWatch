@@ -19,7 +19,7 @@ Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. There is deliberately no command th
 changes a product's price. Submitting needs John's yes each time: with automatic release,
 the app goes on sale as soon as Apple approves it.
 """
-import base64, hashlib, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -348,8 +348,8 @@ def listing(path):
 
 
 def lifetime_codes():
-    """John asked for two on 2026-12-30. Apple's one-time codes come 500 at a time, so these are
-    custom codes with random names and one redemption each. The product's price doesn't change."""
+    """John asked for two on 2026-12-30. Apple makes at least 500 at a time, so this makes one
+    batch and shows two. The product's price doesn't change."""
     app, name = app_id(), "Lifetime free, two single uses"
     [life] = [i for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"] if i["attributes"]["productId"].endswith(".lifetime")]
     offer = next((o for o in get(f"/v2/inAppPurchases/{life['id']}/offerCodes", limit=50)["data"] if o["attributes"]["name"] == name), None)
@@ -369,14 +369,28 @@ def lifetime_codes():
     where = f"/v1/inAppPurchaseOfferCodes/{offer['id']}"
     for p in get(where + "/prices", include="pricePoint,territory", limit=50).get("included", []):
         print("offer:", p["id"] if p["type"] == "territories" else "$" + p["attributes"]["customerPrice"])
-    for _ in range(2 - len(get(where + "/customCodes")["data"])):
-        call("POST", "/v1/inAppPurchaseOfferCodeCustomCodes", {"data": {
-            "type": "inAppPurchaseOfferCodeCustomCodes",
-            "attributes": {"customCode": "CURVE" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(14)), "numberOfCodes": 1},
-            "relationships": {"offerCode": {"data": {"type": "inAppPurchaseOfferCodes", "id": offer["id"]}}}}})
-    for c in get(where + "/customCodes")["data"]:
-        a = c["attributes"]
-        print(f"CODE {a['customCode']}: {a['numberOfCodes']} use(s), active {a['active']}, ends {a.get('expirationDate')}")
+    batches = get(where + "/oneTimeUseCodes")["data"]
+    if not batches:
+        batches = [call("POST", "/v1/inAppPurchaseOfferCodeOneTimeUseCodes", {"data": {
+            "type": "inAppPurchaseOfferCodeOneTimeUseCodes",
+            "attributes": {"numberOfCodes": 500, "expirationDate": "2027-01-31"},
+            "relationships": {"offerCode": {"data": {"type": "inAppPurchaseOfferCodes", "id": offer["id"]}}}}})["data"]]
+    [batch] = batches
+    a = batch["attributes"]
+    print(f"batch of {a['numberOfCodes']}, active {a['active']}, ends {a['expirationDate']}")
+    for _ in range(12):      # Apple takes a moment to make them
+        req = urllib.request.Request(f"{API}/v1/inAppPurchaseOfferCodeOneTimeUseCodes/{batch['id']}/values")
+        req.add_header("Authorization", "Bearer " + token())
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                lines = [x for x in r.read().decode().splitlines() if x.strip()]
+            if len(lines) >= 2:
+                print(len(lines), "lines; the first two codes are John's:")
+                return print("\n".join(lines[:3]))
+        except urllib.error.HTTPError as e:
+            print("not ready:", e.code, e.read().decode(errors="replace")[:300])
+        time.sleep(10)
+    raise ApiError("the codes aren't ready yet; run this again")
 
 
 def us_only():
