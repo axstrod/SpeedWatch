@@ -34,6 +34,27 @@ workflows:
       - taps.log
       - uishots/*.png
 
+  signs:
+    name: CurveCrew signs and stats
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: 26.4
+    scripts:
+      - name: Run the unit tests
+        script: tools/ci/unit-tests.sh
+      - name: Traffic signs pictures and map memory
+        script: PART=shots tools/ci/signs-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d' | tee report.txt; exit ${PIPESTATUS[0]}
+        ignore_failure: true
+      - name: Private driving stats pictures
+        script: PART=shots tools/ci/driving-stats-tests.sh | sed '/^SCREENSHOT /,/^SCREENSHOT END/d'; exit ${PIPESTATUS[0]}
+    artifacts:
+      - unit.log
+      - report.txt
+      - ui.log
+      - uishots/*.png
+      - "*.png"
+
   premium:
     name: CurveCrew Premium page
     instance_type: mac_mini_m2
