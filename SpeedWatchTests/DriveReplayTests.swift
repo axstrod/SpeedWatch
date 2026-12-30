@@ -11,8 +11,9 @@ final class DriveReplayTests: XCTestCase {
 
     /// 15 m/s for 40 s, a 60 s wait, then 15 m/s again.
     private func stopAndGo() throws -> (ReplayTimeline, FlyoverPath) {
-        var p = (0...20).map { [north(Double($0) * 30), -121.89, Double($0) * 2] }
-        p += (1...20).map { [north(600 + Double($0) * 30), -121.89, 100 + Double($0) * 2] }
+        var p: [[Double]] = []
+        for i in 0...20 { let k = Double(i); p.append([north(k * 30), -121.89, k * 2]) }
+        for i in 1...20 { let k = Double(i); p.append([north(600 + k * 30), -121.89, 100 + k * 2]) }
         let path = FlyoverPath(points: p.map { Array($0.prefix(2)) })
         return (try XCTUnwrap(ReplayTimeline(drive(p), path: path)), path)
     }
@@ -49,7 +50,11 @@ final class DriveReplayTests: XCTestCase {
     }
 
     @MainActor func testPlayerSeeksByTime() throws {
-        let p = (0...20).map { [north(Double($0) * 30), -121.89, Double($0 < 11 ? $0 * 2 : 20 + ($0 - 10) * 8)] }
+        var p: [[Double]] = []
+        for i in 0...20 {
+            let k = Double(i), t = i < 11 ? k * 2 : 20 + (k - 10) * 8
+            p.append([north(k * 30), -121.89, t])
+        }
         let player = try XCTUnwrap(FlyoverPlayer.replay(drive(p)))
         player.seek(toFraction: 0.2)
         XCTAssertEqual(player.along, 300, accuracy: 3)             // half the way in a fifth of the time
@@ -121,12 +126,12 @@ final class DriveWeatherTests: XCTestCase {
         let old = drive([[37.3312, -121.8907, 0], [37.3412, -121.8907, 600]], start: noon.addingTimeInterval(-9 * 86_400))
         history.setDemo([t, old])
         var asked: [String] = []
-        let feed = feed([("2026-12-29T19:53:00+00:00", full)])
+        let readings = feed([("2026-12-29T19:53:00+00:00", full)])
         let service = DriveWeatherService { url in
             asked.append(url.absoluteString)
             if url.path.hasPrefix("/points/") { return Data(#"{"properties":{"observationStations":"https://api.weather.gov/gridpoints/MTR/99,82/stations"}}"#.utf8) }
             if url.path.hasPrefix("/gridpoints/") { return Data(#"{"features":[{"properties":{"stationIdentifier":"KSJC"}}]}"#.utf8) }
-            return feed
+            return readings
         }
         await service.update(t.id, in: history, now: noon.addingTimeInterval(1200))
         await service.update(old.id, in: history, now: noon.addingTimeInterval(1200))
