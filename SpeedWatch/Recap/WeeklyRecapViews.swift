@@ -14,6 +14,7 @@ struct WeeklyRecapScreen: View {
     private let roads: [NewRoads.Line]?
     private let scrollToEnd: Bool
 
+    @MainActor
     init(history: HistoryStore = .shared, week: DateInterval? = nil, roads: [NewRoads.Line]? = nil, scrollToEnd: Bool = false) {
         self.history = history
         self.roads = roads
@@ -126,6 +127,14 @@ struct WeeklyRecapScreen: View {
                         .symbolSize(w.start == r.week.start ? 130 : 30)
                 }
                 .chartYScale(domain: 0...100)
+                .chartXScale(range: .plotDimension(padding: 18))
+                .chartXAxis {
+                    // Mondays with a score, every other one counting back from the newest.
+                    AxisMarks(values: r.trend.reversed().enumerated().filter { $0.offset % 2 == 0 }.map(\.element.start)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .top)
+                    }
+                }
                 .frame(height: 130)
                 .accessibilityLabel("Average smoothness each week")
             }
