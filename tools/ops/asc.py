@@ -3,6 +3,7 @@
 
   asc.py status                       read only: version, build, products, prices, pictures
   asc.py crashes                      read only: TestFlight crash reports with their logs
+  asc.py new-version <1.2>            start the next version, on sale as soon as Apple approves it; sends nothing
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
@@ -252,6 +253,21 @@ def crashes():
             print(log["data"]["attributes"]["logText"])
 
 
+def new_version(number):
+    app = app_id()
+    old = versions(app)["data"]
+    for v in old:
+        a = v["attributes"]
+        if a["versionString"] == number or a["appVersionState"] != "READY_FOR_DISTRIBUTION" and a["appVersionState"] != "REPLACED_WITH_NEW_VERSION":
+            raise ApiError(f"version {a['versionString']} is already there: {a['appVersionState']}")
+    copyright = next((v["attributes"]["copyright"] for v in old if v["attributes"].get("copyright")), None)
+    made = call("POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions",
+        "attributes": {"platform": "IOS", "versionString": number, "releaseType": "AFTER_APPROVAL", "copyright": copyright},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]["attributes"]
+    print(f"Started version {made['versionString']}: {made['appVersionState']}, release type {made['releaseType']}")
+
+
 def select_build(number):
     app = app_id()
     v = editable_version(app)
@@ -290,7 +306,7 @@ def listing(path):
             print(f"NOT saved: {label}: {e}")
 
     [loc] = localizations(v["id"])
-    text = ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")
+    text = ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl") + (("whatsNew",) if "whatsNew" in want else ())
     step("version text", lambda: update("appStoreVersionLocalizations", loc["id"], {k: want[k] for k in text}))
 
     info = next(i for i in get(f"/v1/apps/{app}/appInfos")["data"] if i["attributes"]["state"] in EDITABLE)
@@ -461,7 +477,8 @@ def open_product_version(path, kind, relation, parent, ident):
 
 
 def review_wanted(app):
-    """Everything 1.0 must send together, as (relation, id, name). Stops if a piece isn't ready."""
+    """Everything to send together, as (relation, id, name): the version, and any product Apple
+    hasn't approved yet. Stops if a piece isn't ready."""
     v = next((x for x in versions(app)["data"] if x["attributes"]["appVersionState"] in OPEN), None)
     if not v:
         raise ApiError("no version is waiting to be submitted")
@@ -471,16 +488,22 @@ def review_wanted(app):
     number = build["attributes"]["version"]
     wanted = [("appStoreVersion", v["id"], f"version {v['attributes']['versionString']}, build {number}")]
     for g in get(f"/v1/apps/{app}/subscriptionGroups", limit=20)["data"]:
+        plans = [s for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]
+                 if s["attributes"]["state"] != "APPROVED"]
+        if not plans:
+            continue
         wanted.append(("subscriptionGroupVersion", open_product_version(
             f"/v1/subscriptionGroups/{g['id']}/versions", "subscriptionGroupVersions",
             "subscriptionGroup", "subscriptionGroups", g["id"]), "plan group"))
-        for s in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+        for s in plans:
             if s["attributes"]["state"] == "MISSING_METADATA":
                 raise ApiError(f"{s['attributes']['productId']} is missing something")
             wanted.append(("subscriptionVersion", open_product_version(
                 f"/v1/subscriptions/{s['id']}/versions", "subscriptionVersions",
                 "subscription", "subscriptions", s["id"]), s["attributes"]["productId"]))
     for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"]:
+        if i["attributes"]["state"] == "APPROVED":
+            continue
         if i["attributes"]["state"] == "MISSING_METADATA":
             raise ApiError(f"{i['attributes']['productId']} is missing something")
         wanted.append(("inAppPurchaseVersion", open_product_version(
@@ -639,7 +662,7 @@ def screenshots(folder):
 
 
 COMMANDS = {"review-draft": review_draft, "review-submit": review_submit,
-            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build,
+            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
 

@@ -8,8 +8,9 @@
 | `asc-crashes` | TestFlight crash reports with logs (read only). Only crashes a tester chose to share are there. |
 | `asc-listing docs/app-store/listing.json` | Saves the page's text, categories, age answers and reviewer notes |
 | `asc-screenshots docs/app-store/screenshots` | Replaces the large iPhone pictures. Location-check them first; the repository is public. |
+| `asc-new-version 1.2` | Starts the next version, set to go on sale on approval. Sends nothing. |
 | `asc-select-build 20261226.245` | Puts a build on the version being prepared |
-| `asc-review-draft` | Puts version 1.0, the plan group and all four products in one draft submission. Sends nothing. |
+| `asc-review-draft` | Puts the new version, and any product Apple hasn't approved, in one draft submission. Sends nothing. |
 | `asc-review-submit <build>` | Sends that draft to Apple. Needs John's yes every time. With automatic release, the app goes on sale once approved. |
 | `asc-us-only` | Sells the app and its four products in the United States only |
 | `asc-product-names` | Fills in the names buyers see for the plan group and Lifetime, only where they are blank. |

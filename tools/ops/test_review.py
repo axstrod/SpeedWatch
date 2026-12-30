@@ -69,3 +69,13 @@ items.append(gone)
 assert works(asc.review_submit, "5") and len(sent) == 1
 assert not works(asc.review_submit, "5") and len(sent) == 1  # already sent
 print("review submission: ok")
+
+# An update: approved products stay out of the submission.
+items.clear(); sent.clear(); state.update(draft=None, sub="APPROVED")
+real = get
+asc.get = lambda path, **q: ({"data": [{"id": "l", "attributes": {"productId": "lifetime", "state": "APPROVED"}}]}
+                             if path.endswith("/inAppPurchasesV2") else real(path, **q))
+assert works(asc.review_draft) and items == [("appStoreVersion", "v")] and not sent
+assert works(asc.review_submit, "5") and len(sent) == 1
+assert not works(asc.new_version, "1.2")                     # one is already being prepared
+print("review of an update: ok")
