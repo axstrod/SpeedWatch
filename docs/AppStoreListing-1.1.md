@@ -144,7 +144,7 @@ NEW IN 1.1
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. New accounts have no score until they drive.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. Needs two moving phones.
 5. Private driving stats: Garage > Leaderboard > My drives, and each drive's page. Speed, hard braking, launches and corners, smoothness and "possible missed stops", from GPS. Only the driver sees them, and they never leave the phone. Empty until a drive is recorded.
-7. Drive tab > Map layers > Traffic signs and lights: free, off by default. Stop signs and lights are US-wide, others Bay Area. Many are missing.
+6. Drive tab > Map layers > Traffic signs and lights: free, off by default. Stop signs and lights are US-wide, others Bay Area. Many are missing.
 Free accounts keep 3 saved drives and publish their first 3 free. Driving published drives is free.
 
 NO LOGIN NEEDED
@@ -185,6 +185,6 @@ Name, subtitle, keywords, categories, links, prices, screenshots and age rating 
 ## To check before 1.1 goes to Apple
 
 - Don't claim that the app detects running a stop sign or a red light. It shows only "possible missed stops", the sign map is missing many signs, and red lights can't be detected.
-- The traffic signs layer still has to pass its tests. If it drops out of 1.1, take out its three mentions: What's New, the Navigation list and note 7 for the reviewer.
+- The traffic signs layer still has to pass its tests. If it drops out of 1.1, take out its three mentions: What's New, the Navigation list and note 6 for the reviewer.
 - App Store Connect says CurveCrew has the rights to the third-party content it shows. Some cities in the sign data state no license, and John chose to show them with credit. Keep that in mind when confirming the answer.
 - Recheck this text against the final 1.1 build, and release it together with the website's 1.1 pages.
