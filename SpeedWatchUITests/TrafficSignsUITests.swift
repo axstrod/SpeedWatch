@@ -89,14 +89,18 @@ final class TrafficSignsUITests: XCTestCase {
         let map = app.windows.firstMatch
         print("MEMORY START \(name) \(Int(Date().timeIntervalSince1970))")
         var most = 0
-        for round in 0..<8 {
-            for _ in 0..<3 { map.swipeLeft(velocity: .fast); map.swipeUp(velocity: .fast) }
+        for _ in 0..<8 {
+            // Zoomed out far enough for many signs, and back and forth so the map stays in the city.
             map.pinch(withScale: 0.4, velocity: -1)
-            if round % 3 == 0 { most = max(most, app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'signPin-'")).count) }
+            map.swipeLeft(velocity: .fast); map.swipeUp(velocity: .fast)
+            map.swipeRight(velocity: .fast); map.swipeDown(velocity: .fast)
+            sleep(1)
+            let now = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'signPin-'")).count
+            print("MEMORY PINS \(name) \(now)")
+            most = max(most, now)
             map.pinch(withScale: 2.5, velocity: 1)
         }
         print("MEMORY END \(name) \(Int(Date().timeIntervalSince1970))")
-        print("MEMORY PINS \(name) \(most)")
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(name == "off" ? most == 0 : most > 20, "\(most) signs on screen")
         save("signs-moved-\(name)")
