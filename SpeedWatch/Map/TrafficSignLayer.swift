@@ -6,7 +6,7 @@ import SwiftUI
 /// `allway` and `partstop` are intersections, not single signs: the source says
 /// how the crossing works, not where each post stands.
 enum TrafficSignType: String, CaseIterable, Identifiable {
-    case stop, allway, partstop, yield, light, pedsignal, hawk, beacon, warning, radar
+    case stop, allway, partstop, yield, light, pedsignal, hawk, beacon, warning, radar, calming
     var id: Self { self }
 
     var title: String {
@@ -21,6 +21,7 @@ enum TrafficSignType: String, CaseIterable, Identifiable {
         case .beacon: "Flashing beacons"
         case .warning: "Warning signs"
         case .radar: "Your-speed signs"
+        case .calming: "Speed bumps"
         }
     }
 
@@ -37,6 +38,7 @@ enum TrafficSignType: String, CaseIterable, Identifiable {
         case .beacon: "Flashing beacon"
         case .warning: "Warning sign"
         case .radar: "Your-speed sign"
+        case .calming: "Speed bump"
         }
     }
 
@@ -301,6 +303,10 @@ enum TrafficSignArt {
         case .radar:
             plate(UIBezierPath(roundedRect: box.insetBy(dx: 0, dy: 3), cornerRadius: 2), fill: .white, edge: .black, width: 1.2)
             text("MPH", 7, .black)
+        case .calming:
+            plate(diamond(box), fill: yellow, edge: .black, width: 1.2)
+            let hump = UIBezierPath(arcCenter: CGPoint(x: 11, y: 14), radius: 4.5, startAngle: .pi, endAngle: 0, clockwise: true)
+            hump.close(); UIColor.black.setFill(); hump.fill()
         }
     }
 
