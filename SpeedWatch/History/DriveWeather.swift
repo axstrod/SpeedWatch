@@ -254,7 +254,7 @@ struct DriveWeatherSection: View {
                 Text("Not available for this drive. The weather service only keeps the last 7 days.").font(.footnote).foregroundStyle(.secondary)
             }
         } header: { Text("Weather during the drive") } footer: {
-            Text("Measured by the nearest National Weather Service station, so a hill or the coast can differ. To look it up, your phone sends the time and a place within about 2 miles, without your account.")
+            Text("Measured by the nearest National Weather Service station, so a hill or the coast can differ. To look it up, your phone sends the time and one to three places along the drive, each rounded to within about 2 miles, without your account.")
         }
         .task(id: trip.id) { await DriveWeatherService.shared.update(trip.id, in: history) }
     }
