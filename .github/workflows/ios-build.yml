@@ -458,6 +458,7 @@ jobs:
 
       # CrashRecorderUITests needs a build with CRASH_REPORT, which this one isn't: here it
       # can only hang until the step times out. "Garage and You" runs it on the right build.
+      # GarageScroll and YouPage need the data tools/ci/garage-tests.sh puts in the app, so they run there too.
       - name: UI acceptance tests
         id: uitests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -474,6 +475,7 @@ jobs:
             -project SpeedWatch.xcodeproj -scheme SpeedWatch \
             -destination "id=$UDID" -derivedDataPath build \
             -parallel-testing-enabled NO -only-testing:SpeedWatchUITests -skip-testing:SpeedWatchUITests/CrashRecorderUITests \
+            -skip-testing:SpeedWatchUITests/GarageScrollUITests -skip-testing:SpeedWatchUITests/YouPageUITests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 \
             | tee test.log | grep -E "Test Case .*(passed|failed)|error:|AUDIT|Executed|TEST (SUCCEEDED|FAILED)|Waiting|idle|t = " || {
               # Save the tail of the test log where it can be read before the job ends.
