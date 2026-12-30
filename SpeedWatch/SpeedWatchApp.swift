@@ -18,6 +18,7 @@ struct SpeedWatchApp: App {
         _ = AppModel.shared   // starts drive auto-detection on background relaunches too
         #if DEBUG
         DriveNotifier.debugSavedDrive()
+        RecapReminder.debugNotify()
         #endif
     }
 
@@ -33,6 +34,7 @@ struct SpeedWatchApp: App {
                 Task { await PremiumStore.shared.refresh() }
                 Task { await RoadWatch.shared.check() }
                 AppModel.shared.autoDrive.appBecameActive()
+                RecapReminder.refresh(trips: AppModel.shared.trip.history.trips, driving: AppModel.shared.trip.isActive)
                 Task { await CrewDrives.shared.poll() }
             }
             if p == .background, !RoadWatch.shared.roads.isEmpty || CrewDrives.shared.friendAlerts { RoadWatch.schedule() }

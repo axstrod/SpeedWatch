@@ -157,6 +157,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
                 AppModel.shared.autoDrive.confirmStillDriving()   // opening it from the banner means you're still there
             case UNNotificationDefaultActionIdentifier:
                 if let id = DriveNotifier.savedDriveID(notificationID) { DriveSummaryPresenter.shared.open(id) }
+                if let week = RecapReminder.week(notificationID: notificationID) { DriveSummaryPresenter.shared.openRecap(week) }
             default: break
             }
             completion()

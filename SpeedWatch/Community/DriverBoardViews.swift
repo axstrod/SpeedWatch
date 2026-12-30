@@ -408,6 +408,8 @@ struct DriverBoardDebug: View {
         case "mydrives": DriverBoardScreen(history: .boardDemo, page: .mine)
         case "drivedetail": TripDetailView(history: .boardDemo, id: HistoryStore.boardDemo.trips[0].id)
         case "drivemoments": List { DrivingDetailSections(trip: HistoryStore.boardDemo.trips[0]) { _ in } }.appBackground()
+        case "recap": WeeklyRecapScreen(history: .recapDemo, week: HistoryStore.recapDemoWeek, roads: HistoryStore.recapDemoRoads)
+        case "recapend": WeeklyRecapScreen(history: .recapDemo, week: HistoryStore.recapDemoWeek, roads: HistoryStore.recapDemoRoads, scrollToEnd: true)
         case "stopsigns": StopSignScreen(history: .boardDemo)
         case "rankcard": ScrollView { RankCard(row: DriverBoard.demoRows(.smooth)[2], board: .smooth, period: .thisWeek).padding(.top) }
         default: DriverBoardScreen()

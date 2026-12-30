@@ -9,8 +9,8 @@ final class DriveSummaryUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     /// 45 seconds: a slow simulator can take 20+ to launch, and the banner only stays up for about five.
-    private func launch(_ args: [String] = []) {
-        app.launchArguments = ["-SWSavedDriveIn", "45"] + args
+    private func launch(_ args: [String] = [], hook: String = "-SWSavedDriveIn") {
+        app.launchArguments = [hook, "45"] + args
         app.launch()
         for _ in 0..<2 {      // notifications, then maybe location
             let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'Allow While Using App'}")).firstMatch
@@ -49,6 +49,20 @@ final class DriveSummaryUITests: XCTestCase {
         app.terminate()
         tapNotification()      // starts the app with no arguments, load-in animation included
         expectSummary("summary-cold")
+    }
+
+    func test4_WeeklyRecapNotification() {
+        launch(hook: "-SWRecapIn")
+        XCUIDevice.shared.press(.home)
+        tapNotification()
+        XCTAssertTrue(app.navigationBars["Weekly recap"].waitForExistence(timeout: 30), "the recap did not open")
+        XCTAssertTrue(app.staticTexts["This week so far"].waitForExistence(timeout: 5)
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'This week so far'")).firstMatch.exists, "wrong week")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '12.3'")).firstMatch
+            .waitForExistence(timeout: 5), "the week's numbers are missing")
+        app.navigationBars["Weekly recap"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Weekly recap"].waitForNonExistence(timeout: 10), "Done did not close it")
+        XCTAssertTrue(app.buttons["whereTo"].isHittable, "the app underneath doesn't take taps after closing")
     }
 
     func test3_AppOpenWithAnotherSheetUp() {

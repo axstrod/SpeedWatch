@@ -241,6 +241,8 @@ struct MyDrivingSections: View {
         }
 
         Section {
+            NavigationLink { WeeklyRecapScreen(history: history) } label: { Label("Weekly recap", systemImage: "calendar") }
+                .accessibilityIdentifier("weeklyRecap")
             NavigationLink { StopSignScreen(history: history) } label: { Label("Stop signs and lights map", systemImage: "map") }
                 .accessibilityIdentifier("stopSignMap")
         } footer: { Text(DrivingText.stopNote) }

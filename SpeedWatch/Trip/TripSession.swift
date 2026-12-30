@@ -97,6 +97,7 @@ final class TripSession {
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
         if isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
         if isActive { CrashDetector.shared.tripStarted() }
+        if isActive { RecapReminder.driveStarted() }      // no weekly recap in the middle of a drive
         if isActive && !auto { Task { await CrewDrives.shared.pingStart() } }   // auto starts ping via DriveNotifier
         if isActive {
             // Live driver reports (police, cyclists...) for spoken heads-ups.
@@ -123,6 +124,7 @@ final class TripSession {
         if isActive, kind == .car || kind == .motorcycle { ParkingStore.shared.tripEnded(at: location.fix) }
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
+        if isActive { RecapReminder.refresh(trips: history.trips, driving: false) }
         isActive = false
         autoStarted = false
         speedMph = nil
