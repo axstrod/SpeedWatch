@@ -17,7 +17,12 @@ extension DriveDetail.Kind {
         case .brake: "Hard brake"; case .launch: "Hard launch"; case .corner: "Hard corner"; case .stopSign: "Possible missed stop"
         }
     }
-    var many: String { self == .stopSign ? "Possible missed stops" : one + "s" }
+    var many: String {
+        switch self {
+        case .brake: "Hard brakes"; case .launch: "Hard launches"; case .corner: "Hard corners"; case .stopSign: "Possible missed stops"
+        }
+    }
+    var label: some View { Label { Text(many) } icon: { Image(systemName: icon).foregroundStyle(color) } }
     /// "your braking", for what pulled smoothness down.
     var habit: String {
         switch self { case .brake: "braking"; case .launch: "speeding up"; case .corner: "cornering"; case .stopSign: "stop signs" }
@@ -66,14 +71,14 @@ private struct DetailRows: View {
                         Text((k == .brake ? "Hardest stop " : "Hardest ") + DrivingText.g(peak)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-            } label: { Label(k.many, systemImage: k.icon).foregroundStyle(.primary, k.color) }
+            } label: { k.label }
             .accessibilityElement(children: .combine)
         }
         if let miles, miles >= 20 {
             LabeledContent("Hard brakes per 100 miles", value: String(format: "%.1f", Double(detail.count(.brake)) / miles * 100))
         }
         LabeledContent { Text(DrivingText.stops(detail)) } label: {
-            Label(DriveDetail.Kind.stopSign.many, systemImage: DriveDetail.Kind.stopSign.icon).foregroundStyle(.primary, DriveDetail.Kind.stopSign.color)
+            DriveDetail.Kind.stopSign.label
         }
         LabeledContent { Text("\(detail.lights.count)") } label: { Label("Traffic lights passed", systemImage: "light.beacon.max") }
         if !detail.lights.isEmpty {
