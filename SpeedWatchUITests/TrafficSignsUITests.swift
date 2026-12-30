@@ -83,8 +83,9 @@ final class TrafficSignsUITests: XCTestCase {
         save("stats-map-hybrid")
     }
 
-    /// A mile or so of San José from top to bottom, with 100 to 200 signs in view.
-    private let wideMap = ["-SWMapAt", "37.3480,-121.8680", "-SWMapTall", "2000", "-SWSignLog", "YES"]
+    /// About a mile of San José from top to bottom, with 80 to 200 signs in view. Much wider
+    /// and there are more than the layer's limit, so it shows none.
+    private let wideMap = ["-SWMapAt", "37.3480,-121.8680", "-SWMapTall", "1200", "-SWSignLog", "YES"]
 
     /// The script logs the app's memory while this pans; once with the layer on, once
     /// without, both over satellite pictures (the heaviest map). Every pan is undone,
@@ -111,7 +112,7 @@ final class TrafficSignsUITests: XCTestCase {
         if name == "off" {
             XCTAssertEqual(counts.max() ?? 0, 0)
         } else {
-            XCTAssertGreaterThan(counts.filter { $0 > 80 }.count, 10, "\(counts) signs on the map")
+            XCTAssertGreaterThan(counts.filter { $0 > 60 }.count, 10, "\(counts) signs on the map")
         }
     }
     func test2_MoveWithoutSigns() { launch(["-layerSigns", "NO", "-baseMap", "hybrid"] + wideMap); move("off") }
