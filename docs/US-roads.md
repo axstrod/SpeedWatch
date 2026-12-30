@@ -10,7 +10,7 @@ For the version after 1.1. Branch `claude/project-thread-0xbvez`.
 ## Before it's released
 
 1. Done: migration `0022_road_squares_30_days.sql` ran live on 2026-12-30. Test: `supabase/tests/us_roads.sql`.
-2. Deploy the `road-finder` function: it now covers the US and is told which roads are only estimates. It works with older app versions.
+2. Not done (checked 2026-12-30: the live copy is from 2026-12-22). Deploy the `road-finder` function: it now covers the US and is told which roads are only estimates. Only its instructions to Claude and comments differ from the 1.0 and 1.1 code, so older app versions keep working. Without it, 1.2 still gets answers, but Claude is told every road is in the Bay Area and isn't told to be careful with estimates.
 3. Privacy page, under Location:
    > **Roads near you:** to list backroads by mood, the app asks our server for the map squares around you, or around a place you search for. Each is about 60 miles across. We keep which squares your account asked for, and a scrambled form of your network address, for up to 30 days to stop the list being copied.
 4. App Store text and the website can say "across the US". Don't promise every road, or that roads were driven or checked.

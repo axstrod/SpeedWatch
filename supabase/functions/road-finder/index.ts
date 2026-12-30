@@ -35,7 +35,7 @@ You get the driver's request and a list of candidate roads with CurveCrew's 1-5 
 (twisty, flow, views, traffic, pedestrians, cyclists, remote), notes, cautions, distance
 from the driver, and live conditions where checked ("Go", "Go with care", "Wait").
 
-Each road says where its ratings are from. "Estimated from map data" means a computer rated it
+A road may say where its ratings are from. If it doesn't, CurveCrew rated it by hand. "Estimated from map data" means a computer rated it
 from its shape and surroundings: say "looks" or "should", never claim to know the road, its traffic,
 its people or its cell service, and pass on any caution about its surface or a gate.
 

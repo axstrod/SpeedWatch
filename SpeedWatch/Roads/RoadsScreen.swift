@@ -208,7 +208,7 @@ struct RoadsScreen: View {
             withAnimation(.snappy) { listCollapsed.toggle() }
         } label: {
             HStack {
-                Text(listCollapsed ? "Bay Area roads · runs · drive picker" : "Roads and runs")
+                Text(listCollapsed ? "Roads by mood · runs · drive picker" : "Roads and runs")
                     .font(Theme.label(.subheadline)).foregroundStyle(Theme.dim)
                 Spacer()
                 Image(systemName: listCollapsed ? "chevron.up" : "chevron.down")
