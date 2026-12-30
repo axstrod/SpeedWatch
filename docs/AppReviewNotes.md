@@ -1,4 +1,6 @@
-# App Review notes
+# App Review notes (version 1.0)
+
+Submitted with 1.0, so don't edit this for later versions. For 1.1 see `docs/AppStoreListing-1.1.md`, for 1.2 see `docs/AppReviewNotes-1.2.md`.
 
 Paste into App Store Connect > version page > App Review Information > Notes (4,000-byte limit). "Sign-in required" stays off.
 

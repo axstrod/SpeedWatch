@@ -141,7 +141,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,595 of 4,000 bytes.
+3,666 of 4,000 bytes.
 
 ```
 NEW IN 1.2
@@ -158,7 +158,7 @@ ALSO
 - Drive > Map layers > Traffic signs and lights: off by default. Many are missing.
 
 NO LOGIN NEEDED
-The app opens without an account. The first community action creates one automatically and asks for a handle and agreement to the community rules. Garage > person button > Account has an optional email and Delete account.
+The app opens without an account. It creates one with no name or email the first time it needs the server, such as loading roads near you. Community features then ask for a handle and agreement to the community rules. Garage > person button > Account has an optional email and Delete account.
 
 WHAT IT DOES
 CurveCrew finds scenic US roads, gives directions, speaks an alert before San Jose's 33 fixed speed safety cameras, lists car meets and records drives. Alerts help drivers slow to the posted limit. The app is not for racing: nothing ranks speed or time.
@@ -193,9 +193,7 @@ Name, subtitle, keywords, categories, links, prices, screenshots and age rating.
 
 ## To do before 1.2 goes to Apple
 
-- Add Coarse Location to the app's own privacy file (PrivacyInfo.xcprivacy), so it matches the new answer.
-- Mention the map squares in the app's privacy text (Garage > person button > Privacy). It covers the weather lookup but not the squares.
-- Update "All roads by mood" on the Premium page. It still says over 100 Bay Area roads.
+- Confirm the build includes three fixes made on December 30 (ee95361): Coarse Location in the app's privacy file, the map squares in its privacy text, and the US wording on the Premium page.
 - Deploy the new road-finder function, so Describe your drive covers the whole US.
 - The car screens have never been tried in a real car. If they fail or drop out, remove the CarPlay line, the Car screens section in What's New and note 5 for the reviewer.
 - Privacy page: map squares, weather lookup and the CarPlay widget.
