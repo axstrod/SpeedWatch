@@ -17,13 +17,13 @@ Apple's App Privacy answers don't need to change for 1.1. There is nothing to en
 | Names on both boards | Handle; car | User ID; Other User Content |
 | Convoy gaps | Nothing new. Worked out on the phone from positions convoys already share | Precise Location |
 
-Private driving stats send nothing. They use drives saved on the phone, and Apple only counts data that leaves it. The stats are still being built, so this gets checked again when they are done.
+Private driving stats send nothing. They use drives saved on the phone, and Apple only counts data that leaves it.
 
 Road and pins are chosen by the user, so they may not count as location under Apple's wording. Precise Location is the cautious answer and is already declared. Gameplay Content doesn't fit, because CurveCrew isn't a game. The types come from [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/) and were checked against the 1.1 code.
 
 ## What's New
 
-1,197 of 4,000 characters.
+1,388 of 4,000 characters.
 
 ```
 New in 1.1
@@ -38,7 +38,7 @@ LEADERBOARD
 See the smoothest drivers of the week and who has driven the most miles. It's free, it's off until you join, and the smoothness ranking starts over every Monday. Find it in Garage.
 
 YOUR DRIVING STATS
-Open a drive to see your top and average speed, hard braking, hard launches, hard corners, what lowered your smoothness, and where each one happened on the map. Weekly and all-time totals show whether you're getting smoother. All of it stays on your iPhone.
+Open a drive to see your top and average speed, hard braking, hard launches, hard corners, what lowered your smoothness, and where each one happened on the map. Totals for the week, month, year and all time, plus a weekly trend, show whether you're getting smoother. Only you can see these stats, and they stay on your iPhone. Drives recorded before this update show only speed, time and smoothness. Find it all in Garage > Leaderboard > My drives.
 
 CONVOYS
 See how far ahead or behind each friend is, in feet and miles. CurveCrew tells you when someone drops back or stops. Friends who stop now stay on the map.
@@ -131,7 +131,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,838 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
+3,965 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
 
 ```
 NEW IN 1.1
@@ -139,7 +139,7 @@ NEW IN 1.1
 2. Course records rank the smoothest run. Speed and run time are never sent or ranked. A switch on each drive keeps a score off its leaderboard. Runs with a speed limit warning or over 90 mph don't count.
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. New accounts have no score until they drive.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. Needs two moving phones.
-5. Private stats: each recorded drive shows its speed, hard braking and corners, and smoothness, only to the driver. They stay on the phone.
+5. Private driving stats: Garage > Leaderboard > My drives, and each drive's page. Speed, hard braking, launches and corners, smoothness and "possible missed stops", from GPS. Only the driver sees them, and they never leave the phone. Empty until a drive is recorded.
 Free accounts keep 3 saved drives and publish their first 3 free. Driving published drives is free.
 
 NO LOGIN NEEDED
@@ -179,5 +179,5 @@ Name, subtitle, keywords, categories, links, prices, screenshots and age rating 
 
 ## To check before 1.1 goes to Apple
 
-- The private driving stats are still being built. The text lists what John approved, so match it to what ships. Possible missed stop signs are left out until they are known to work.
+- Don't claim that the app detects running a stop sign or a red light. It shows only "possible missed stops", the sign map is missing many signs, and red lights can't be detected.
 - Recheck this text against the final 1.1 build, and release it together with the website's 1.1 pages.
