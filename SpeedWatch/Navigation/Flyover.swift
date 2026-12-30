@@ -266,11 +266,11 @@ struct FlyoverCar: MapContent {
 struct FlyoverMap: View {
     let player: FlyoverPlayer
     var line: [CLLocationCoordinate2D]
-    /// Space kept around Apple's map credit, for a replay that draws the map larger than the screen.
-    var inset: CGFloat
+    /// Space kept clear of what matters, Apple's map credit included, for a replay that draws the map past the edges.
+    var inset: EdgeInsets
     @State private var position: MapCameraPosition
 
-    init(player: FlyoverPlayer, line: [CLLocationCoordinate2D], inset: CGFloat = 0) {
+    init(player: FlyoverPlayer, line: [CLLocationCoordinate2D], inset: EdgeInsets = .init()) {
         self.inset = inset
         self.player = player
         self.line = line

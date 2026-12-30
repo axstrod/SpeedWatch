@@ -104,8 +104,14 @@ struct DriveReplayScreen: View {
                 // Maps fill the screen on their own but keep what matters clear of the panel.
                 if view == .route { ReplayRouteMap(player: player, trip: trip) }
                 else {
-                    FlyoverMap(player: player, line: player.path.coordinates, inset: leans ? 40 : 0)
-                        .modifier(ReplayLean(player: player, on: leans))
+                    // Leaning needs the map to fill the screen itself, so it's told where the panel and the edges are.
+                    GeometryReader { g in
+                        let s = g.safeAreaInsets, more = leans ? 40.0 : 0
+                        FlyoverMap(player: player, line: player.path.coordinates,
+                                   inset: .init(top: s.top + more, leading: s.leading + more, bottom: s.bottom + more, trailing: s.trailing + more))
+                            .modifier(ReplayLean(player: player, on: leans))
+                            .ignoresSafeArea()
+                    }
                     if sky, view.close { ReplaySky(player: player, trip: trip) }
                 }
                 ReplaySoundDriver(player: player, trip: trip, sound: sound, on: soundOn && view.close)

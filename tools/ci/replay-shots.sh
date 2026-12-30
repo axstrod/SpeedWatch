@@ -22,11 +22,13 @@ for p in ${SHOTS:-drivereplay replayrain replaynight roadvideo}; do
   xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
   xcrun simctl launch --stdout="$PWD/$p.out" --stderr="$PWD/$p.out" "$UDID" $ID -SWTab garage -SWGarage $p >/dev/null
   sleep 25
-  xcrun simctl io "$UDID" recordVideo --codec h264 --force "$p.mov" >/dev/null 2>&1 & R=$!
+  xcrun simctl io "$UDID" recordVideo --codec h264 --force "$p.mov" >/dev/null 2>&1 & R=$!; echo "$(date +%T) $p"
   sleep 4; xcrun simctl io "$UDID" screenshot "$PWD/$p.png" >/dev/null 2>&1; sleep 10
-  kill -INT $R; wait $R
+  # Background jobs can ignore an interrupt, so never wait for one for good.
+  kill -INT $R; for _ in $(seq 15); do kill -0 $R 2>/dev/null || break; sleep 1; done
+  kill -0 $R 2>/dev/null && { echo "$p: the recorder didn't stop"; kill -TERM $R; sleep 2; kill -9 $R 2>/dev/null; }
   sips -s format jpeg -s formatOptions 70 -Z 1400 "$p.png" --out "shots/$p.jpg" >/dev/null
-  avconvert --preset PresetMediumQuality --source "$p.mov" --output "shots/$p.mp4" --replace >/dev/null 2>&1 || echo "$p: no clip"
+  perl -e 'alarm 60; exec @ARGV' avconvert --preset PresetMediumQuality --source "$p.mov" --output "shots/$p.mp4" --replace >/dev/null 2>&1 || echo "$p: no clip"
   grep -E "REPLAY|ROADVIDEO|Fatal" "$p.out" | head -5
   xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "$ID" || { echo "::error::$p: the app isn't running"; fail=1; }
 done
