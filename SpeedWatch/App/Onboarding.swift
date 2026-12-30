@@ -85,7 +85,7 @@ struct WelcomeSheet: View {
                 .font(.subheadline)
             Text("What Premium adds").font(.headline)
             ForEach(PremiumFeature.allCases) { f in row(f.icon, f.title, f.blurb) }
-            Text("Free for everyone, always: drive tracking (automatic or manual) with full stats and history, unlimited cars in your garage, your own car photos, camera alerts, navigation, Ghost, police and cyclist reports, meets, clubs, car spotting and the road list. No ads.")
+            Text("Free for everyone, always: drive tracking (automatic or manual) with full stats and history, unlimited cars in your garage, your own car photos, camera alerts, navigation, police and cyclist reports, meets, clubs, car spotting and the road list. No ads.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
