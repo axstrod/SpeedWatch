@@ -23,7 +23,7 @@ Road and pins are chosen by the user, so they may not count as location under Ap
 
 ## What's New
 
-1,614 of 4,000 characters.
+1,639 of 4,000 characters.
 
 ```
 New in 1.1
@@ -41,7 +41,7 @@ YOUR DRIVING STATS
 Open a drive to see your top and average speed, hard braking, hard launches, hard corners, what lowered your smoothness, and where each one happened on the map. Totals for the week, month, year and all time, plus a weekly trend, show whether you're getting smoother. Only you can see these stats, and they stay on your iPhone. Drives recorded before this update show only speed, time and smoothness. Find it all in Garage > Leaderboard > My drives.
 
 TRAFFIC SIGNS ON THE MAP
-Turn on Bay Area stop signs, traffic lights, yield signs and more in the map layers, and pick which ones to show. It's free and off by default. Many signs are missing, so always follow the real ones.
+Turn on stop signs and traffic lights across the US, plus yield signs and more in the Bay Area. Pick which ones to show in the map layers. It's free and off by default. Many signs are missing, so always follow the real ones.
 
 CONVOYS
 See how far ahead or behind each friend is, in feet and miles. CurveCrew tells you when someone drops back or stops. Friends who stop now stay on the map.
@@ -59,7 +59,7 @@ New: pin your own drive, publish it and go for the smoothest run. Plus spoken al
 
 ## Description
 
-3,932 of 4,000 characters. New: the custom drives and Leaderboard sections, the convoy, private stats and traffic signs lines, More custom drives under Premium, and two lines under Good to know.
+3,941 of 4,000 characters. New: the custom drives and Leaderboard sections, the convoy, private stats and traffic signs lines, More custom drives under Premium, and two lines under Good to know.
 
 ```
 CurveCrew is a driving app for people who take the long way home. It finds the good roads around the San Francisco Bay Area, warns you about speed cameras on the way, and shows you where the meet is.
@@ -84,7 +84,7 @@ Navigation
 • Turn-by-turn directions with standard, satellite and hybrid maps
 • A 3D preview of your route before you leave
 • Speed, limit and the next camera on your Lock Screen
-• Optional map layer of Bay Area stop signs, traffic lights and other signs. Many signs are missing.
+• Optional map layer of US stop signs and traffic lights, plus other signs in the Bay Area. Many are missing.
 
 Meets
 • Cars and coffee, track days, drift days, autocross and shows
@@ -135,7 +135,7 @@ CurveCrew is an independent app and is not affiliated with the City of San José
 
 ## Notes for Apple's reviewer
 
-3,999 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
+4,001 of 4,000 bytes. The 1.0 notes were shortened to make room for the new features.
 
 ```
 NEW IN 1.1
@@ -144,7 +144,7 @@ NEW IN 1.1
 3. Leaderboard: Garage > Leaderboard. Free and off until the user joins. Ranks weekly smoothness, and miles driven. Leaving deletes the totals. New accounts have no score until they drive.
 4. Convoys (Garage > Clubs and convoy) also show how far ahead or behind each member is, and say when one drops back or stops. No speeds are shown. Needs two moving phones.
 5. Private driving stats: Garage > Leaderboard > My drives, and each drive's page. Speed, hard braking, launches and corners, smoothness and "possible missed stops", from GPS. Only the driver sees them, and they never leave the phone. Empty until a drive is recorded.
-7. Drive tab > Map layers > Traffic signs and lights: free, off by default, Bay Area. Many signs are missing, and the app says so.
+7. Drive tab > Map layers > Traffic signs and lights: free, off by default. Stop signs and lights are US-wide, other signs Bay Area. Many are missing.
 Free accounts keep 3 saved drives and publish their first 3 free. Driving published drives is free.
 
 NO LOGIN NEEDED
@@ -158,7 +158,7 @@ HOW TO TEST
 - Camera list: Garage > person button > Cameras. Alerts need a moving device near a camera.
 - Twisties > "Bay Area roads by mood": five roads per mood free, the full list with Premium.
 - Meets: check-in only works at the meet.
-- Bike tab: trails not officially open to bikes are labeled.
+- Bike tab: unofficial trails are labeled.
 
 PREMIUM
 Garage > person button > CurveCrew Premium shows three subscriptions in one group and a lifetime non-consumable, with Restore purchases, Terms and Privacy policy. Locked features open the same page.
