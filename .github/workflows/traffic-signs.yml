@@ -26,7 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests, shots]
+        # "[memory]" in the commit message runs only the memory check.
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[memory]') && '["memory"]' || '["tests", "pictures", "memory"]') }}
     env:
       PART: ${{ matrix.part }}
     steps:
