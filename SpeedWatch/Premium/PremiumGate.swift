@@ -25,7 +25,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .ask: "Say what you're after (\"fast and twisty, no traffic, at night\") and get roads that fit, checked against live conditions. Up to 60 AI answers every 30 days; after that your phone picks the roads."
-        case .moods: "Over 100 Bay Area roads sorted by mood, area and distance, and the best ones for each car in your garage. Free shows the same five roads for each mood."
+        case .moods: "Backroads and scenic loops across the US, sorted by mood and distance, and the best ones near you for each car in your garage. Free shows five roads near you for each mood."
         case .courses: "Save as many of your own drives as you like, keep up to 50 published (10 new ones a day), and let others go for the course record. Free includes 3 saved drives and your first 3 published. Driving other people's is always free."
         case .coach: "Every corner of your runs graded: braking point, throttle and line, with trends across your runs."
         case .apex: "Combos, levels, personal bests and tips for smooth, clean corners on measured roads."
@@ -161,7 +161,10 @@ struct PaywallView: View {
     }
 
     @ViewBuilder private var plans: some View {
-        if store.products.isEmpty {
+        if AgeCheck.shared.isUnder13 {
+            Text("Premium isn't sold to children under 13.").font(.subheadline)
+                .frame(maxWidth: .infinity).padding().dashPanel()
+        } else if store.products.isEmpty {
             VStack(spacing: 10) {
                 if store.isLoading {
                     ProgressView("Getting prices from the App Store…")

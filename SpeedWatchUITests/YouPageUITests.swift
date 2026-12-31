@@ -96,7 +96,7 @@ final class YouPageUITests: XCTestCase {
     /// One long session like John's: maps and moods first, then Premium off and on from You.
     func test3_SwitchingToFreeAndBack() {
         openGarage(["-testPurchase", "YES"] + look + scenes)
-        for tab in ["Meets", "Drive", "Bike", "Twisties"] {
+        for tab in ["Social", "Drive", "Bike", "Twisties"] {
             app.tabBars.buttons[tab].tap()
             sleep(5)
             alive("on \(tab)")

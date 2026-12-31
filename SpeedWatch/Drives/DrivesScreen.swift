@@ -305,7 +305,7 @@ struct VehicleEditor: View {
                     }
                     .accessibilityIdentifier("vehicleBestRoads")
                 } footer: {
-                    Text("Ranks 112 Bay Area roads for the tires, wheels, suspension and power above.")
+                    Text("Ranks roads near you for the tires, wheels, suspension and power above.")
                 }
             }
             if !isNew {

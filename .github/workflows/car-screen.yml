@@ -1,0 +1,42 @@
+name: Car screens
+
+# Unit tests, CarPlay card and widget pictures, and the drive view on an external display.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/CarScreen/**'
+      - 'SpeedWatchWidgets/**'
+      - 'Shared/**'
+      - 'SpeedWatchTests/CarScreenTests.swift'
+      - 'tools/ci/car-screen-tests.sh'
+      - '.github/workflows/car-screen.yml'
+
+concurrency:
+  group: car-screen-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  car:
+    runs-on: ${{ matrix.runner }}   # GitHub drops a job after 15 minutes without a free Mac, so ask for both kinds
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel, macos-26]
+        # What TestFlight builds with. GitHub's Intel Macs had no Xcode 27 on 2026-12-30.
+        xcode: ['26.4']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode ${{ matrix.xcode }}
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=/Applications/Xcode_26.4.app
+          [ "${{ matrix.xcode }}" = 26.4 ] || XC=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+      - run: tools/ci/car-screen-tests.sh
+        env:
+          ONLY: ${{ matrix.xcode != '26.4' && 'CarScreenTests' || '' }}

@@ -12,6 +12,7 @@ on:
       - 'SpeedWatchUITests/DriveSummaryUITests.swift'
       - 'SpeedWatch/History/DriveSummary.swift'
       - 'SpeedWatch/Trip/DriveNotifier.swift'
+      - 'SpeedWatch/Recap/RecapReminder.swift'
       - 'tools/ci/tap-tests.sh'
       - '.github/workflows/place-tap.yml'
 

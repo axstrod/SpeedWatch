@@ -36,6 +36,11 @@ final class TripSession {
     private(set) var speedMph: Double?
     private(set) var nearestLimit: Int?
     private(set) var lastEvent: AlertEngine.Event?
+    /// "Camera 35 mph · 800 ft" while one is close; shown on a connected car screen.
+    private(set) var cameraAhead: String?
+    /// The last spoken heads-up that isn't a speed camera (school, police, crash...).
+    struct Notice: Equatable { var text: String; var at: Date }
+    private(set) var notice: Notice?
     /// Live trip stats for the drive cluster.
     private(set) var tripMiles = 0.0
     private(set) var movingSeconds = 0.0
@@ -89,14 +94,15 @@ final class TripSession {
         }
         extraState = ExtraAlertEngine.State()
         hazardState = HazardAlertEngine.State()
-        lastEvent = nil
+        lastEvent = nil; cameraAhead = nil; notice = nil
         tripMiles = 0; movingSeconds = 0; stoppedSeconds = 0; altitudeFt = nil
-        UIApplication.shared.isIdleTimerDisabled = !auto
+        UIApplication.shared.isIdleTimerDisabled = !auto || CarScreen.shared.isConnected
         location.start()
         isActive = location.isRunning
         if !isActive { UIApplication.shared.isIdleTimerDisabled = false }
         if isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
         if isActive { CrashDetector.shared.tripStarted() }
+        if isActive { RecapReminder.driveStarted() }      // no weekly recap in the middle of a drive
         if isActive && !auto { Task { await CrewDrives.shared.pingStart() } }   // auto starts ping via DriveNotifier
         if isActive {
             // Live driver reports (police, cyclists...) for spoken heads-ups.
@@ -123,10 +129,12 @@ final class TripSession {
         if isActive, kind == .car || kind == .motorcycle { ParkingStore.shared.tripEnded(at: location.fix) }
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
+        if isActive { RecapReminder.refresh(trips: history.trips, driving: false) }
         isActive = false
         autoStarted = false
         speedMph = nil
         nearestLimit = nil
+        cameraAhead = nil; notice = nil
         state = AlertEngine.State()
         log.info("trip stop")
     }
@@ -153,6 +161,7 @@ final class TripSession {
         tripMiles = recorder.miles
         movingSeconds = recorder.movingSeconds
         stoppedSeconds = recorder.stoppedSeconds
+        WidgetRefresh.moved(miles: tripMiles)
         altitudeFt = recorder.altitude.map { $0 * 3.28084 }
         let fix = AlertEngine.Fix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
                                   course: l.course, speed: l.speed)
@@ -175,10 +184,11 @@ final class TripSession {
             player.play(event)
             if case .overLimit = event { WatchBridge.shared.camera(text, over: true) } else { WatchBridge.shared.camera(text, over: false) }
         }
-        let ahead = store.nearest(to: l.coordinate, within: 800)
+        let ahead = store.nearestAhead(of: l, within: 800)
         let alertText = ahead.map { c in
             "Camera" + (c.speedLimitMph.map { " \($0) mph" } ?? "") + " · " + Units.distance(c.distance(from: l.coordinate))
         }
+        cameraAhead = alertText
         DriveLiveActivity.shared.update(speedMph: speedMph, limitMph: nearestLimit, over: isOver, alert: alertText)
         if let extra = ExtraAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, now: l.timestamp,
                                                  redLights: extras.redLights, schools: extras.schools,
@@ -187,12 +197,14 @@ final class TripSession {
             print("SpeedWatch EXTRA ALERT \(text)"); fflush(stdout)   // not counted as a camera ALERT by CI
             if case .redLight = extra { recorder.cameraPasses += 1 }
             player.say(text)
+            notice = Notice(text: text, at: l.timestamp)
         }
         if let hit = HazardAlertEngine.evaluate(lat: fix.lat, lng: fix.lng, course: l.course,
                                                 hazards: HazardStore.shared.hazards, state: &hazardState) {
             let text = HazardAlertEngine.text(for: hit.0, distance: hit.1)
             print("SpeedWatch REPORT ALERT \(text)"); fflush(stdout)
             player.say(text)
+            notice = Notice(text: text, at: l.timestamp)
         }
     }
 }

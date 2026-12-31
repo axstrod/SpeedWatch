@@ -113,6 +113,7 @@ struct TripRow: View {
             }
             Label("\(trip.startLabel) → \(trip.endLabel)", systemImage: trip.kind.icon)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            DriveWeatherLabel(weather: trip.weather)
             if trip.isBusiness {
                 Label(trip.purpose.isEmpty ? "Business" : trip.purpose, systemImage: "briefcase.fill")
                     .font(.caption2).foregroundStyle(.blue).lineLimit(1)
@@ -138,6 +139,8 @@ struct TripDetailView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                DriveReplaySection(trip: t)
+                DriveWeatherSection(trip: t, history: history)
                 SpeedRatingCard(trip: t)
                 DriveSmoothnessCard(trip: t)
                 DrivingDetailSections(trip: t) { e in
@@ -195,6 +198,8 @@ struct TripDetailView: View {
         .navigationTitle("Trip")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { trip = history.trip(id: id) }
+        // Weather can arrive while this is open; an edit here must not wipe it.
+        .onChange(of: history.trip(id: id)?.weather) { _, w in trip?.weather = w }
     }
 
     private var vehicleBinding: Binding<UUID?> {

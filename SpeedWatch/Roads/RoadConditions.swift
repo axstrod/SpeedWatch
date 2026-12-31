@@ -174,23 +174,42 @@ struct RoadVerdict: Equatable {
 // MARK: - Network
 
 /// Live data for the conditions card: NWS hourly forecast (no key) and
-/// Caltrans lane closures (state highways in Districts 4 and 5). Cached
+/// Caltrans lane closures (California state highways). Cached
 /// briefly so scrolling a list doesn't refetch.
 actor ConditionsService {
     static let shared = ConditionsService()
     private var forecastURLs: [String: URL] = [:]
     private var hourly: [URL: (Date, [ConditionsInput.Hour])] = [:]
-    private var closureFeed: (Date, [Closure])?
+    private var closureFeeds: [Int: (Date, [Closure])] = [:]
     private var chainFeed: (Date, [Closure])?
 
     struct Closure { var begin: CLLocationCoordinate2D; var end: CLLocationCoordinate2D; var text: String }
 
-    func input(for line: [CLLocationCoordinate2D]) async -> ConditionsInput {
+    /// Caltrans districts, as rough boxes (south, north, west, east). They overlap
+    /// on purpose: a road near an edge checks both.
+    private static let districts: [(id: Int, s: Double, n: Double, w: Double, e: Double)] = [
+        (1, 38.6, 42.1, -124.5, -122.3), (2, 39.6, 42.1, -123.2, -119.9), (3, 38.0, 40.3, -122.5, -119.8),
+        (4, 36.8, 38.95, -123.7, -121.1), (5, 34.3, 37.4, -122.5, -119.4), (6, 34.7, 37.8, -121.0, -117.6),
+        (7, 33.3, 34.95, -119.7, -117.6), (8, 33.4, 35.9, -117.9, -114.1), (9, 34.8, 38.8, -119.8, -115.6),
+        (10, 36.7, 38.95, -121.7, -119.1), (11, 32.5, 33.6, -117.7, -114.4), (12, 33.3, 34.0, -118.2, -117.4),
+    ]
+
+    static func districts(for line: [CLLocationCoordinate2D]) -> [Int] {
+        guard let a = line.first, let b = line.last else { return [] }
+        let pts = [a, line[line.count / 2], b]
+        return districts.filter { d in
+            pts.contains { $0.latitude >= d.s && $0.latitude <= d.n && $0.longitude >= d.w && $0.longitude <= d.e }
+        }.map(\.id)
+    }
+
+    /// `california` false skips Caltrans, which knows nothing about other states.
+    func input(for line: [CLLocationCoordinate2D], california: Bool = true) async -> ConditionsInput {
         var out = ConditionsInput()
         guard !line.isEmpty else { return out }
         let mid = line[line.count / 2]
         do { out.hours = try await hours(at: mid) } catch { out.weatherFailed = true }
-        if let feed = try? await closures() {
+        guard california else { return out }
+        if let feed = try? await closures(for: line) {
             out.closuresChecked = true
             out.closures = Self.matching(feed, line: line)
         }
@@ -201,7 +220,7 @@ actor ConditionsService {
 
     /// Closures and chain controls touching a road (for watched-road alerts).
     func alerts(for line: [CLLocationCoordinate2D]) async -> (checked: Bool, items: [String]) {
-        let feed = try? await closures()
+        let feed = try? await closures(for: line)
         let chains = await chainControls()
         return (feed != nil, Self.matching(feed ?? [], line: line) + Self.matching(chains, line: line, within: 400))
     }
@@ -289,19 +308,22 @@ actor ConditionsService {
         }
     }
 
-    private func closures() async throws -> [Closure] {
-        if let (at, c) = closureFeed, Date().timeIntervalSince(at) < 600 { return c }
+    private func closures(for line: [CLLocationCoordinate2D]) async throws -> [Closure] {
         var all: [Closure] = []
-        for (d, dd) in [("d4", "D04"), ("d5", "D05")] {
-            let url = URL(string: "https://cwwp2.dot.ca.gov/data/\(d)/lcs/lcsStatus\(dd).json")!
+        let districts = Self.districts(for: line)
+        guard !districts.isEmpty else { throw URLError(.unsupportedURL) }
+        for d in districts {
+            if let (at, c) = closureFeeds[d], Date().timeIntervalSince(at) < 600 { all += c; continue }
+            let url = URL(string: "https://cwwp2.dot.ca.gov/data/d\(d)/lcs/lcsStatusD\(String(format: "%02d", d)).json")!
             // A failed read must not look like "No closures", so it throws.
             let (data, response) = try await URLSession.shared.data(for: request(url))
             guard (response as? HTTPURLResponse)?.statusCode == 200, Self.isFeed(data) else { throw URLError(.badServerResponse) }
-            crashCount("closures \(d) \(data.count / 1_048_576) MB downloaded")
-            all += Self.parseClosures(data, now: Date())
-            crashCount("closures \(d) read")
+            crashCount("closures d\(d) \(data.count / 1_048_576) MB downloaded")
+            let c = Self.parseClosures(data, now: Date())
+            crashCount("closures d\(d) read")
+            closureFeeds[d] = (Date(), c)
+            all += c
         }
-        closureFeed = (Date(), all)
         return all
     }
 
@@ -362,6 +384,7 @@ struct ConditionsCard: View {
     /// Set to offer "Watch this road" (closure and chain-control alerts).
     var watchID: String?
     var watchName = ""
+    var california = true
     @State private var watch = RoadWatch.shared
     @State private var verdict: RoadVerdict?
     @State private var loading = false
@@ -375,7 +398,7 @@ struct ConditionsCard: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verdict?.call.rawValue ?? (loading ? "Checking…" : "Right now"))
                         .font(.headline).foregroundStyle(color)
-                    Text(verdict?.summary ?? "Weather, light, glare and closures")
+                    Text(verdict?.summary ?? (california ? "Weather, light, glare and closures" : "Weather, light and glare"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -392,7 +415,7 @@ struct ConditionsCard: View {
                 }
                 Text(footer).font(.caption2).foregroundStyle(.secondary)
             }
-            if let watchID, line.count > 1 {
+            if let watchID, california, line.count > 1 {
                 let on = watch.isWatched(watchID)
                 Button {
                     Task { await watch.toggle(id: watchID, name: watchName, line: line) }
@@ -412,9 +435,9 @@ struct ConditionsCard: View {
 
     private var footer: String {
         let when = checkedAt.map { "Checked \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
-        return when + ". National Weather Service forecast"
-            + (closuresChecked ? ", Caltrans closures and chain controls" : " (couldn't check Caltrans closures)")
-            + ", sun position. Surface and gravel aren't live: look before you commit."
+        let what = !california ? " and sun position. Closures aren't checked outside California: look at the state's 511 site."
+            : (closuresChecked ? ", Caltrans closures and chain controls" : " (couldn't check Caltrans closures)") + ", sun position."
+        return when + ". National Weather Service forecast" + what + " Surface and gravel aren't live: look before you commit."
     }
 
     private var icon: String {
@@ -426,7 +449,7 @@ struct ConditionsCard: View {
 
     private func refresh() async {
         loading = true
-        let input = await ConditionsService.shared.input(for: line)
+        let input = await ConditionsService.shared.input(for: line, california: california)
         verdict = RoadVerdict.make(input: input, line: line, cyclists: cyclists)
         checkedAt = Date()
         loading = false

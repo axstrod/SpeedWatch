@@ -36,6 +36,33 @@ final class ConvoyUITests: XCTestCase {
         save("convoy-map")
     }
 
+    func testLeaderSharesTheLinkAndPicksWhoJoins() {
+        let app = launch([])
+        XCTAssertTrue(app.buttons["Let in"].waitForExistence(timeout: 20))
+        app.buttons["convoyInvite"].tap()
+        let share = app.descendants(matching: .any)["shareConvoyLink"]
+        XCTAssertTrue(share.waitForExistence(timeout: 20))
+        save("convoy-invite")
+        for _ in 0..<4 where !app.segmentedControls["convoyVisibility"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.segmentedControls["convoyVisibility"].isHittable)
+        XCTAssertTrue(app.descendants(matching: .any)["convoyLinkLife"].firstMatch.exists)
+        save("convoy-controls")
+    }
+
+    func testLinkOpensTheInvite() {
+        let app = launch(["-SWConvoyDemo", "NO", "-SWInviteDemo", "YES"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30))
+        app.open(URL(string: "speedwatch://join#ABCDEFGHJK")!)
+        let title = app.staticTexts["Sunday Skyline run"]
+        if !title.waitForExistence(timeout: 20) {   // iOS may ask "Open in CurveCrew?"
+            let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+            if ask.exists { ask.tap() }
+        }
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["joinConvoy"].exists)
+        save("convoy-join")
+    }
+
     func testDriveMapShowsTheNearestFriends() {
         let app = launch(["-SWConvoyMap", "NO"])
         let line = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "alex 0.8 mi behind")).firstMatch

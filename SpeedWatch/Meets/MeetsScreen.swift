@@ -96,7 +96,10 @@ struct MeetsScreen: View {
                     ForEach(ev) { e in
                         NavigationLink(value: e.id) { EventRow(event: e, mine: mine) }
                     }
-                    Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus.circle.fill") }
+                    Button { newEvent = true } label: {
+                        Label(AgeCheck.shared.isMinor ? "Post a meet (18 and older)" : "Post a meet", systemImage: "plus.circle.fill")
+                    }
+                    .disabled(AgeCheck.shared.isMinor)   // it shows your handle, the place and the time
                         .accessibilityIdentifier("postMeet")
                 } header: {
                     Text("Upcoming")
@@ -137,14 +140,17 @@ struct MeetsScreen: View {
             }
             .appBackground()
             .navigationTitle("Meets")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Meet.self) { m in MeetDetailView(meet: m, model: model) }
             .navigationDestination(for: UUID.self) { id in EventDetailView(eventID: id, model: model) }
             .navigationDestination(isPresented: $showShows) { ShowCalendarScreen() }
             .sheet(isPresented: $newEvent) { NewEventSheet(model: model) }
             .fullScreenCover(isPresented: $showMap) { MeetsMapScreen(model: model, kindRaw: $kindRaw) }
             .toolbar {
+                ToolbarItem(placement: .principal) { SocialPicker() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
+                        .disabled(AgeCheck.shared.isMinor)
                 }
             }
             .onChange(of: AppRouter.shared.openMeetsMap, initial: true) { _, open in

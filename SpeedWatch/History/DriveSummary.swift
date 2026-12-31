@@ -3,7 +3,8 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// Opens the "Drive Summary" popup when a "Drive saved" notification is tapped.
+/// Opens the "Drive Summary" popup when a "Drive saved" notification is tapped,
+/// the weekly recap when that one is, and a convoy invite when its link is.
 ///
 /// The popup lives in its own window on top of the app: SwiftUI drops a sheet
 /// asked for while another one is open, and the tap can arrive on any screen
@@ -13,20 +14,30 @@ import UIKit
 final class DriveSummaryPresenter {
     static let shared = DriveSummaryPresenter()
 
-    /// Drive waiting to be shown. RootView shows it once the load-in is over.
-    private(set) var pending: UUID?
+    enum Page: Equatable {
+        case drive(UUID)
+        /// The recap for the week with this key (WeeklyRecap.key).
+        case recap(String)
+        /// A convoy invite link with this code.
+        case convoy(String)
+    }
+
+    /// Page waiting to be shown. RootView shows it once the load-in is over.
+    private(set) var pending: Page?
     private(set) var isShowing = false
     @ObservationIgnored private var window: UIWindow?
 
-    func open(_ id: UUID) { pending = id }
+    func open(_ id: UUID) { pending = .drive(id) }
+    func openRecap(_ week: String) { pending = .recap(week) }
+    func openConvoy(_ code: String) { pending = .convoy(code) }
 
     /// Shows the waiting drive, or closes the popup when something urgent (the crash countdown) needs the screen.
     func update(splash: Bool, crashAlert: Bool) {
         if crashAlert { close(); return }
-        guard !splash, let id = pending, let scene = Self.scene() else { return }
+        guard !splash, let page = pending, let scene = Self.scene() else { return }
         close()
         pending = nil
-        let host = UIHostingController(rootView: DriveSummaryWindowRoot(id: id) { [weak self] in self?.close() })
+        let host = UIHostingController(rootView: DriveSummaryWindowRoot(page: page) { [weak self] in self?.close() })
         host.view.backgroundColor = .clear
         let w = UIWindow(windowScene: scene)
         w.windowLevel = .normal + 1
@@ -59,7 +70,7 @@ struct DriveSummaryHost: ViewModifier {
     @State private var presenter = DriveSummaryPresenter.shared
     @State private var crash = CrashDetector.shared
 
-    private struct Gate: Equatable { var pending: UUID?; var splash, crash: Bool }
+    private struct Gate: Equatable { var pending: DriveSummaryPresenter.Page?; var splash, crash: Bool }
 
     func body(content: Content) -> some View {
         content.onChange(of: Gate(pending: presenter.pending, splash: splash, crash: crash.isAlerting), initial: true) { _, g in
@@ -70,7 +81,7 @@ struct DriveSummaryHost: ViewModifier {
 
 /// Clear window content that slides the sheet up, with the app's own look.
 private struct DriveSummaryWindowRoot: View {
-    let id: UUID
+    let page: DriveSummaryPresenter.Page
     let onClose: () -> Void
     @State private var open = false
     @State private var look = Appearance.shared
@@ -82,7 +93,7 @@ private struct DriveSummaryWindowRoot: View {
             .ignoresSafeArea()
             .onAppear { open = true }
             .sheet(isPresented: $open, onDismiss: onClose) {
-                DriveSummaryView(history: AppModel.shared.trip.history, id: id)
+                content
                     .tint(look.accent)
                     .fontDesign(look.font.design)
                     .fontWeight(look.weight.fontWeight)
@@ -90,6 +101,15 @@ private struct DriveSummaryWindowRoot: View {
                     .preferredColorScheme(night.isActive ? .dark : look.scheme(for: displayMode))
                     .colorMultiply(night.isActive ? night.multiply : .white)
             }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch page {
+        case .drive(let id): DriveSummaryView(history: AppModel.shared.trip.history, id: id)
+        case .recap(let key): WeeklyRecapSheet(history: AppModel.shared.trip.history, week: WeeklyRecap.week(key: key))
+        case .convoy(let code): JoinConvoySheet(door: .code(code))
+        }
     }
 }
 
@@ -136,6 +156,8 @@ struct DriveSummaryView: View {
                 }
                 .padding(.vertical, 6)
             }
+            DriveReplaySection(trip: t)
+            DriveWeatherSection(trip: t, history: history)
             Section("Details") {
                 LabeledContent("Date", value: t.start.formatted(date: .abbreviated, time: .omitted))
                 LabeledContent("Time", value: "\(t.start.formatted(date: .omitted, time: .shortened)) – \(t.end.formatted(date: .omitted, time: .shortened))")

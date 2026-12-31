@@ -1,0 +1,45 @@
+name: Photo feed
+
+# The photo feed: database rules and photo-check rules on Linux, the app on Macs.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Community/Feed*.swift'
+      - 'SpeedWatch/Community/ReviewScreen.swift'
+      - 'SpeedWatch/Community/Community*.swift'
+      - 'SpeedWatchTests/FeedTests.swift'
+      - 'SpeedWatchUITests/FeedUITests.swift'
+      - 'supabase/migrations/0024_photo_feed.sql'
+      - 'supabase/functions/photo-check/**'
+      - 'tools/ci/feed-tests.sh'
+      - '.github/workflows/feed.yml'
+
+concurrency:
+  group: feed-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: supabase/tests/scratch.sh photo_feed.py
+      - run: npx --yes deno@2 test supabase/tests/photo_check_test.ts
+  app:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [unit, shots]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/feed-tests.sh

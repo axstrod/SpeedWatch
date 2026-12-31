@@ -11,14 +11,14 @@ enum RoadMoodEntity: String, AppEnum {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Kind of road" }
     static var caseDisplayRepresentations: [RoadMoodEntity: DisplayRepresentation] {
         [.calm: "Calm and scenic", .views: "Mountain views", .twisty: "Twisty", .coast: "Coast",
-         .redwoods: "Redwoods", .flowing: "Open and flowing", .wine: "Wine country", .quiet: "Least traffic",
+         .redwoods: "Forest", .flowing: "Open and flowing", .wine: "Wine country", .quiet: "Least traffic",
          .lights: "Night views"]
     }
 }
 
 struct FindRoadIntent: AppIntent {
     static var title: LocalizedStringResource = "Find a road"
-    static var description = IntentDescription("Opens Bay Area roads for the kind of drive you want.")
+    static var description = IntentDescription("Opens roads near you for the kind of drive you want.")
     static var openAppWhenRun = true
 
     @Parameter(title: "Kind of road", default: .twisty)
@@ -31,10 +31,9 @@ struct FindRoadIntent: AppIntent {
         AppRouter.shared.openBayArea = true
         let m = RoadMood(rawValue: mood.rawValue) ?? .twisty
         guard Premium.isActive else {
-            return .result(dialog: "Here are \(BayAreaRoads.shared.preview(for: m).count) \(m.title.lowercased()) roads to try. Premium has them all.")
+            return .result(dialog: "Here are some \(m.title.lowercased()) roads to try. Premium has them all.")
         }
-        let n = BayAreaRoads.shared.count(m)
-        return .result(dialog: "Here are \(n) \(m.title.lowercased()) roads.")
+        return .result(dialog: "Here are \(m.title.lowercased()) roads near you.")
     }
 }
 
@@ -120,6 +119,50 @@ struct StartDriveIntent: AppIntent {
         AppModel.shared.trip.start()
         let said = AppModel.shared.trip.isActive ? "Drive started. Camera alerts are on." : "Allow location for CurveCrew to start a drive."
         return .result(dialog: "\(said)")
+    }
+}
+
+/// For a Shortcuts automation ("When CarPlay connects"): starts the drive and
+/// puts the drive card on the CarPlay Dashboard without opening the app. Being a
+/// LiveActivityIntent is what lets iOS show the card from the background.
+struct StartCarDriveIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Start a drive in the car"
+    static var description = IntentDescription("Starts camera alerts and shows the drive on the CarPlay Dashboard, without opening CurveCrew. Made for a \"CarPlay connects\" automation.")
+    static var openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let app = AppModel.shared
+        if app.trip.isActive {          // started on its own: just add the card
+            DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title)
+            return .result(dialog: "Your drive is on the car screen.")
+        }
+        // iOS gives no location to a drive started in the background on "While Using".
+        guard app.trip.location.auth == .always else {
+            return .result(dialog: "Set Location to Always for CurveCrew in Settings, or open CurveCrew and start the drive there.")
+        }
+        // Ends by itself after parking, unless automatic drives are off.
+        app.trip.start(auto: app.autoDrive.isEnabled)
+        guard app.trip.isActive else { return .result(dialog: "CurveCrew couldn't start a drive.") }
+        if app.trip.autoStarted { Task { await CrewDrives.shared.pingStart() } }
+        return .result(dialog: "Drive started. Camera alerts are on.")
+    }
+}
+
+/// The other half: "When CarPlay disconnects".
+struct EndDriveIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "End the drive"
+    static var description = IntentDescription("Ends and saves the drive.")
+    static var openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let app = AppModel.shared
+        guard app.trip.isActive else { return .result(dialog: "No drive is running.") }
+        if app.run.isActive { return .result(dialog: "Finish your run in CurveCrew first.") }
+        if app.nav.phase == .navigating || app.nav.phase == .arrived { app.nav.end() }
+        if app.trip.isActive { app.trip.stop() }
+        return .result(dialog: "Drive saved.")
     }
 }
 

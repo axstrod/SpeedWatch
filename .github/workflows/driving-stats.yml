@@ -6,8 +6,12 @@ on:
   push:
     paths:
       - 'SpeedWatch/History/**'
+      - 'SpeedWatch/Recap/**'
       - 'SpeedWatch/Resources/*.bin'
       - 'SpeedWatchTests/DrivingStatsTests.swift'
+      - 'SpeedWatchTests/WeeklyRecapTests.swift'
+      - 'SpeedWatchTests/DriveReplayTests.swift'
+      - 'SpeedWatch/Navigation/Flyover.swift'
       - 'tools/ci/driving-stats-tests.sh'
       - '.github/workflows/driving-stats.yml'
 

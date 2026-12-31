@@ -226,6 +226,7 @@ struct MyDrivingSections: View {
                 LabeledContent("Over-limit warnings", value: "\(s.overLimit)")
             }
         } header: { Text("Your driving") } footer: { Text(DrivingText.privacy) }
+        .task { await DriveWeatherService.shared.fill(history) }
 
         if s.detailed > 0 {
             Section {
@@ -241,6 +242,8 @@ struct MyDrivingSections: View {
         }
 
         Section {
+            NavigationLink { WeeklyRecapScreen(history: history) } label: { Label("Weekly recap", systemImage: "calendar") }
+                .accessibilityIdentifier("weeklyRecap")
             NavigationLink { StopSignScreen(history: history) } label: { Label("Stop signs and lights map", systemImage: "map") }
                 .accessibilityIdentifier("stopSignMap")
         } footer: { Text(DrivingText.stopNote) }

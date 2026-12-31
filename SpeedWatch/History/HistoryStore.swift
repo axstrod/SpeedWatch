@@ -63,6 +63,7 @@ final class HistoryStore {
         Task {
             await fillAddresses(for: trip.id)
             await repairGaps(for: trip.id)
+            if url != nil { await DriveWeatherService.shared.update(trip.id, in: self) }
         }
     }
 
@@ -88,6 +89,7 @@ final class HistoryStore {
     func delete(_ ids: Set<UUID>) {
         trips.removeAll { ids.contains($0.id) }
         save()
+        if url != nil { RecapReminder.refresh(trips: trips, driving: AppModel.shared.trip.isActive) }
     }
 
     #if DEBUG
@@ -169,9 +171,12 @@ final class HistoryStore {
     }
 
     private func fillAddresses(for id: UUID) async {
-        guard var t = trip(id: id) else { return }
-        t.startAddress = await address(t.startLat, t.startLng)
-        t.endAddress = await address(t.endLat, t.endLng)
+        guard let old = trip(id: id) else { return }
+        let from = await address(old.startLat, old.startLng)
+        let to = await address(old.endLat, old.endLng)
+        guard var t = trip(id: id) else { return }      // it may have changed meanwhile
+        t.startAddress = from
+        t.endAddress = to
         if t.startAddress != nil || t.endAddress != nil { update(t) }
     }
 

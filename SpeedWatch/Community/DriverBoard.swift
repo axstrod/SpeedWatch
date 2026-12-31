@@ -277,9 +277,32 @@ extension HistoryStore {
             x.lights = [10, 34, 60, 101].map { .init(t: path[$0][2], lat: path[$0][0], lng: path[$0][1], wait: $0 == 34 ? 41 : 0) }
             return TripRecord(start: start, end: start + d.2 * 100, miles: d.2, startLat: 0, startLng: 0, endLat: 0, endLng: 0,
                               startAddress: d.0, endAddress: d.1, maxSpeedMph: d.4, path: path,
-                              movingSeconds: d.2 * 88, stoppedSeconds: d.2 * 12, smooth: d.3, smoothInputs: 60, turns: 20, detail: x)
+                              movingSeconds: d.2 * 88, stoppedSeconds: d.2 * 12, smooth: d.3, smoothInputs: 60, turns: 20, detail: x,
+                              weather: DriveWeather(samples: [.init(t: 0, tempF: 57, text: "Fog/Mist", windMph: 6, visibilityMiles: 2, humidity: 93, measured: start),
+                                                              .init(t: 400, tempF: 66, text: "Partly Cloudy", windMph: 11, gustMph: 21, humidity: 58, measured: start)], final: true))
         })
         return h
+    }()
+
+    /// A made-up drive up a real road (Mount Hamilton Road), at 33 mph with one stop.
+    static let replayDemo: TripRecord = {
+        let road = RoadStore(cacheName: nil).roads.first { $0.id == "rd-130" }?.geometry?.points ?? []
+        let line = FlyoverPath(points: road)
+        var t = boardDemo.trips[0]
+        t.path = stride(from: 0.0, to: min(line.total, 9000), by: 30).map { (m: Double) -> [Double] in
+            let p = line.point(at: m), wait = m > 3000 ? 40.0 : 0
+            return [p[0], p[1], m / 15 + wait]
+        }
+        t.startAddress = "Alum Rock"; t.endAddress = "Mount Hamilton Road"
+        t.detail?.lights = []
+        // Close together, so a picture is likely to catch one.
+        let kinds: [DriveDetail.Kind] = [.brake, .corner, .launch]
+        t.detail?.events = (0..<9).compactMap { (i: Int) -> DriveDetail.Event? in
+            let s = 30 + Double(i) * 13
+            guard let p = t.path.last(where: { $0[2] <= s }) else { return nil }
+            return DriveDetail.Event(kind: kinds[i % 3], t: s, lat: p[0], lng: p[1], value: 0.42)
+        }
+        return t
     }()
 }
 #endif

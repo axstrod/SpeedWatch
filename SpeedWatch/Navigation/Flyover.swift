@@ -76,6 +76,8 @@ final class FlyoverPlayer {
 
     let path: FlyoverPath
     let destinationName: String
+    /// Set for a replay: the car follows the drive's own times instead of a steady speed.
+    let timeline: ReplayTimeline?
     private(set) var mode: Mode = .chase
 
     func setMode(_ m: Mode) {
@@ -89,6 +91,9 @@ final class FlyoverPlayer {
     /// controls read `shownAlong`, which changes at most 8 times a second.
     @ObservationIgnored private(set) var along = 0.0
     private(set) var shownAlong = 0.0
+    /// Replay only: seconds into the drive.
+    @ObservationIgnored private(set) var clock = 0.0
+    private(set) var shownClock = 0.0
     private(set) var isPlaying = false
     var speed = 4.0
     private(set) var camera: MapCamera
@@ -101,8 +106,9 @@ final class FlyoverPlayer {
     @ObservationIgnored private var heading: Double?
     @ObservationIgnored private var lastShown: CFTimeInterval = 0
 
-    init(path: FlyoverPath, destinationName: String) {
+    init(path: FlyoverPath, destinationName: String, timeline: ReplayTimeline? = nil) {
         self.path = path
+        self.timeline = timeline
         self.destinationName = destinationName
         camera = Self.camera(for: path, at: 0, mode: .chase)
         let p = path.point(at: 0)
@@ -112,9 +118,15 @@ final class FlyoverPlayer {
     /// Simulated speed in mph for the dashboard readout.
     var displayMph: Double { Self.baseMps * 2.236936 * (isPlaying ? 1 : 0) }
 
+    /// The recorded speed at this moment of a replay.
+    var replayMph: Double { timeline?.mph(at: shownClock) ?? 0 }
+
     var progress: Double { path.total > 0 ? along / path.total : 0 }
-    var shownProgress: Double { path.total > 0 ? shownAlong / path.total : 0 }
-    var finished: Bool { along >= path.total }
+    var shownProgress: Double {
+        if let timeline { return shownClock / timeline.duration }
+        return path.total > 0 ? shownAlong / path.total : 0
+    }
+    var finished: Bool { timeline.map { clock >= $0.duration } ?? (along >= path.total) }
     var coordinate: CLLocationCoordinate2D {
         let p = path.point(at: along); return .init(latitude: p[0], longitude: p[1])
     }
@@ -131,14 +143,19 @@ final class FlyoverPlayer {
         lastFrame = nil
     }
 
-    func pause() { isPlaying = false; link?.invalidate(); link = nil; shownAlong = along }
+    func pause() { isPlaying = false; link?.invalidate(); link = nil; shownAlong = along; shownClock = clock }
     func toggle() { isPlaying ? pause() : play() }
 
     func seek(toFraction f: Double) {
-        along = path.total * min(max(0, f), 1)
+        if let timeline {
+            clock = timeline.duration * min(max(0, f), 1)
+            along = timeline.along(at: clock)
+        } else {
+            along = path.total * min(max(0, f), 1)
+        }
         heading = nil                                  // jump straight to the new direction
         updateCamera(dt: 0)
-        shownAlong = along
+        shownAlong = along; shownClock = clock
     }
 
     /// Called every screen frame while playing: move a little and turn smoothly.
@@ -146,9 +163,14 @@ final class FlyoverPlayer {
         let now = l.timestamp
         let dt = lastFrame.map { min(0.1, now - $0) } ?? 0
         lastFrame = now
-        along = min(path.total, along + Self.baseMps * speed * dt)
+        if let timeline {
+            clock = timeline.advance(clock, by: dt, speed: speed)
+            along = timeline.along(at: clock)
+        } else {
+            along = min(path.total, along + Self.baseMps * speed * dt)
+        }
         updateCamera(dt: dt)
-        if now - lastShown > 0.125 { lastShown = now; shownAlong = along }
+        if now - lastShown > 0.125 { lastShown = now; shownAlong = along; shownClock = clock }
         if finished { pause() }
     }
 

@@ -13,7 +13,9 @@ struct YouScreen: View {
     @AppStorage(DriveLiveActivity.defaultsKey) private var liveActivity = true
     @AppStorage(Leaderboards.postKey) private var postScores = true
     @AppStorage(AIConsent.defaultsKey) private var aiConsent = ""
+    @AppStorage(PhotoCheckChoice.key) private var photoCheck = ""
     var community: Community = .shared
+    @State private var review = ReviewStore.shared
 
     var body: some View {
         let _ = crashCount("You")
@@ -71,6 +73,12 @@ struct YouScreen: View {
                     }
                     .accessibilityIdentifier("youAccount")
                     .crashNote("You row youAccount")
+                    if review.isAdmin {
+                        NavigationLink { ReviewScreen() } label: {
+                            Label("Review", systemImage: "flag").badge(review.waiting)
+                        }
+                        .accessibilityIdentifier("youReview")
+                    }
                 }
 
                 Section("Driving") {
@@ -147,6 +155,11 @@ struct YouScreen: View {
                     }
                     .accessibilityIdentifier("liveActivityToggle")
                     .crashNote("You row liveActivityToggle")
+                    NavigationLink { CarScreenSettings() } label: {
+                        Label("Car screens: CarPlay, HDMI, AirPlay", systemImage: "display")
+                    }
+                    .accessibilityIdentifier("youCarScreens")
+                    .crashNote("You row youCarScreens")
                     Toggle(isOn: $spatialCoDriver) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -169,12 +182,25 @@ struct YouScreen: View {
                     }
                     .accessibilityIdentifier("aiConsent")
                     .crashNote("You row aiConsent")
-                    Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one. Your private driving stats (speed, hard braking, launches and corners, possible missed stops, traffic lights) are worked out here and never sent.")
-                    Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
-                    Text("Your account is created when you first post or check in. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
+                    Picker(selection: $photoCheck) {
+                        if photoCheck.isEmpty { Text("Ask when I post").tag("") }
+                        Text("AI").tag(PhotoCheckChoice.ai.rawValue)
+                        Text("A person").tag(PhotoCheckChoice.person.rawValue)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Who checks your feed photos").foregroundStyle(.primary)
+                            Text(PhotoCheckChoice.explanation)
+                        }
+                    }
+                    .accessibilityIdentifier("photoCheck")
+                    Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one. Your private driving stats (speed, hard braking, launches and corners, possible missed stops, traffic lights) and replays are worked out here and never sent. To show the weather during a drive, the phone sends the National Weather Service the time and one to three places along it, each rounded to within about 2 miles, without your account.")
+                    Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions, car, road and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
+                    Text("Your account is created the first time you need the server: posting, checking in, asking for an AI answer or loading roads near you. It has no name or email until you add them. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
+                    Text("Your age group (\(AgeCheck.shared.bracket?.title ?? "not known yet")) stays on this phone and is never sent to CurveCrew's server. Where the law calls for it, the app gets it from Apple. Otherwise it asks your birth year once, before you first post or join something. Under 13, community features are off. Under 18, you also can't tell clubs you started driving, post your own meet, or use public convoys.")
                     Text("Buying Premium doesn't need an account. If you have one, the server keeps which plan you bought and when it ends, so AI answers work. Payment details stay with Apple.")
                     Text("Location is used while you record or navigate, for automatic drive detection if you turn it on, and to confirm you're at a meet when you check in. Meet check-ins share only that you're there, never your live position.")
-                    Text("Road leaderboards get your handle and smoothness score for built-in routes. The weekly Leaderboard is off until you join: then it gets your handle, car, and weekly miles, driving time, number of drives and average smoothness, and leaving deletes them. Neither gets speeds, routes or positions. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when it ends.")
+                    Text("To list roads near you, the app asks CurveCrew's server for the map squares around you, or around a place you search for. Each is about 60 miles across. The server keeps which squares your account asked for, and a scrambled form of your network address, for up to 30 days, to stop the list being copied. It doesn't get your exact position for this.")
+                    Text("Road leaderboards get your handle and smoothness score for built-in routes. The weekly Leaderboard is off until you join: then it gets your handle, car, and weekly miles, driving time, number of drives and average smoothness, and leaving deletes them. Neither gets speeds, routes or positions. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when you leave, pause or it ends. Anyone with a convoy's invite link can see its name, the leader's handle, how many people are in it and the area the leader typed. A public convoy shows the same, plus the leader's car, to every CurveCrew user. Neither shows where anyone is.")
                     Text("Custom drives stay on this phone until you publish one. Then the server stores its name, note, road, pins, length, corners and usual driving time, and other users see them with your handle. Opening Custom drives sends your position to find published drives nearby; it isn't saved.")
                     Text("Finishing a published drive puts your score on its leaderboard unless you switch that off first. The server keeps your best smoothness, how many runs you sent, and when your best and latest runs were. Others see your handle, car, best score and its date. Your speed and how long a run took are never sent. You can take your score off, and stopping publishing deletes the drive and its leaderboard. We keep a count of drives you've published, because the first 3 are free.")
                     Link("Manage or cancel subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)

@@ -101,8 +101,17 @@ enum DataCredits {
             Source(name: "California Department of Transportation (Caltrans)", what: "Traffic lights, beacons and stops on state highways. CC BY 4.0, adapted.",
                    link: ("CC BY 4.0", ccBy)),
         ]),
+        Group(title: "Backroads across the US", sources: [
+            Source(name: "US Census Bureau", what: "Road lines and names, from TIGER/Line® Shapefiles, 2026 and 2025."),
+            Source(name: "Federal Highway Administration", what: "Road surface, traffic counts, posted limits and who owns the road (HPMS, 2024)."),
+            Source(name: "US Forest Service", what: "Forest roads: surface, seasons and public access."),
+            Source(name: "Bureau of Land Management", what: "Public roads on BLM land."),
+            Source(name: "US Geological Survey", what: "Elevation, place names, parks and boundaries, and park roads."),
+            Source(name: "© ESA WorldCover project 2021", what: "Forest, farmland and towns. Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. CC BY 4.0, adapted.",
+                   link: ("CC BY 4.0", ccBy)),
+        ]),
         Group(title: "Weather, closures and elevation", sources: [
-            Source(name: "National Weather Service", what: "Forecasts."),
+            Source(name: "National Weather Service", what: "Forecasts, and the weather during your drives."),
             Source(name: "Caltrans", what: "Road closures and chain controls."),
             Source(name: "Open-Meteo (Copernicus DEM) and USGS", what: "Elevation."),
         ]),

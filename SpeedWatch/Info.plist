@@ -31,7 +31,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>Detects when you start driving so trips are recorded automatically.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a car you spotted so CurveCrew can name it.</string>
+	<string>Take photos to post in the feed, or of a car you spotted so CurveCrew can name it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Saves your edited car photos from the Photo studio to your library.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
@@ -51,6 +51,15 @@
 					<string>CarPlay</string>
 					<key>UISceneDelegateClassName</key>
 					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
+				</dict>
+			</array>
+			<key>UIWindowSceneSessionRoleExternalDisplayNonInteractive</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Car screen</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).CarScreenSceneDelegate</string>
 				</dict>
 			</array>
 		</dict>

@@ -7,6 +7,7 @@
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
+  asc.py associated-domains           let curvecrew.com links open the app (turns on one App ID capability)
   asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
   asc.py year-code                    one free year code for one person, ends without charging; shows it if it exists
   asc.py year-code-off                expire the unused codes of that batch; redeemed ones stay valid
@@ -348,6 +349,24 @@ def listing(path):
     print("Apple's age rating is now", now.get("appStoreAgeRating"))
     if problems:
         raise ApiError("not saved: " + ", ".join(problems))
+
+
+def associated_domains():
+    """Lets curvecrew.com links open the app. Only adds the capability; the app's
+    entitlement and the site's apple-app-site-association file do the rest."""
+    # The filter also matches longer ids, such as the widgets'.
+    ids = [b["id"] for b in get("/v1/bundleIds", filter__identifier=BUNDLE, limit=50)["data"] if b["attributes"]["identifier"] == BUNDLE]
+    if not ids:
+        raise ApiError("no App ID " + BUNDLE)
+
+    def on():
+        return "ASSOCIATED_DOMAINS" in [c["attributes"]["capabilityType"] for c in get(f"/v1/bundleIds/{ids[0]}/bundleIdCapabilities")["data"]]
+    if on():
+        return print("Associated Domains is already on")
+    call("POST", "/v1/bundleIdCapabilities", {"data": {
+        "type": "bundleIdCapabilities", "attributes": {"capabilityType": "ASSOCIATED_DOMAINS", "settings": []},
+        "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": ids[0]}}}}})
+    print("Associated Domains is", "on" if on() else "STILL OFF")
 
 
 def lifetime_codes():
@@ -802,7 +821,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"year-code": year_code, "year-code-off": year_code_off, "review-draft": review_draft, "review-submit": review_submit,
+COMMANDS = {"associated-domains": associated_domains, "year-code": year_code, "year-code-off": year_code_off, "review-draft": review_draft, "review-submit": review_submit,
             "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes, "lifetime-codes-off": lifetime_codes_off,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}

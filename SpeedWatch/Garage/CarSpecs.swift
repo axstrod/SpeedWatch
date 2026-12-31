@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 
 /// What a car rolls on and how it sits: tires, wheels, suspension, clearance,
@@ -295,8 +296,12 @@ enum CarRoadMatch {
 
     /// Every road, best match for this car first.
     @MainActor
-    static func rank(_ catalog: BayAreaRoads, specs: CarSpecs, kind: VehicleKind = .car, mood: RoadMood? = nil, month: Int = Calendar.current.component(.month, from: Date())) -> [CarRoadPick] {
+    static func rank(_ catalog: BayAreaRoads, specs: CarSpecs, kind: VehicleKind = .car, mood: RoadMood? = nil, near: CLLocationCoordinate2D? = nil, month: Int = Calendar.current.component(.month, from: Date())) -> [CarRoadPick] {
         let picks: [CarRoadPick] = catalog.roads
+            .filter { r in
+                guard let near else { return r.found == nil }
+                return (catalog.distanceMi(r, from: near) ?? .infinity) <= 100
+            }
             .filter { r in mood.map { r.moods.contains($0) } ?? true }
             .map { r in CarRoadPick(road: r, fit: fit(r, shape: catalog.shapes[r.id], specs: specs, kind: kind, month: month)) }
         return picks.sorted { a, b in

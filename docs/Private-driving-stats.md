@@ -1,4 +1,4 @@
-# Private driving stats (version 1.1)
+# Private driving stats (version 1.1, weather and replay in 1.2)
 
 Free. **Garage > Leaderboard > My drives**, and on every drive (Drives > All drives > a drive, and the Drive Summary popup).
 
@@ -10,7 +10,15 @@ Free. **Garage > Leaderboard > My drives**, and on every drive (Drives > All dri
 - **Each drive:** speed chart, list of moments, and marks on its map.
 - **Stop signs and lights map:** every sign and light the app knows.
 
-Nothing here is sent, and none of it changes the smoothness score or the leaderboard. The sign and light maps are inside the app, so
+- **Weather during the drive (1.2):** temperature, sky, wind, visibility and humidity from the nearest National Weather Service station,
+  saved with the drive and shown in Your top drives and the drive's page. Under 30 minutes gets one reading, longer drives get three.
+  The service keeps 7 days, so older drives can't get any. The phone sends the time and a place rounded to 0.05 degrees (within about
+  2 miles), with no account. `History/DriveWeather.swift`.
+- **Watch replay (1.2):** plays the recorded drive with its real speeds and stops: Whole route, Backside, First person or Bird view,
+  1x to 60x, with the clock, speed, weather and hard moments. Only on the phone. `History/DriveReplay.swift`.
+  Drives from before timed paths can't be replayed.
+
+Apart from the weather lookup nothing here is sent, and none of it changes the smoothness score or the leaderboard. The sign and light maps are inside the app, so
 looking one up sends no position. Drives recorded before this version only have speed, time and smoothness.
 
 Sources and licenses: `tools/stops/README.md`. Tests: `SpeedWatchTests/DrivingStatsTests.swift`.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Unit tests on the newest installed iPhone simulator. Prints only what failed
-# and the totals; the whole log is in unit.log.
+# and the totals; the whole log is in unit.log. ONLY=SpeedWatchTests/Name runs one group.
 set -uo pipefail
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -10,7 +10,7 @@ print(next(dev["udid"] for k in reversed(ios) for dev in d[k] if dev["name"].sta
 ')
 echo "Simulator $UDID"
 xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch \
-  -destination "id=$UDID" -derivedDataPath build -only-testing:SpeedWatchTests \
+  -destination "id=$UDID" -derivedDataPath build -only-testing:"${ONLY:-SpeedWatchTests}" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
   > unit.log 2>&1
 status=$?
