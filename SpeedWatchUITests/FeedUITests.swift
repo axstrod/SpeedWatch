@@ -13,6 +13,8 @@ final class FeedUITests: XCTestCase {
 
     private func open(_ age: String) {
         app.launchArguments = ["-SWTab", "feed", "-SWFeedDemo", "YES", "-myScenes", "jdm"] + (age.isEmpty ? [] : ["-feedAgeOK", age])
+        // The simulator can read the test bundle, so the app shows real photos without carrying them.
+        app.launchEnvironment["SWFeedPhotos"] = Bundle(for: FeedUITests.self).resourcePath ?? ""
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 8) { allow.tap() }
@@ -20,17 +22,23 @@ final class FeedUITests: XCTestCase {
 
     func testFeedCommentsReportAndReview() {
         open("yes")
-        let name = app.staticTexts["k20_kev"].firstMatch
+        let name = app.staticTexts["e30_andre"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 60))
         XCTAssertTrue(app.tabBars.buttons["Social"].isSelected)
+        XCTAssertTrue(app.staticTexts["1991 BMW 318is"].exists)
         save("feed")
+        app.swipeUp()
+        save("feed-2")
+        app.swipeUp()
+        save("feed-3")
+        app.swipeDown(); app.swipeDown(); app.swipeDown()
         let like = app.buttons["feedLike"].firstMatch
         XCTAssertTrue(like.label.contains("48"), like.label)
         like.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'feedLike' AND label CONTAINS '47'")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["feedOptions"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Report photo"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Block k20_kev"].exists)
+        XCTAssertTrue(app.buttons["Block e30_andre"].exists)
         app.buttons["Report photo"].tap()
         XCTAssertTrue(app.buttons["Nudity or an intimate photo"].waitForExistence(timeout: 5))
         save("feed-report")
@@ -63,7 +71,7 @@ final class FeedUITests: XCTestCase {
     func testAgeIsAskedFirst() {
         open("")
         XCTAssertTrue(app.staticTexts["What year were you born?"].waitForExistence(timeout: 60))
-        XCTAssertFalse(app.staticTexts["k20_kev"].exists)
+        XCTAssertFalse(app.staticTexts["e30_andre"].exists)
         XCTAssertFalse(app.buttons["feedPost"].exists)
         save("feed-age")
     }

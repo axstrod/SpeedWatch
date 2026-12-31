@@ -55,7 +55,8 @@ struct FeedScreen: View {
                 ToolbarItem(placement: .principal) { SocialPicker() }
                 if ageOK == "yes" {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { composing = true } label: { Label("Post a photo", systemImage: "camera.badge.plus") }
+                        Button("Post") { composing = true }
+                            .accessibilityLabel("Post a photo")
                             .accessibilityIdentifier("feedPost")
                     }
                 }
