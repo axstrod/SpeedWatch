@@ -347,7 +347,8 @@ private struct VideoSurface: UIViewRepresentable {
     func updateUIView(_ v: Surface, context: Context) { v.video?.videoGravity = fill ? .resizeAspectFill : .resizeAspect }
 }
 
-/// Your video over the whole screen. A wide clip turns the screen sideways.
+/// Your video over the whole screen. On an upright phone a wide clip is drawn
+/// sideways, so it fills the screen even with the rotation lock on.
 struct RoadVideoScreen: View {
     let video: RoadVideo
     @Environment(\.dismiss) private var dismiss
@@ -359,32 +360,29 @@ struct RoadVideoScreen: View {
 
     var body: some View {
         GeometryReader { geo in
-            let sideways = geo.size.width > geo.size.height
+            let turned = isWide && geo.size.height > geo.size.width
+            let size = turned ? CGSize(width: geo.size.height, height: geo.size.width) : geo.size
             ZStack {
-                if let picture {
-                    // Behind a wide clip on an upright phone, instead of black bars.
-                    Image(uiImage: picture).resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height).clipped()
-                        .blur(radius: 40, opaque: true).overlay(.black.opacity(0.35))
-                        .accessibilityHidden(true)
-                }
-                if let playback { VideoSurface(player: playback.player, fill: fill && sideways == isWide) }
+                if let playback { VideoSurface(player: playback.player, fill: fill && isWide == (size.width > size.height)) }
                 Color.clear.contentShape(.rect)
                     .onTapGesture { showControls ? hideNow() : show() }
                     .accessibilityHidden(true)
-                if showControls, let playback { controls(playback).transition(.opacity) }
+                if showControls, let playback { controls(playback, insets: insets(turned: turned)).transition(.opacity) }
             }
+            .frame(width: size.width, height: size.height)
+            .rotationEffect(turned ? .degrees(90) : .zero)
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
         }
         .ignoresSafeArea()
         .background(.black)
-        .statusBarHidden(!showControls)
+        .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .onAppear(perform: start)
     }
 
     private var isWide: Bool { picture.map { $0.size.width >= $0.size.height } ?? true }
 
-    private func controls(_ p: RoadVideoPlayback) -> some View {
+    private func controls(_ p: RoadVideoPlayback, insets: EdgeInsets) -> some View {
         VStack {
             HStack(spacing: 4) {
                 Text(video.name).font(.headline).lineLimit(1)
@@ -416,7 +414,7 @@ struct RoadVideoScreen: View {
         }
         .font(.body.weight(.semibold))
         .foregroundStyle(.white)
-        .safeAreaPadding(windowInsets)
+        .padding(insets)
         .padding(.horizontal, 16).padding(.vertical, 8)
         .background {
             VStack {
@@ -429,18 +427,19 @@ struct RoadVideoScreen: View {
     }
 
     /// The video ignores the safe area; the buttons still have to clear the notch.
-    private var windowInsets: EdgeInsets {
-        let i = Self.scene?.keyWindow?.safeAreaInsets ?? .zero
-        return EdgeInsets(top: i.top, leading: i.left, bottom: i.bottom, trailing: i.right)
+    private func insets(turned: Bool) -> EdgeInsets {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter { $0.session.role == .windowApplication }
+        let i = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow?.safeAreaInsets ?? .zero
+        // Drawn sideways, the left end of the picture is at the top of the phone.
+        return turned ? EdgeInsets(top: i.right, leading: i.top, bottom: i.left, trailing: i.bottom)
+                      : EdgeInsets(top: i.top, leading: i.left, bottom: i.bottom, trailing: i.right)
     }
 
-    private static var scene: UIWindowScene? {
-        let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter { $0.session.role == .windowApplication }
-        return all.first { $0.activationState == .foregroundActive } ?? all.first
-    }
-
-    private func turn(_ to: UIInterfaceOrientationMask) {
-        Self.scene?.requestGeometryUpdate(.iOS(interfaceOrientations: to)) { _ in }   // can be refused; it still plays
+    private var controlSeconds: Double {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "SWSlowControls") { return 25 }      // the test Macs are slow
+        #endif
+        return 4
     }
 
     private func start() {
@@ -448,7 +447,6 @@ struct RoadVideoScreen: View {
         picture = RoadVideoStore.shared.thumbnail(video)
         let p = RoadVideoPlayback(url: url, seconds: video.seconds)
         playback = p
-        if isWide { turn(.landscapeRight) }
         p.play()
         show()
     }
@@ -458,7 +456,7 @@ struct RoadVideoScreen: View {
         hide?.cancel()
         guard !UIAccessibility.isVoiceOverRunning else { return }
         hide = Task {
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(controlSeconds))
             guard !Task.isCancelled, playback?.isPlaying == true else { return }
             hideNow()
         }
@@ -472,7 +470,6 @@ struct RoadVideoScreen: View {
     private func close() {
         hide?.cancel()
         playback?.stop()
-        if isWide { turn(.portrait) }
         dismiss()
     }
 }

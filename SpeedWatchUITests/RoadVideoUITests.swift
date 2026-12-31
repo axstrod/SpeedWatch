@@ -45,12 +45,14 @@ final class RoadVideoUITests: XCTestCase {
         let close = app.buttons["closeRoadVideo"]
         XCTAssertTrue(close.waitForExistence(timeout: 20))
         snapshot(shots + "-controls")
-        RunLoop.current.run(until: Date().addingTimeInterval(5))
+        XCTAssertTrue(close.waitForNonExistence(timeout: 60), "the buttons never hid")
         snapshot(shots + "-watch")
         // The buttons hide while it plays; a tap brings them back.
         let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         for _ in 0..<3 where !close.exists { middle.tap(); _ = close.waitForExistence(timeout: 3) }
         close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 30), "the video didn't close")
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
         let change = find("changeRoadVideo", scrolls: 3)
         change.tap()
         app.buttons["Remove video"].tap()
@@ -63,7 +65,7 @@ final class RoadVideoUITests: XCTestCase {
     func test1_FromAFile() throws {
         let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("SpeedWatchTests/road-clip.mp4").path
-        app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-h9", "-SWRoadVideoFile", clip]
+        app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-h9", "-SWSlowControls", "YES", "-SWRoadVideoFile", clip]
         app.launch()
         if !app.buttons["saveRoadVideo"].waitForExistence(timeout: 60) { _ = find("addRoadVideo") }
         saveWatchRemove("file")
@@ -71,7 +73,7 @@ final class RoadVideoUITests: XCTestCase {
 
     /// Another road than test 1, so one can't spoil the other.
     func test2_FromPhotos() throws {
-        app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-35"]
+        app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-35", "-SWSlowControls", "YES"]
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60))
         let add = find("addRoadVideo")
