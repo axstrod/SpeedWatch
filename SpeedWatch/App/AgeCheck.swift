@@ -19,7 +19,7 @@ enum AgeBracket: Int, Codable, CaseIterable, Comparable {
     /// From the bounds Apple shares. Apple may use its own age limits, so a
     /// range that spans two groups counts as the younger one.
     init?(lower: Int?, upper: Int?) {
-        if let lower { self.init(age: lower) } else if upper != nil { self = .under13 } else { return nil }
+        if let lower { self = AgeBracket(age: lower) } else if upper != nil { self = .under13 } else { return nil }
     }
 
     var isMinor: Bool { self < .adult }

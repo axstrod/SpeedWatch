@@ -31,7 +31,7 @@ final class AgeCheckTests: XCTestCase {
         XCTAssertEqual(AgeCheck.combine(signal: .adult, birthYear: nil, now: day), .adult)
     }
 
-    private func verdict(_ path: String, _ method: String = "POST", _ age: AgeBracket?) -> AgeNeed.Verdict {
+    private func verdict(_ path: String, _ age: AgeBracket?, _ method: String = "POST") -> AgeNeed.Verdict {
         AgeNeed.of(path, method: method).verdict(age)
     }
 
@@ -41,7 +41,7 @@ final class AgeCheckTests: XCTestCase {
                      "functions/v1/spot-car", "functions/v1/road-finder", "storage/v1/object/photos/a.jpg"] {
             XCTAssertEqual(verdict(path, .under13), .refuse(.under13), path)
         }
-        XCTAssertEqual(verdict("rest/v1/posts?select=id&limit=50", "GET", .under13), .refuse(.under13))
+        XCTAssertEqual(verdict("rest/v1/posts?select=id&limit=50", .under13, "GET"), .refuse(.under13))
         for age in [AgeBracket?.none, .under13] {
             for (path, method) in [("rest/v1/rpc/delete_my_account", "POST"), ("storage/v1/object/photos", "DELETE"),
                                    ("storage/v1/object/list/photos", "POST"), ("auth/v1/token?grant_type=refresh_token", "POST"),
@@ -49,7 +49,7 @@ final class AgeCheckTests: XCTestCase {
                                    ("rest/v1/posts?select=photo_key&author=eq.x", "GET"), ("rest/v1/posts?id=eq.x", "DELETE"),
                                    ("rest/v1/reports", "POST"), ("rest/v1/blocks", "POST"), ("rest/v1/rpc/leave_convoy", "POST"),
                                    ("functions/v1/sos", "POST")] {
-                XCTAssertEqual(verdict(path, method, age), .go, path)
+                XCTAssertEqual(verdict(path, age, method), .go, path)
             }
         }
     }
