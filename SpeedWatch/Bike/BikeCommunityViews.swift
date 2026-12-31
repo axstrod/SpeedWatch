@@ -94,7 +94,7 @@ struct TrailPostRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("@\(post.profiles?.handle ?? "rider")").font(.caption.weight(.semibold))
+                HandleMenu(handle: post.profiles?.handle ?? "rider", user: post.author) { Text("@\(post.profiles?.handle ?? "rider")").font(.caption.weight(.semibold)) }
                 if post.kind == "review", let r = post.rating {
                     Text(String(repeating: "★", count: r) + String(repeating: "☆", count: 5 - r)).font(.caption).foregroundStyle(.yellow)
                 }

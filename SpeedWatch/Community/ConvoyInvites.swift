@@ -467,7 +467,7 @@ struct ConvoyInviteSheet: View {
             ForEach(members) { m in
                 let me = m.userID.uuidString.lowercased() == Supabase.shared.session?.userID.lowercased()
                 HStack {
-                    Text("@\(m.profiles?.handle ?? "?")" + (me ? " (you)" : ""))
+                    HandleMenu(handle: m.profiles?.handle ?? "?", user: m.userID) { Text("@\(m.profiles?.handle ?? "?")" + (me ? " (you)" : "")) }
                     Spacer()
                     if m.userID == convoy.convoy?.leader {
                         Text("Leader").font(.caption).foregroundStyle(Theme.accent)
@@ -508,7 +508,7 @@ struct ConvoyRequestRow: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("@\(request.handle)").font(.headline).lineLimit(1)
+                HandleMenu(handle: request.handle, user: request.userID) { Text("@\(request.handle)").font(.headline).lineLimit(1) }
                 Text(request.car.flatMap { $0.isEmpty ? nil : $0 } ?? "Wants to join").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)

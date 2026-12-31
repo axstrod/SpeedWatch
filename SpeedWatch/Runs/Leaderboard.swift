@@ -187,14 +187,14 @@ struct LeaderboardRowView: View {
                 .foregroundStyle(rank <= 3 ? Theme.accent : .secondary)
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 1) {
-                Text("@\(row.handle)" + (row.isMe ? " (you)" : "")).font(.subheadline.weight(row.isMe ? .bold : .regular))
+                HandleMenu(handle: row.handle) { Text("@\(row.handle)" + (row.isMe ? " (you)" : "")).font(.subheadline.weight(row.isMe ? .bold : .regular)) }
                 if let car = row.car, !car.isEmpty { Text(car).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             Text("\(row.smoothness)").font(Theme.instrument(20, weight: .bold))
                 .foregroundStyle(SmoothnessPanel.color(row.smoothness))
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Rank \(rank), \(row.handle), smoothness \(row.smoothness)")
     }
 }

@@ -78,7 +78,9 @@ struct PostCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("@\(post.profiles?.handle ?? "driver")").font(.subheadline.weight(.semibold))
+                HandleMenu(handle: post.profiles?.handle ?? "driver", user: post.author, changed: changed) {
+                    Text("@\(post.profiles?.handle ?? "driver")").font(.subheadline.weight(.semibold))
+                }
                 if let car = post.profiles?.car { Text(car).font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 Text(post.createdAt, style: .relative).font(.caption2).foregroundStyle(.secondary)
@@ -154,7 +156,9 @@ struct PostThreadView: View {
                 ForEach(comments) { c in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            Text("@\(c.profiles?.handle ?? "driver")").font(.caption.weight(.semibold))
+                            HandleMenu(handle: c.profiles?.handle ?? "driver", user: c.author) {
+                                Text("@\(c.profiles?.handle ?? "driver")").font(.caption.weight(.semibold))
+                            }
                             Spacer()
                             Text(c.createdAt, style: .relative).font(.caption2).foregroundStyle(.secondary)
                         }

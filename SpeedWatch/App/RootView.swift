@@ -31,6 +31,7 @@ struct RootView: View {
                 if age.isUnder13 { NavigationStack { UnderThirteenNotice().navigationTitle("Social") } } else { SocialScreen() }
             }
                 .tabItem { Label("Social", systemImage: "person.3") }
+                .badge(PeopleStore.shared.badge)
                 .tag(Tab.meets)
             RoadsScreen()
                 .tabItem { Label(SectionName.navLabel, systemImage: SectionName.icon) }
@@ -148,6 +149,7 @@ struct RootView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 await CrewDrives.shared.poll()
+                await PeopleStore.shared.poll()
             }
         }
         #if DEBUG
@@ -171,7 +173,7 @@ struct RootView: View {
     private func applyDebugLaunchArguments() {
         let d = UserDefaults.standard
         switch d.string(forKey: "SWTab") {
-        case "meets", "feed": router.tab = .meets
+        case "meets", "feed", "roadfeed": router.tab = .meets
         case "roads": router.tab = .roads
         case "garage": router.tab = .garage
         case "you": router.tab = .garage; router.showYou = true

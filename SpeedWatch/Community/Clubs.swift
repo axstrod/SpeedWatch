@@ -190,6 +190,10 @@ final class ConvoySession {
     /// The latest heads-up ("Alex dropped back..."), cleared after 15 seconds.
     private(set) var notice: String?
     @ObservationIgnored private var noticeAt = Date.distantPast
+    // The convoy's group chat (0025).
+    private(set) var unreadChat = false
+    @ObservationIgnored private var chatOpen = false
+    @ObservationIgnored private var chatSeen: Date?
     var api: Supabase { .shared }
     #if DEBUG
     @ObservationIgnored private var isDemo = false
@@ -374,8 +378,31 @@ final class ConvoySession {
 
     private func clear() {
         others = []; gaps = []; notice = nil; waiting = []; announced = []
+        unreadChat = false; chatOpen = false; chatSeen = nil
         monitor = ConvoyMonitor()
         lastSent = nil; lastSentAt = .distantPast
+    }
+
+    func chatOpened() { chatOpen = true; unreadChat = false }
+    func chatClosed() { chatOpen = false; unreadChat = false }
+    func chatRead(_ last: Date?) { if let last { chatSeen = max(chatSeen ?? last, last) }; unreadChat = false }
+
+    /// New group messages are read aloud, so nobody has to look while driving.
+    private func checkChat(_ v: Convoy) async {
+        guard !chatOpen, Community.shared.profile != nil,
+              let list = try? await PeopleStore.shared.messages(.convoy(v.id, v.name)), convoy?.id == v.id else { return }
+        let last = chatSeen
+        chatSeen = list.first?.createdAt ?? chatSeen ?? v.startedAt
+        let new = Self.unheard(list, after: last, me: PeopleStore.shared.myID)
+        guard let first = new.last else { return }
+        unreadChat = true
+        say(new.count == 1 ? "\(first.handle) says: \(first.convoyCode == nil ? first.body : "sent a convoy link")" : "\(new.count) new convoy messages.")
+    }
+
+    /// Newest first, like the server sends them. Nothing on the first look: those are old.
+    nonisolated static func unheard(_ list: [ChatMessage], after last: Date?, me: UUID?) -> [ChatMessage] {
+        guard let last else { return [] }
+        return list.filter { $0.createdAt > last && $0.author != me }
     }
 
     /// Works out the gaps and says who dropped back or stopped.
@@ -410,6 +437,8 @@ final class ConvoySession {
         if ticks % 5 == 2 {
             await refreshConvoy()
             await loadWaiting()
+            guard convoy?.id == v.id else { return }
+            await checkChat(v)
             guard convoy?.id == v.id else { return }
         }
         if let l = AppModel.shared.trip.location.fix, l.horizontalAccuracy < 100,
@@ -597,7 +626,7 @@ struct ClubDetailView: View {
             Section("Members (\(members.count))") {
                 ForEach(members) { m in
                     HStack {
-                        Text("@\(m.profiles?.handle ?? "?")")
+                        HandleMenu(handle: m.profiles?.handle ?? "?", user: m.userID) { Text("@\(m.profiles?.handle ?? "?")") }
                         Spacer()
                         if m.role == "owner" { Text("Owner").font(.caption).foregroundStyle(Theme.accent) }
                     }
@@ -632,6 +661,7 @@ struct ConvoyMapView: View {
     @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var confirmLeave = false
     @State private var inviting = false
+    @State private var chatting = false
 
     var body: some View {
         Map(position: $position) {
@@ -657,6 +687,11 @@ struct ConvoyMapView: View {
                         Text("\(convoy.others.count + 1) in convoy · \(v.isPublic == true ? "public" : "private")").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
+                    Button { chatting = true; convoy.chatOpened() } label: {
+                        Image(systemName: convoy.unreadChat ? "bubble.left.and.text.bubble.right.fill" : "bubble.left").font(.headline).frame(width: 44, height: 44)
+                    }
+                    .foregroundStyle(convoy.unreadChat ? Color.orange : Theme.accent)
+                    .accessibilityLabel(convoy.unreadChat ? "Convoy chat, new messages" : "Convoy chat").accessibilityIdentifier("convoyChat")
                     Button { inviting = true } label: { Label("Invite", systemImage: "person.badge.plus").font(.headline).frame(minHeight: 44) }
                         .accessibilityIdentifier("convoyInvite")
                 }
@@ -693,6 +728,9 @@ struct ConvoyMapView: View {
             Text("Pausing hides you from the map. Come back from Garage › Clubs.")
         }
         .sheet(isPresented: $inviting) { ConvoyInviteSheet() }
+        .sheet(isPresented: $chatting, onDismiss: { convoy.chatClosed() }) {
+            if let v = convoy.convoy { NavigationStack { ChatView(chat: .convoy(v.id, v.name)).doneButton { chatting = false } } }
+        }
         .preferredColorScheme(.dark)
         .onChange(of: convoy.convoy == nil) { _, ended in if ended { onClose() } }
     }

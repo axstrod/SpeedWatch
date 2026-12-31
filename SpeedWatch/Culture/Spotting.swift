@@ -610,7 +610,7 @@ struct SpotFeedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("@\(post.profiles?.handle ?? "driver")").font(.subheadline.weight(.semibold))
+                HandleMenu(handle: post.profiles?.handle ?? "driver", user: post.author) { Text("@\(post.profiles?.handle ?? "driver")").font(.subheadline.weight(.semibold)) }
                 Spacer()
                 Text(post.created_at, style: .relative).font(.caption2).foregroundStyle(.secondary)
                 Menu {

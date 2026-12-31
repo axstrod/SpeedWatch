@@ -100,6 +100,13 @@ enum AgeNeed: Equatable {
         "feed": .thirteenKnown,
         "is_admin": .open, "review_waiting": .open, "review_queue": .open, "review_decide": .open,
         "review_reported": .open, "set_feed": .open,
+        // Profiles, friends, messages and posted roads (0025). people_waiting and
+        // talk_counts are plain .thirteen: they run without being asked for.
+        "person_page": .thirteenKnown, "find_people": .thirteenKnown, "my_friends": .thirteenKnown, "set_person": .thirteenKnown,
+        "ask_friend": .thirteenKnown, "answer_friend": .thirteenKnown, "remove_friend": .open,
+        "send_message": .thirteenKnown, "read_messages": .thirteenKnown, "inbox": .thirteenKnown, "delete_message": .open,
+        "share_drive": .thirteenKnown, "drives": .thirteenKnown, "delete_drive": .open,
+        "talk": .thirteenKnown, "say": .thirteenKnown, "unsay": .open, "like_ref": .thirteenKnown, "likers": .thirteenKnown,
     ]
 
     enum Verdict: Equatable { case go, ask, refuse(AgeRefusal) }
@@ -201,6 +208,7 @@ final class AgeCheck {
     private func changed() {
         guard self === Self.shared, isMinor else { return }
         CrewDrives.shared.announceStarts = false
+        Task { await PeopleStore.shared.protectMinor() }
         if isUnder13, ConvoySession.shared.convoy != nil { Task { await ConvoySession.shared.leave() } }
     }
 
