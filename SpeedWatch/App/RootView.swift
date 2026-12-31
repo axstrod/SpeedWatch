@@ -16,6 +16,8 @@ struct RootView: View {
     @State private var autoRecordIssues: AutoRecordReadiness?
     @State private var crash = CrashDetector.shared
     @State private var night = NightDrive.shared
+    @State private var age = AgeCheck.shared
+    @Environment(\.scenePhase) private var phase
     @Environment(\.requestReview) private var requestReview
     @State private var showSplash = SplashView.wanted
     #if DEBUG
@@ -25,7 +27,9 @@ struct RootView: View {
     var body: some View {
         let _ = crashCount("root")
         TabView(selection: $router.tab) {
-            MeetsScreen()
+            Group {
+                if age.isUnder13 { NavigationStack { UnderThirteenNotice().navigationTitle("Meets") } } else { MeetsScreen() }
+            }
                 .tabItem { Label("Meets", systemImage: "person.3") }
                 .tag(Tab.meets)
             RoadsScreen()
@@ -73,6 +77,21 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
+        // Apple's age range: on launch, once nothing else is on screen, never during a drive.
+        .task(id: phase == .active && !showSplash && !showWelcome) {
+            guard phase == .active, !showSplash, !showWelcome else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, !AppModel.shared.trip.isActive, AppModel.shared.nav.phase != .navigating else { return }
+            await age.requestFromApple()
+        }
+        #if DEBUG
+        .task {
+            guard UserDefaults.standard.bool(forKey: "SWAgeQuestion") else { return }
+            // Permission prompts at launch make the app inactive, and ask() doesn't show then.
+            repeat { try? await Task.sleep(for: .seconds(3)) } while UIApplication.shared.applicationState != .active
+            _ = await age.ask()
+        }
+        #endif
         .modifier(DriveSummaryHost(splash: showSplash || showWelcome))   // tapped "Drive saved" notification or convoy link
         // Auto-record can't work (Location not Always, Motion off...): say so, at most once a day.
         .task {

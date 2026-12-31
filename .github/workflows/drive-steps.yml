@@ -1,0 +1,56 @@
+name: Drive steps
+
+# Reruns single steps of "iOS build", each on its own fresh Mac. Use it when that long
+# job's simulator got stuck partway, so the later steps never reached the app.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/drive-steps.yml']
+
+concurrency:
+  group: drive-steps-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  step:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+        step: ['Simulated drive', 'Simulated navigation drive', 'UI acceptance tests']
+    name: ${{ matrix.step }} (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head; exit 1; }
+      - name: Install in a fresh simulator
+        timeout-minutes: 25
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS-" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+          print(next(dev["udid"] for k in reversed(ios) for dev in d[k] if dev["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
+          xcrun simctl privacy "$UDID" grant location-always com.axstrod.SpeedWatch
+          xcrun simctl launch --stdout="$PWD/app.out" "$UDID" com.axstrod.SpeedWatch &
+          for i in $(seq 1 90); do grep -q "CameraStore loaded" app.out 2>/dev/null && break; sleep 2; done
+          grep "CameraStore loaded" app.out
+      - name: ${{ matrix.step }}
+        timeout-minutes: 50
+        env:
+          STEP: ${{ matrix.step }}
+        run: |
+          # The same script the iOS build runs, read from its file.
+          ruby -ryaml -e 's = YAML.load_file(".github/workflows/ios-build.yml")["jobs"]["build"]["steps"].find { |x| x["name"].to_s.start_with?(ENV["STEP"]) } or abort("no such step"); puts s["run"]' > step.sh
+          bash -e step.sh

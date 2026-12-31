@@ -472,6 +472,10 @@ struct ClubsScreen: View {
     @State private var paused: [Convoy] = []
 
     var body: some View {
+        if AgeCheck.shared.isUnder13 { UnderThirteenNotice().navigationTitle("Clubs") } else { list }
+    }
+
+    private var list: some View {
         List {
             if store.unavailable || convoy.unavailable {
                 Text("Clubs and convoy switch on once the server update is in.").foregroundStyle(.secondary)

@@ -161,7 +161,10 @@ struct PaywallView: View {
     }
 
     @ViewBuilder private var plans: some View {
-        if store.products.isEmpty {
+        if AgeCheck.shared.isUnder13 {
+            Text("Premium isn't sold to children under 13.").font(.subheadline)
+                .frame(maxWidth: .infinity).padding().dashPanel()
+        } else if store.products.isEmpty {
             VStack(spacing: 10) {
                 if store.isLoading {
                     ProgressView("Getting prices from the App Store…")
