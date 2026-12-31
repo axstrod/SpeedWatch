@@ -17,7 +17,9 @@ shot() {   # name, seconds to wait, app launch args
   xcrun simctl terminate "$UDID" "$ID" 2>/dev/null || true
   rm -f "$name.out"
   xcrun simctl launch --stdout="$PWD/$name.out" "$UDID" "$ID" -SWTab bike "$@" >/dev/null &
-  sleep "$wait"
+  # Wait for the list (up to $wait seconds), then let the page settle; maps need longer for tiles.
+  for _ in $(seq "$wait"); do grep -q CATRAILS "$name.out" 2>/dev/null && break; sleep 1; done
+  case "$name" in *map*) sleep 20;; *) sleep 5;; esac
   grep -h CATRAILS "$name.out" | sed "s/^/$name: /" || { echo "$name: the trail list didn't load"; [ "$name" = warmup ] || fail=1; }
   xcrun simctl io "$UDID" screenshot "$PWD/uishots/$name.png" >/dev/null 2>&1
   sips -s format jpeg -s formatOptions 60 -Z 1100 "uishots/$name.png" --out "uishots/$name.jpg" >/dev/null
@@ -33,5 +35,6 @@ shot parks 15 -SWTrailTown Chico -SWTrailMode "Bike parks"
 shot dirt-chico 15 -SWTrailTown Chico -SWTrailKind dirt
 shot dirt-hard 15 -SWTrailTown Auburn -SWTrailKind dirt -SWTrailStyle hard
 shot dirt-map 30 -SWTrailTown Chico -SWTrailKind dirt -SWTrailMode Map
+shot dirt-jumps 15 -SWTrailTown Chico -SWTrailKind dirt -SWTrailStyle jumps
 shot tahoe-enduro 15 -SWTrailTown "Truckee and Tahoe" -SWTrailKind mtb -SWTrailStyle enduro -SWTrailSort descent
 exit $fail

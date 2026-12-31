@@ -51,7 +51,7 @@ enum TrailStyle: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .jumps: "Trails where the builders, riders or map notes say there are jumps. There are surely more: tell us in a trail update."
         case .enduro: "Singletrack that drops at least 600 ft and points down nearly the whole way. Measured from the map."
-        case .hard: "Legal dirt bike singletrack with a long pitch of 30% or steeper, or rated for experts. Measured from the map, so rocks and ruts aren't counted."
+        case .hard: "Legal dirt bike singletrack with a 330 ft stretch of 25% or steeper, or rated for experts. Measured from the map, so rocks and ruts aren't counted."
         case .twisty: "Hairpin turns, counted from the trail's shape: at least 4, and at least 2 a mile."
         case .flow: "Trails known for flow, from their builders, riders or map notes."
         case .easy: "Gentle grades the whole way, and no harder than beginner where somebody rated it."

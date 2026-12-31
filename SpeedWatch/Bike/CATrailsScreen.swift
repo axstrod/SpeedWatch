@@ -205,34 +205,40 @@ struct CATrailsScreen: View {
 
     private var list: some View {
         List {
-            Section {
-                if !store.loaded {
-                    ProgressView("Loading trails").frame(maxWidth: .infinity)
-                } else if results.isEmpty {
-                    ContentUnavailableView("No trails match", systemImage: "bicycle",
-                                           description: Text(query.style == nil ? "Look farther out, or pick another place." : "Look farther out, or tap All."))
-                }
-                ForEach(results.prefix(shown)) { e in
-                    NavigationLink(value: e.trail) { CATrailRow(entry: e, kind: kind, sort: query.sort, from: origin.coordinate) }
-                }
-                if results.count > shown {
-                    Button("Show more") { shown += 100 }.accessibilityIdentifier("trailsMore")
-                }
-            } header: {
-                HStack {
-                    Text("\(results.count) trails").accessibilityIdentifier("trailCount")
-                    Spacer()
-                    sortMenu
-                    distanceMenu
-                }
-                .textCase(nil)
-            } footer: {
-                if let s = query.style { Text(s.basis) }
-            }
+            // Legal dirt bike jumps are at tracks and riding areas, so that is what the filter finds.
+            if kind == .dirt && query.style == .jumps { dirtPlaces }
+            else { trailSection }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .searchable(text: $query.text, prompt: "Trail, park or town in California")
+    }
+
+    private var trailSection: some View {
+        Section {
+            if !store.loaded {
+                ProgressView("Loading trails").frame(maxWidth: .infinity)
+            } else if results.isEmpty {
+                ContentUnavailableView("No trails match", systemImage: "bicycle",
+                                       description: Text(query.style == nil ? "Look farther out, or pick another place." : "Look farther out, or tap All."))
+            }
+            ForEach(results.prefix(shown)) { e in
+                NavigationLink(value: e.trail) { CATrailRow(entry: e, kind: kind, sort: query.sort, from: origin.coordinate) }
+            }
+            if results.count > shown {
+                Button("Show more") { shown += 100 }.accessibilityIdentifier("trailsMore")
+            }
+        } header: {
+            HStack {
+                Text("\(results.count) trails").accessibilityIdentifier("trailCount")
+                Spacer()
+                sortMenu
+                distanceMenu
+            }
+            .textCase(nil)
+        } footer: {
+            if let s = query.style { Text(s.basis) }
+        }
     }
 
     private var sortMenu: some View {
@@ -277,19 +283,23 @@ struct CATrailsScreen: View {
                     }
                 } header: { Text("\(ps.count) bike parks and pump tracks, nearest first") }
             } else {
-                let ds = DirtCatalog.filter(DirtCatalog.all, vehicle: "dirtbike", feature: query.style == .jumps ? "jumps" : nil, near: origin.coordinate)
-                Section {
-                    ForEach(ds) { s in
-                        NavigationLink(value: Place.dirt(s)) {
-                            placeRow(s.name, s.features.prefix(4).map(DirtSpot.featureLabel).joined(separator: " · ") + " · " + s.town, away(s.coordinate), soon: false)
-                        }
-                    }
-                } header: { Text("\(ds.count) legal riding areas and tracks, nearest first") }
-                footer: { Text("Dirt bike jump lines live here: legal jumps are at tracks and state riding areas, not on forest trails.") }
+                dirtPlaces
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+    }
+
+    private var dirtPlaces: some View {
+        let ds = DirtCatalog.filter(DirtCatalog.all, vehicle: "dirtbike", feature: query.style == .jumps ? "jumps" : nil, near: origin.coordinate)
+        return Section {
+            ForEach(ds) { s in
+                NavigationLink(value: Place.dirt(s)) {
+                    placeRow(s.name, s.features.prefix(4).map(DirtSpot.featureLabel).joined(separator: " · ") + " · " + s.town, away(s.coordinate), soon: false)
+                }
+            }
+        } header: { Text("\(ds.count) legal riding areas and tracks, nearest first") }
+        footer: { Text("Dirt bike jump lines live here: legal jumps are at tracks and state riding areas, not on forest trails.") }
     }
 
     private func placeRow(_ name: String, _ detail: String, _ metres: Double, soon: Bool) -> some View {
@@ -561,6 +571,7 @@ struct CATrailDetail: View {
         var s: String
         if !open { s = "Riders use it, but we found no rule that says bikes are allowed." }
         else if k == .dirt && trail.src.contains("mvum") { s = "On the Forest Service motor vehicle map." }
+        else if trail.src.contains("builder") { s = "Open to bikes, from the people who run it." }
         else if trail.src.contains("city") { s = "Open under the City of Chico's park rules." }
         else if trail.src.contains("fs") || trail.src.contains("mvum") { s = "Listed as open by the Forest Service." }
         else if trail.src.contains("blm") { s = "Listed as open by the Bureau of Land Management." }

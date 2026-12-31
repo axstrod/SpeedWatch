@@ -29,11 +29,18 @@ final class CATrailsTests: XCTestCase {
         }
     }
 
+    func testColbyMountainIsOpenAndTagged() throws {
+        let t = try XCTUnwrap(Self.file.trails.first { $0.name == "Humboldt Drop" })
+        XCTAssertEqual(t.bike, "open")
+        XCTAssertFalse(t.hasDirt, "no motors")
+        XCTAssertTrue(t.has(.jumps, .mtb) && t.has(.flow, .mtb))
+    }
+
     func testChicoLeads() {
         var q = TrailQuery()
         q.within = 15
         let names = Set(q.run(Self.entries).map(\.trail.name))
-        for n in ["North Rim Trail", "Middle Trail", "B Trail", "Guardians Trail"] { XCTAssertTrue(names.contains(n), "\(n) missing near Chico") }
+        for n in ["North Rim Trail", "Middle Trail", "B Trail", "Guardian Trail"] { XCTAssertTrue(names.contains(n), "\(n) missing near Chico") }
     }
 
     func testFilterAndSort() {
