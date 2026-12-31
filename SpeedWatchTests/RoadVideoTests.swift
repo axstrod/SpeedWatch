@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class RoadVideoTests: XCTestCase {
     private var folder: URL!
-    /// A drawn road, 2560×1440, 8 seconds, with sound.
+    /// A mountain road from the air, 2560×1440, 8 seconds, with sound.
     private let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("road-clip.mp4")
 
     override func setUp() async throws {
