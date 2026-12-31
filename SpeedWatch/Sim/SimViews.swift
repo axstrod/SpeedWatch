@@ -97,17 +97,18 @@ struct SimScreen: View {
                 HStack(spacing: 12) { ProgressView(); Text("Looking for the game on your Wi-Fi…").foregroundStyle(.secondary) }
             } else {
                 SimGauges(info: link.info, frame: link.frame, status: status)
-                if link.trail.count > 1 {
-                    SimMap(samples: link.trail, isDemo: link.isDemo) { fit in
-                        if let f = link.frame { SimDot(at: (Float(f.x), Float(f.z)), fit: fit) }
-                    }
-                    .listRowInsets(EdgeInsets())
-                }
             }
             Button(role: .destructive) { saved = link.stop() } label: {
                 Label(link.state == .searching ? "Cancel" : "Stop and save", systemImage: "stop.fill").frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("simStop")
+            // Below the button, so Stop is always in sight.
+            if link.trail.count > 1 {
+                SimMap(samples: link.trail, isDemo: link.isDemo) { fit in
+                    if let f = link.frame { SimDot(at: (Float(f.x), Float(f.z)), fit: fit) }
+                }
+                .listRowInsets(EdgeInsets())
+            }
         } footer: {
             if link.state != .searching { Text("Keep this page open while you drive. Leaving the app stops and saves.") }
         }
