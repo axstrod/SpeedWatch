@@ -367,6 +367,7 @@ struct AreaRoadDetail: View {
                                isStateHighway: road.name.contains("CA-") || road.name.contains("Hwy") || road.name.contains("Highway"),
                                watchID: "area:" + road.id, watchName: road.name, california: road.inCalifornia)
             }
+            RoadVideoSection(key: "area:" + road.id, name: road.name)
             Section {
                 HStack(spacing: 16) {
                     RatingBar(label: "Twisty", value: road.twisty)

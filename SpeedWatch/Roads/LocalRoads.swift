@@ -368,6 +368,7 @@ struct LocalRoadDetail: View {
                 DriveCard(entry: road.entry, shape: area.shapes[road.id], distanceMi: nil, rank: rank,
                           onFocus: {}, onRoute: onRoute, start: area.line(road).first, line: area.line(road))
             }
+            RoadVideoSection(key: "local:" + road.id, name: road.name)
             Section("Rankings") {
                 ForEach(LocalSort.allCases) { s in
                     let pos = (area.ranked(s).firstIndex(of: road) ?? 0) + 1
