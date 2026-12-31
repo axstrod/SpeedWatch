@@ -44,7 +44,7 @@ struct FeedScreen: View {
     @State private var store = FeedStore.shared
     @State private var review = ReviewStore.shared
     @State private var composing = false
-    @AppStorage(FeedAge.key) private var ageOK = ""
+    private var allowed: Bool { AgeCheck.shared.bracket.map { $0 > .under13 } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -53,7 +53,7 @@ struct FeedScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { SocialPicker() }
-                if ageOK == "yes" {
+                if allowed {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Post") { composing = true }
                             .accessibilityLabel("Post a photo")
@@ -76,46 +76,25 @@ struct FeedScreen: View {
     }
 }
 
-/// Shows what's inside to people 13 and up.
+/// Shows what's inside to people 13 and up. Photos and comments come from other
+/// people, so the age is needed before anyone can read them.
 struct FeedAgeGate<Content: View>: View {
     @ViewBuilder var content: () -> Content
-    @AppStorage(FeedAge.key) private var ageOK = ""
 
     var body: some View {
-        switch ageOK {
-        case "yes": content()
-        case "no":
-            ContentUnavailableView("The feed is for people 13 and older", systemImage: "person.crop.circle.badge.exclamationmark",
-                                   description: Text("Everything else in CurveCrew works as usual."))
-        default: AgeQuestion { ageOK = $0 ? "yes" : "no" }
-        }
-    }
-}
-
-/// Asked once, without hinting at which answer opens the feed.
-private struct AgeQuestion: View {
-    var answer: (Bool) -> Void
-    @State private var year = Calendar(identifier: .gregorian).component(.year, from: Date())
-    private let thisYear = Calendar(identifier: .gregorian).component(.year, from: Date())
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("What year were you born?").font(.title2.bold())
-            Text("The feed has photos and comments from other people, so we ask once. Your answer stays on this phone.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Picker("Birth year", selection: $year) {
-                ForEach(Array(stride(from: thisYear, through: thisYear - 110, by: -1)), id: \.self) { Text(String($0)).tag($0) }
+        if let age = AgeCheck.shared.bracket {
+            if age == .under13 { UnderThirteenNotice() } else { content() }
+        } else {
+            ContentUnavailableView {
+                Label("The feed is for people 13 and older", systemImage: "person.3")
+            } description: {
+                Text("Tell us your birth year to see it. We only ask once.")
+            } actions: {
+                Button("Enter birth year") { Task { await AgeCheck.shared.ask() } }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("feedAge")
             }
-            .pickerStyle(.wheel)
-            .frame(height: 150)
-            Button { answer(FeedAge.oldEnough(birthYear: year)) } label: { Text("Continue").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(year == thisYear)
-                .accessibilityIdentifier("ageContinue")
         }
-        .padding(28)
-        .frame(maxHeight: .infinity)
     }
 }
 

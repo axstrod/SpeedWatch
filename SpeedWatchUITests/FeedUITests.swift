@@ -11,8 +11,8 @@ final class FeedUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    private func open(_ age: String) {
-        app.launchArguments = ["-SWTab", "feed", "-SWFeedDemo", "YES", "-myScenes", "jdm"] + (age.isEmpty ? [] : ["-feedAgeOK", age])
+    private func open(_ age: Int?) {
+        app.launchArguments = ["-SWTab", "feed", "-SWFeedDemo", "YES", "-myScenes", "jdm"] + (age.map { ["-SWAge", String($0)] } ?? [])
         // The simulator can read the test bundle, so the app shows real photos without carrying them.
         app.launchEnvironment["SWFeedPhotos"] = Bundle(for: FeedUITests.self).resourcePath ?? ""
         app.launch()
@@ -21,7 +21,7 @@ final class FeedUITests: XCTestCase {
     }
 
     func testFeedCommentsReportAndReview() {
-        open("yes")
+        open(30)
         let name = app.staticTexts["e30_andre"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 60))
         XCTAssertTrue(app.tabBars.buttons["Social"].isSelected)
@@ -56,7 +56,7 @@ final class FeedUITests: XCTestCase {
     }
 
     func testPostSheetAndMeetsPage() {
-        open("yes")
+        open(30)
         XCTAssertTrue(app.buttons["feedPost"].waitForExistence(timeout: 60))
         app.buttons["feedPost"].tap()
         XCTAssertTrue(app.buttons["Choose a photo"].waitForExistence(timeout: 10))
@@ -69,10 +69,13 @@ final class FeedUITests: XCTestCase {
     }
 
     func testAgeIsAskedFirst() {
-        open("")
-        XCTAssertTrue(app.staticTexts["What year were you born?"].waitForExistence(timeout: 60))
+        open(nil)
+        XCTAssertTrue(app.buttons["feedAge"].waitForExistence(timeout: 60))
         XCTAssertFalse(app.staticTexts["e30_andre"].exists)
         XCTAssertFalse(app.buttons["feedPost"].exists)
+        app.buttons["feedAge"].tap()
+        XCTAssertTrue(app.buttons["birthYearContinue"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["birthYearContinue"].isEnabled)
         save("feed-age")
     }
 }

@@ -472,6 +472,10 @@ struct ClubsScreen: View {
     @State private var paused: [Convoy] = []
 
     var body: some View {
+        if AgeCheck.shared.isUnder13 { UnderThirteenNotice().navigationTitle("Clubs") } else { list }
+    }
+
+    private var list: some View {
         List {
             if store.unavailable || convoy.unavailable {
                 Text("Clubs and convoy switch on once the server update is in.").foregroundStyle(.secondary)
@@ -486,6 +490,8 @@ struct ClubsScreen: View {
                     Button { showConvoy = true } label: {
                         Label("\(v.name): \(convoy.others.count + 1) driving", systemImage: "car.2.fill")
                     }
+                } else if AgeCheck.shared.isMinor {
+                    Text("Convoys share your live position, so they're for people 18 and older.").foregroundStyle(.secondary)
                 } else {
                     ForEach(paused) { v in
                         Button { Task { await convoy.resume(v); showConvoy = convoy.convoy != nil } } label: {
@@ -564,8 +570,10 @@ struct ClubDetailView: View {
                 ShareLink(item: "Join \(club.name) on CurveCrew: Garage › Clubs › Join, code \(club.inviteCode)") {
                     Label("Invite people", systemImage: "person.badge.plus")
                 }
-                Button { starting = true } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
-                    .disabled(ConvoySession.shared.convoy != nil)
+                if !AgeCheck.shared.isMinor {
+                    Button { starting = true } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
+                        .disabled(ConvoySession.shared.convoy != nil)
+                }
             }
             ClubDriveBoard(club: club)
             Section("Private routes") {

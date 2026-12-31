@@ -38,11 +38,14 @@ final class FeedTests: XCTestCase {
         XCTAssertEqual(FeedStore.merged([p], [p]).count, 1)
     }
 
-    func testAgeNeedsToBeSurely13() {
-        let now = ISO8601DateFormatter().date(from: "2026-12-30T12:00:00Z")!
-        XCTAssertTrue(FeedAge.oldEnough(birthYear: 2012, now: now))
-        XCTAssertFalse(FeedAge.oldEnough(birthYear: 2013, now: now))
-        XCTAssertFalse(FeedAge.oldEnough(birthYear: 2020, now: now))
+    /// Reading needs an age; reporting, John's reviews and the photo check never wait for one.
+    func testFeedCallsFollowTheAgeRules() {
+        XCTAssertEqual(AgeNeed.of("rest/v1/rpc/feed", method: "POST").verdict(nil), .ask)
+        XCTAssertEqual(AgeNeed.of("rest/v1/rpc/feed", method: "POST").verdict(.under13), .refuse(.under13))
+        XCTAssertEqual(AgeNeed.of("rest/v1/rpc/feed", method: "POST").verdict(.teen13), .go)
+        for open in ["rest/v1/reports", "rest/v1/blocks", "rest/v1/rpc/review_decide", "functions/v1/photo-check"] {
+            XCTAssertEqual(AgeNeed.of(open, method: "POST").verdict(nil), .go, open)
+        }
     }
 
     func testReviewPutsTheUrgentOnesFirst() {

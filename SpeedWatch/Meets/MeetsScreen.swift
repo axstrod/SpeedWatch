@@ -96,7 +96,10 @@ struct MeetsScreen: View {
                     ForEach(ev) { e in
                         NavigationLink(value: e.id) { EventRow(event: e, mine: mine) }
                     }
-                    Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus.circle.fill") }
+                    Button { newEvent = true } label: {
+                        Label(AgeCheck.shared.isMinor ? "Post a meet (18 and older)" : "Post a meet", systemImage: "plus.circle.fill")
+                    }
+                    .disabled(AgeCheck.shared.isMinor)   // it shows your handle, the place and the time
                         .accessibilityIdentifier("postMeet")
                 } header: {
                     Text("Upcoming")
@@ -147,6 +150,7 @@ struct MeetsScreen: View {
                 ToolbarItem(placement: .principal) { SocialPicker() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
+                        .disabled(AgeCheck.shared.isMinor)
                 }
             }
             .onChange(of: AppRouter.shared.openMeetsMap, initial: true) { _, open in

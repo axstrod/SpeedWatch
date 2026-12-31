@@ -55,17 +55,6 @@ enum PhotoCheckChoice: String {
     static let explanation = "Every photo is checked before anyone else sees it. The quick way sends the photo (location removed, readable license plates blurred) and your caption to Claude, an AI made by Anthropic. Or a person at CurveCrew can check it, which can take a day."
 }
 
-/// The feed is for people 13 and up. The birth year is asked once and only the
-/// answer (old enough or not) is kept, on this phone.
-enum FeedAge {
-    static let key = "feedAgeOK"             // "yes" / "no"; missing = not asked yet
-
-    /// Counts someone as 13 only once they surely are, since only the year is known.
-    static func oldEnough(birthYear: Int, now: Date = Date(), calendar: Calendar = Calendar(identifier: .gregorian)) -> Bool {
-        calendar.component(.year, from: now) - birthYear > 13
-    }
-}
-
 @MainActor
 @Observable
 final class FeedStore {
