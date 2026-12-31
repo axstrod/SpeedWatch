@@ -143,6 +143,7 @@ struct ClubDriveBoard: View {
             Toggle("Put my weekly drives on club boards", isOn: $crew.shareWeekly)
                 .accessibilityIdentifier("crewShareWeekly")
             Toggle("Tell my clubs when I start driving", isOn: $crew.announceStarts)
+                .disabled(AgeCheck.shared.isMinor)   // sharing where you are: 18 and older
             Toggle("Alert me when club friends start driving", isOn: $crew.friendAlerts)
             if crew.unavailable {
                 Text("Switches on once the server update is in.").font(.caption).foregroundStyle(.secondary)
