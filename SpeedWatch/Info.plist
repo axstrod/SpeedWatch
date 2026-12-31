@@ -34,6 +34,8 @@
 	<string>Take a photo of a car you spotted so CurveCrew can name it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Saves your edited car photos from the Photo studio to your library.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Finds your gaming PC on your Wi-Fi to show your sim drive live. Only used in Sim drives.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Connects to your OBD-II Bluetooth adapter to show RPM, throttle and boost on your runs.</string>
 	<key>UIApplicationSceneManifest</key>
