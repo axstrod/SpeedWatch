@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// One stored moment, about ten a second.
 struct SimSample: Equatable, Sendable {
@@ -90,31 +91,47 @@ struct SimRecorder {
     }
 }
 
-/// A made-up car on a made-up track, for trying the page without the game.
+/// A made-up lap on a real circuit, for trying the page without the game. The circuit is traced
+/// from a US government aerial photo (public domain), and has no name here on purpose.
+/// Made with tools/sim/.
 enum SimDemo {
-    static let info = SimInfo(car: "demo_coupe", track: "demo_circuit", layout: "")
-    static let lapSeconds = 60.0
+    static let info = SimInfo(car: "demo_car", track: "demo_circuit", layout: "")
 
-    private static func point(_ t: Double) -> (x: Double, z: Double) {
-        let u = t / lapSeconds * 2 * .pi
-        let a = u + 0.1 * sin(3 * u)
-        let r = 1 + 0.24 * sin(3 * a + 0.6) + 0.13 * cos(5 * a)
-        return (300 * r * cos(a), 185 * r * sin(a))
+    private struct File: Decodable { var origin: [Double]; var points: [[Double]] }
+    /// Ten points a second: x east, z south (meters), mph, throttle, brake.
+    private static let file: File = {
+        guard let u = Bundle.main.url(forResource: "sim.demo", withExtension: "json"), let d = try? Data(contentsOf: u),
+              let f = try? JSONDecoder().decode(File.self, from: d), f.points.count > 10, f.origin.count == 2,
+              f.points.allSatisfy({ $0.count == 5 })
+        else { return File(origin: [0, 0], points: [[0, 0, 0, 0, 0], [1, 0, 0, 0, 0]]) }
+        return f
+    }()
+    static var lapSeconds: Double { Double(file.points.count) / 10 }
+
+    /// The photo is centered on the origin and covers this much ground.
+    static let photoMeters = (width: 983.3, height: 1213.4)
+    static let photo: UIImage? = Bundle.main.url(forResource: "sim.demo", withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path) }
+
+    static func coordinate(_ x: Double, _ z: Double) -> [Double] {
+        let lat = file.origin[0]
+        return [lat - z / 111_319.49, file.origin[1] + x / (111_319.49 * cos(lat * .pi / 180))]
     }
-    private static func speed(_ t: Double) -> Double {
-        let p = point(t - 0.05), q = point(t + 0.05)
-        return hypot(q.x - p.x, q.z - p.z) / 0.1 * 2.23694
-    }
+
+    /// The speed where each gear runs out.
+    private static let tops = [42.0, 62, 84, 107, 131, 156]
 
     static func frame(_ t: Double) -> SimFrame {
-        let p = point(t), v = speed(t), dv = speed(t + 0.1) - speed(t - 0.1)
-        let done = Int(t / lapSeconds)
-        let first = min(5, Int(v / 28))
-        return SimFrame(mph: v, rpm: 3200 + (v / 28 - Double(first)) * 4200, gear: first + 2,
-                        gas: dv >= 0 ? min(1, 0.35 + dv / 4) : 0, brake: dv < 0 ? min(1, -dv / 5) : 0,
-                        lapMs: Int((t - Double(done) * lapSeconds) * 1000),
-                        lastMs: done > 0 ? Int(lapSeconds * 1000) : 0, bestMs: done > 0 ? Int(lapSeconds * 1000) : 0,
-                        lapCount: done, x: p.x, z: p.z)
+        let p = file.points, tenth = t * 10
+        let done = Int(tenth / Double(p.count) + 1e-9)
+        let at = max(0, tenth - Double(done * p.count))
+        let i = min(Int(at + 1e-9), p.count - 1), k = max(0, at - Double(i))
+        let a = p[i], b = p[(i + 1) % p.count]
+        func mix(_ c: Int) -> Double { a[c] + (b[c] - a[c]) * k }
+        let mph = mix(2), gear = tops.firstIndex { mph < $0 * 0.96 } ?? 5
+        let lap = Int((lapSeconds * 1000).rounded())
+        return SimFrame(mph: mph, rpm: 7600 * mph / tops[gear], gear: gear + 2, gas: mix(3), brake: mix(4),
+                        lapMs: Int(at * 100), lastMs: done > 0 ? lap : 0, bestMs: done > 0 ? lap : 0,
+                        lapCount: done, x: mix(0), z: mix(1))
     }
 
     static func recorded(seconds: Double) -> SimRecorder {

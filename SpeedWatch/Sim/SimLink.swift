@@ -186,6 +186,8 @@ final class SimLink {
     private(set) var frame: SimFrame?
     private(set) var isDemo = false
     private(set) var sampleCount = 0
+    /// The last few minutes, two points a second, for the live map.
+    private(set) var trail: [SimSample] = []
     var isRunning: Bool { state == .searching || state == .live || state == .waiting }
 
     @ObservationIgnored private let store: SimStore
@@ -249,7 +251,7 @@ final class SimLink {
         let saved = save()
         if isRunning { UIApplication.shared.isIdleTimerDisabled = false }
         state = .off
-        info = nil; frame = nil; isDemo = false; sampleCount = 0
+        info = nil; frame = nil; isDemo = false; sampleCount = 0; trail = []
         return saved
     }
 
@@ -271,6 +273,7 @@ final class SimLink {
     private func begin(_ i: SimInfo) {
         info = i
         recorder = SimRecorder(info: i)
+        trail = []
         state = .live
     }
 
@@ -281,9 +284,14 @@ final class SimLink {
         if recorder?.add(f, at: t) == .startNew {
             save()
             recorder = SimRecorder(info: info)
+            trail = []
             _ = recorder?.add(f, at: t)
         }
         sampleCount = recorder?.samples.count ?? 0
+        if let s = recorder?.samples.last, s.t - (trail.last?.t ?? -1) >= 0.5 {
+            trail.append(s)
+            if trail.count > 500 { trail.removeFirst(100) }
+        }
     }
 
     @discardableResult

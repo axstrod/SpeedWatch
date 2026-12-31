@@ -1,5 +1,6 @@
 import AVKit
 import Charts
+import MapKit
 import PhotosUI
 import SwiftUI
 
@@ -96,6 +97,12 @@ struct SimScreen: View {
                 HStack(spacing: 12) { ProgressView(); Text("Looking for the game on your Wi-Fi…").foregroundStyle(.secondary) }
             } else {
                 SimGauges(info: link.info, frame: link.frame, status: status)
+                if link.trail.count > 1 {
+                    SimMap(samples: link.trail, isDemo: link.isDemo) { fit in
+                        if let f = link.frame { SimDot(at: (Float(f.x), Float(f.z)), fit: fit) }
+                    }
+                    .listRowInsets(EdgeInsets())
+                }
             }
             Button(role: .destructive) { saved = link.stop() } label: {
                 Label(link.state == .searching ? "Cancel" : "Stop and save", systemImage: "stop.fill").frame(maxWidth: .infinity)
@@ -196,11 +203,16 @@ struct SimRow: View {
 /// Fits the game's flat map into a view, same scale both ways.
 struct SimFit {
     let minX: Float, minZ: Float, w: Float, h: Float
-    init(_ xs: [Float], _ zs: [Float]) {
+    /// The demo's aerial photo, edge to edge.
+    static let photo = SimFit([Float(-SimDemo.photoMeters.width / 2), Float(SimDemo.photoMeters.width / 2)],
+                              [Float(-SimDemo.photoMeters.height / 2), Float(SimDemo.photoMeters.height / 2)], inset: 0)
+    let inset: CGFloat
+    init(_ xs: [Float], _ zs: [Float], inset: CGFloat = 22) {
+        self.inset = inset
         minX = xs.min() ?? 0; minZ = zs.min() ?? 0
         w = max(1, (xs.max() ?? 1) - minX); h = max(1, (zs.max() ?? 1) - minZ)
     }
-    func point(_ x: Float, _ z: Float, in size: CGSize, inset: CGFloat) -> CGPoint {
+    func point(_ x: Float, _ z: Float, in size: CGSize) -> CGPoint {
         let s = min((size.width - inset * 2) / CGFloat(w), (size.height - inset * 2) / CGFloat(h))
         return CGPoint(x: (size.width - CGFloat(w) * s) / 2 + CGFloat(x - minX) * s,
                        y: (size.height - CGFloat(h) * s) / 2 + CGFloat(z - minZ) * s)
@@ -212,10 +224,11 @@ struct SimOutline: View {
     var body: some View {
         Canvas { ctx, size in
             let p = points.filter { $0.count == 2 }
-            let fit = SimFit(p.map { $0[0] }, p.map { $0[1] })
+            let fit = SimFit(p.map { $0[0] }, p.map { $0[1] }, inset: 3)
             var path = Path()
-            path.addLines(p.map { fit.point($0[0], $0[1], in: size, inset: 3) })
-            ctx.stroke(path, with: .color(Theme.accent), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            path.addLines(p.map { fit.point($0[0], $0[1], in: size) })
+            ctx.stroke(path, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            ctx.stroke(path, with: .color(Color(white: 0.25)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
         .accessibilityHidden(true)
     }
@@ -257,15 +270,23 @@ final class SimClock {
         }
     }
 
-    /// Between two stored moments, so the car glides.
-    var now: SimSample? {
-        guard let first = samples.first else { return nil }
+    /// The stored moment before the clock, and how far on to the next (0 to 1).
+    var place: (Int, Float) {
+        guard let first = samples.first else { return (0, 0) }
         let t = first.t + Float(at)
         var lo = 0, hi = samples.count - 1
         while lo < hi { let m = (lo + hi + 1) / 2; if samples[m].t <= t { lo = m } else { hi = m - 1 } }
+        guard lo + 1 < samples.count else { return (lo, 0) }
+        return (lo, max(0, min(1, (t - samples[lo].t) / max(0.001, samples[lo + 1].t - samples[lo].t))))
+    }
+
+    /// Between two stored moments, so the car glides.
+    var now: SimSample? {
+        guard !samples.isEmpty else { return nil }
+        let (lo, k) = place
         var s = samples[lo]
         if lo + 1 < samples.count {
-            let n = samples[lo + 1], k = max(0, min(1, (t - s.t) / max(0.001, n.t - s.t)))
+            let n = samples[lo + 1]
             s.x += (n.x - s.x) * k; s.z += (n.z - s.z) * k; s.mph += (n.mph - s.mph) * k
         }
         return s
@@ -280,12 +301,14 @@ struct SimDetail: View {
     /// nil: the whole session.
     @State private var lap: Int?
     @State private var clock = SimClock()
+    @State private var following = false
     @State private var thin: [SimSample] = []
     @State private var renaming = false
     @State private var name = ""
     @State private var player: AVPlayer?
 
     private var session: SimSession? { store.sessions.first { $0.id == id } }
+    private var isDemo: Bool { session?.isDemo == true }
 
     var body: some View {
         List {
@@ -329,19 +352,29 @@ struct SimDetail: View {
     private var replay: some View {
         Section {
             if thin.count > 1 {
-                SimTrack(samples: thin)
-                    .equatable()
-                    .overlay { SimCar(clock: clock, fit: SimFit(thin.map(\.x), thin.map(\.z))) }
-                    .frame(height: 240)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Track map, colored by speed")
+                if isDemo {
+                    Picker("View", selection: $following) {
+                        Text("Whole track").tag(false)
+                        Text("Follow the car").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("simView")
+                }
+                Group {
+                    if following, isDemo {
+                        SimFollowMap(clock: clock).frame(height: 420)
+                    } else {
+                        SimMap(samples: thin, isDemo: isDemo) { fit in SimCar(clock: clock, fit: fit) }
+                    }
+                }
+                .listRowInsets(EdgeInsets())
                 SimReadout(clock: clock)
                 SimTransport(clock: clock)
             } else {
                 Text("This session's drive data can't be read.").foregroundStyle(.secondary)
             }
         } footer: {
-            Text("Red is slow, green is fast.")
+            Text("Red is slow, green is fast." + (isDemo ? " The demo is a made-up lap over real aerial pictures (USGS and USDA). Follow the car needs a connection. Your own laps are drawn as a track map, because the game doesn't send its scenery." : ""))
         }
     }
 
@@ -395,12 +428,98 @@ struct SimCar: View {
     let clock: SimClock
     let fit: SimFit
     var body: some View {
-        GeometryReader { g in
-            if let n = clock.now {
-                Circle().fill(.white).stroke(Theme.accent, lineWidth: 4).frame(width: 18, height: 18)
-                    .position(fit.point(n.x, n.z, in: g.size, inset: 14))
+        if let n = clock.now { SimDot(at: (n.x, n.z), fit: fit) }
+    }
+}
+
+/// The car on a map seen from above: small and plain, so the track stays the picture.
+struct SimDot: View {
+    let at: (x: Float, z: Float)
+    let fit: SimFit
+    var body: some View { GeometryReader { g in SimDotMark().position(fit.point(at.x, at.z, in: g.size)) } }
+}
+
+struct SimDotMark: View {
+    var body: some View {
+        Circle().fill(.white).frame(width: 11, height: 11)
+            .overlay(Circle().stroke(.black.opacity(0.85), lineWidth: 2.5))
+            .shadow(color: .black.opacity(0.7), radius: 4)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The track from above, with whatever moves on it on top. The demo lies on a real aerial
+/// photo; the game's own tracks are drawn as asphalt.
+struct SimMap<Car: View>: View {
+    let samples: [SimSample]
+    let isDemo: Bool
+    @ViewBuilder var car: (SimFit) -> Car
+
+    var body: some View {
+        Group {
+            if isDemo, let photo = SimDemo.photo {
+                Image(uiImage: photo).resizable()
+                    .aspectRatio(SimDemo.photoMeters.width / SimDemo.photoMeters.height, contentMode: .fit)
+                    .overlay { SimTrack(samples: samples, fit: .photo, asphalt: false).equatable() }
+                    .overlay { car(.photo) }
+            } else {
+                let fit = SimFit(samples.map(\.x), samples.map(\.z))
+                SimTrack(samples: samples, fit: fit, asphalt: true).equatable()
+                    .overlay { car(fit) }
+                    .frame(height: 300)
+                    .background(Color(red: 0.10, green: 0.12, blue: 0.11))
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Track map, colored by speed")
+    }
+}
+
+/// The demo lap from a helicopter behind the car, over Apple's 3D satellite pictures.
+struct SimFollowMap: View {
+    let clock: SimClock
+    private let path: FlyoverPath
+    private let line: [CLLocationCoordinate2D]
+    @State private var position: MapCameraPosition
+
+    init(clock: SimClock) {
+        self.clock = clock
+        path = FlyoverPath(points: clock.samples.map { SimDemo.coordinate(Double($0.x), Double($0.z)) })
+        line = path.coordinates
+        _position = State(initialValue: .camera(Self.camera(path, clock)))
+    }
+
+    static func camera(_ path: FlyoverPath, _ clock: SimClock) -> MapCamera {
+        let m = along(path, clock), p = path.pose(at: m + 25, lookBehind: 70, lookAhead: 90)
+        return MapCamera(centerCoordinate: .init(latitude: p.lat, longitude: p.lng), distance: 260, heading: p.heading, pitch: 66)
+    }
+
+    static func along(_ path: FlyoverPath, _ clock: SimClock) -> Double {
+        let (i, k) = clock.place, c = path.cumulative
+        guard i + 1 < c.count else { return path.total }
+        return c[i] + (c[i + 1] - c[i]) * Double(k)
+    }
+
+    var body: some View {
+        Map(position: $position, interactionModes: []) {
+            MapPolyline(coordinates: line).stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            SimFollowCar(path: path, clock: clock)
+        }
+        .mapStyle(.imagery(elevation: .realistic))
+        .mapControls { }
+        .onChange(of: clock.at) { _, _ in position = .camera(Self.camera(path, clock)) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Following the car over satellite pictures")
+    }
+}
+
+private struct SimFollowCar: MapContent {
+    let path: FlyoverPath
+    let clock: SimClock
+    var body: some MapContent {
+        let p = path.point(at: SimFollowMap.along(path, clock))
+        Annotation("", coordinate: .init(latitude: p[0], longitude: p[1]), anchor: .center) { SimDotMark().scaleEffect(1.3) }
+            .annotationTitles(.hidden)
     }
 }
 
@@ -490,17 +609,37 @@ struct SimPlayhead: View {
 /// Drawn once per lap choice, not on every step of the replay.
 struct SimTrack: View, Equatable {
     let samples: [SimSample]
+    let fit: SimFit
+    /// Draw the road itself. Off over a photo, which already has one.
+    let asphalt: Bool
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.asphalt == b.asphalt && a.samples == b.samples }
+
     var body: some View {
         Canvas { ctx, size in
-            let fit = SimFit(samples.map(\.x), samples.map(\.z))
             let low = samples.map(\.mph).min() ?? 0, high = samples.map(\.mph).max() ?? 1
-            for (a, b) in zip(samples, samples.dropFirst()) {
-                // Back to the pits: don't draw a line across the map.
-                if hypot(b.x - a.x, b.z - a.z) > max(60, a.mph * 0.447 * (b.t - a.t) * 3) { continue }
+            let at = samples.map { fit.point($0.x, $0.z, in: size) }
+            // Back to the pits: don't draw a line across the map.
+            let joined = zip(samples, samples.dropFirst()).map { a, b in
+                hypot(b.x - a.x, b.z - a.z) <= max(60, a.mph * 0.447 * (b.t - a.t) * 3)
+            }
+            var road = Path()
+            for i in at.indices { if i > 0, joined[i - 1] { road.addLine(to: at[i]) } else { road.move(to: at[i]) } }
+            func stroke(_ c: Color, _ w: CGFloat) {
+                ctx.stroke(road, with: .color(c), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
+            }
+            if asphalt {
+                stroke(Color(red: 0.20, green: 0.23, blue: 0.20), 26)   // run-off
+                stroke(Color(white: 0.92), 15)                          // white edge lines
+                stroke(Color(white: 0.23), 12.5)
+            } else {
+                stroke(.black.opacity(0.35), 6)
+            }
+            for i in joined.indices where joined[i] {
                 var p = Path()
-                p.move(to: fit.point(a.x, a.z, in: size, inset: 14))
-                p.addLine(to: fit.point(b.x, b.z, in: size, inset: 14))
-                ctx.stroke(p, with: .color(SimFormat.color(b.mph, low, high)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                p.move(to: at[i]); p.addLine(to: at[i + 1])
+                ctx.stroke(p, with: .color(SimFormat.color(samples[i + 1].mph, low, high)),
+                           style: StrokeStyle(lineWidth: asphalt ? 3 : 3.5, lineCap: .round))
             }
         }
     }
@@ -547,7 +686,7 @@ struct SimDebugReplay: View {
     @State private var id: UUID?
     var body: some View {
         Group { if let id { SimDetail(id: id) } else { ProgressView() } }
-            .task { if id == nil { id = SimStore.shared.add(SimDemo.recorded(seconds: 150), isDemo: true)?.id } }
+            .task { if id == nil { id = SimStore.shared.add(SimDemo.recorded(seconds: 220), isDemo: !UserDefaults.standard.bool(forKey: "SWSimOwn"))?.id } }
     }
 }
 #endif

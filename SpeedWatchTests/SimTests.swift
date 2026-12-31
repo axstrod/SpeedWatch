@@ -49,12 +49,15 @@ final class SimTests: XCTestCase {
     }
 
     func testRecorderCountsLapsAndDistance() {
-        let r = SimDemo.recorded(seconds: 150)
-        XCTAssertEqual(r.laps, [SimLap(number: 1, ms: 60_000), SimLap(number: 2, ms: 60_000)])
-        XCTAssertEqual(r.samples.count, 1500)
-        XCTAssertEqual(r.samples.filter { $0.lap == 1 }.count, 600)
+        let lap = SimDemo.lapSeconds, count = Int((lap * 25).rounded())
+        XCTAssertEqual(lap, 100, accuracy: 10)   // the real file, not the stand-in
+        let r = SimDemo.recorded(seconds: lap * 2.5)
+        XCTAssertEqual(r.laps, [1, 2].map { SimLap(number: $0, ms: Int((lap * 1000).rounded())) })
+        XCTAssertEqual(Double(r.samples.count), Double(count), accuracy: 1)
+        XCTAssertEqual(Double(r.samples.filter { $0.lap == 1 }.count), lap * 10, accuracy: 1)
+        XCTAssertEqual(r.meters / 2.5, 3561, accuracy: 150)   // the circuit's length
         // Distance matches average speed over the time.
-        let byspeed = r.samples.map { Double($0.mph) }.reduce(0, +) / 1500 * 0.44704 * 150
+        let byspeed = r.samples.map { Double($0.mph) }.reduce(0, +) / Double(r.samples.count) * 0.44704 * lap * 2.5
         XCTAssertEqual(r.meters, byspeed, accuracy: byspeed * 0.02)
     }
 
@@ -70,6 +73,27 @@ final class SimTests: XCTestCase {
         XCTAssertEqual(r.meters, 0)
         f.lapCount = 0
         XCTAssertEqual(r.add(f, at: 52), .startNew)
+    }
+
+    /// The photo, the traced lap and the map must agree, or the car drives beside the road.
+    func testDemoLapLiesOnItsPhoto() throws {
+        let photo = try XCTUnwrap(SimDemo.photo)
+        XCTAssertEqual(photo.size.width / photo.size.height, SimDemo.photoMeters.width / SimDemo.photoMeters.height, accuracy: 0.002)
+        var paved = 0
+        let image = try XCTUnwrap(photo.cgImage), w = image.width, h = image.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let s = SimDemo.recorded(seconds: SimDemo.lapSeconds).samples
+        for p in s {
+            let c = SimFit.photo.point(p.x, p.z, in: CGSize(width: w, height: h))
+            let o = (Int(c.y) * w + Int(c.x)) * 4
+            if Int(px[o]) - Int(px[o + 2]) < 18 { paved += 1 }   // asphalt is gray, the ground is warm
+        }
+        XCTAssertGreaterThan(Double(paved) / Double(s.count), 0.9)
+        let edge = SimDemo.coordinate(0, -1113.1949)
+        XCTAssertEqual(edge[0] - SimDemo.coordinate(0, 0)[0], 0.01, accuracy: 1e-6)
     }
 
     func testSamplesSurviveTheFile() {

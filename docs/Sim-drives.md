@@ -17,3 +17,10 @@ A page where players see their own racing-game driving. Planned for 1.3 or later
 Before release: try it with the game on a PC and a real iPhone (the Local Network question doesn't behave the same in
 the simulator), and add Sim drives and Local Network to the privacy page and the reviewer notes
 ("Garage › Sim drives › Try a demo drive" shows everything without the game).
+
+## The demo lap
+
+A made-up lap on a real circuit, over a public-domain US government aerial photo that ships in the app (works offline).
+"Follow the car" uses Apple's 3D satellite pictures and needs a connection. The app doesn't name the circuit: its name
+and logo belong to others, so keep it that way in the app, the store page and pictures. How it's made: tools/sim/.
+Players' own sessions are drawn as an asphalt track map, because the game sends no scenery.

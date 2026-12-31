@@ -114,6 +114,7 @@ enum DataCredits {
             Source(name: "National Weather Service", what: "Forecasts, and the weather during your drives."),
             Source(name: "Caltrans", what: "Road closures and chain controls."),
             Source(name: "Open-Meteo (Copernicus DEM) and USGS", what: "Elevation."),
+            Source(name: "USGS and USDA (NAIP)", what: "The aerial photo under the Sim drives demo."),
         ]),
     ]
 }

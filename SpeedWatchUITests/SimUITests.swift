@@ -28,6 +28,15 @@ final class SimUITests: XCTestCase {
         save("sim-list")
     }
 
+    func testOwnSessionTrackMap() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SWTab", "garage", "-SWGarage", "simreplay", "-SWSimOwn", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["simPlay"].waitForExistence(timeout: 60))
+        XCTAssertFalse(app.buttons["Follow the car"].exists)
+        save("sim-own")
+    }
+
     func testReplayWithLaps() {
         let app = XCUIApplication()
         app.launchArguments = ["-SWTab", "garage", "-SWGarage", "simreplay"]
@@ -39,6 +48,9 @@ final class SimUITests: XCTestCase {
         // It must run in real time, not as fast as the phone can draw.
         let parts = app.staticTexts["simClock"].label.split(separator: ":").compactMap { Int($0) }
         XCTAssertGreaterThanOrEqual(parts.last ?? 0, 7, "Replay runs slow: \(parts)")
+        app.buttons["Follow the car"].tap()
+        sleep(20)   // satellite pictures
+        save("sim-follow")
         app.swipeUp()
         save("sim-replay-laps")
     }
