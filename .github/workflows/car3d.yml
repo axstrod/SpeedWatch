@@ -1,6 +1,6 @@
 name: 3D car
 
-# Quick check of the 3D car screen, with screenshots.
+# Checks the 3D car screen on one Mac: unit tests, then screenshots.
 on:
   workflow_dispatch:
   push:
