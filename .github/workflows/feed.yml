@@ -10,6 +10,8 @@ on:
       - 'SpeedWatch/Community/Community*.swift'
       - 'SpeedWatchTests/FeedTests.swift'
       - 'SpeedWatchUITests/FeedUITests.swift'
+      - 'SpeedWatchUITests/FeedPhotos/**'
+      - 'SpeedWatch/App/AgeCheck.swift'
       - 'supabase/migrations/0024_photo_feed.sql'
       - 'supabase/functions/photo-check/**'
       - 'tools/ci/feed-tests.sh'
