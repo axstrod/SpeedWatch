@@ -22,13 +22,7 @@ permissions:
 jobs:
   car3d:
     runs-on: macos-26-intel   # the Macs that are usually free
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [tests, shots]
-    env:
-      PART: ${{ matrix.part }}
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_26.4.app

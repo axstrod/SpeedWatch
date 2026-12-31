@@ -102,7 +102,7 @@ final class CarModelTests: XCTestCase {
         XCTAssertEqual(((m["pbrMetallicRoughness"] as! [String: Any])["baseColorFactor"] as! [NSNumber]).map(\.doubleValue), [0.5, 0.1, 0.1, 1])
     }
 
-    func testViewCanOnlyReadItsOwnFiles() {
+    @MainActor func testViewCanOnlyReadItsOwnFiles() {
         let f = StageFiles()
         XCTAssertNotNil(f.file(for: StageFiles.url("car3d.html")))
         for p in CarModelPlace.allCases { for k in ["all", "band", "light", "sun"] { XCTAssertNotNil(f.file(for: StageFiles.url("car3d.\(p.rawValue).\(k).jpg"))) } }
@@ -123,7 +123,7 @@ final class CarModelTests: XCTestCase {
         XCTAssertFalse(CarModels.has(id)); XCTAssertNil(CarModels.info(id))
     }
 
-    func testModelSearchLink() {
+    @MainActor func testModelSearchLink() {
         XCTAssertEqual(CarModelScreen.searchURL(" Honda Civic ")?.absoluteString, "https://sketchfab.com/search?features=downloadable&q=Honda%20Civic&type=models")
         XCTAssertTrue(CarModelScreen.searchURL(" ")!.absoluteString.contains("q=car"))
     }
