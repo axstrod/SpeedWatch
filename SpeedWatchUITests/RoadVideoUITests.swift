@@ -44,8 +44,12 @@ final class RoadVideoUITests: XCTestCase {
         watch.tap()
         let close = app.buttons["closeRoadVideo"]
         XCTAssertTrue(close.waitForExistence(timeout: 20))
-        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        snapshot(shots + "-controls")
+        RunLoop.current.run(until: Date().addingTimeInterval(5))
         snapshot(shots + "-watch")
+        // The buttons hide while it plays; a tap brings them back.
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        for _ in 0..<3 where !close.exists { middle.tap(); _ = close.waitForExistence(timeout: 3) }
         close.tap()
         let change = find("changeRoadVideo", scrolls: 3)
         change.tap()

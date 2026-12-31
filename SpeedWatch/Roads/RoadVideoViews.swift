@@ -278,40 +278,201 @@ struct RoadVideoAddSheet: View {
     }
 }
 
-/// Plays your video full screen, with the system's own controls.
-struct RoadVideoScreen: View {
-    let video: RoadVideo
-    @Environment(\.dismiss) private var dismiss
-    @State private var player: AVPlayer?
+/// Plays the video and keeps the controls in step with it.
+@MainActor
+@Observable
+final class RoadVideoPlayback {
+    let player: AVPlayer
+    let seconds: Double
+    private(set) var time = 0.0
+    private(set) var isPlaying = false
+    @ObservationIgnored private var ticks: Any?
+    @ObservationIgnored private var scrubbing = false
+    @ObservationIgnored private var wasPlaying = false
 
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(video.name).font(.headline).lineLimit(1)
-                Spacer()
-                Button(action: close) {
-                    Image(systemName: "xmark.circle.fill").font(.title2).frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Close video")
-                .accessibilityIdentifier("closeRoadVideo")
+    init(url: URL, seconds: Double) {
+        player = AVPlayer(url: url)
+        self.seconds = max(seconds, 0.1)
+        ticks = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 5), queue: .main) { [weak self] t in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if !self.scrubbing { self.time = min(t.seconds, self.seconds) }
+                self.isPlaying = self.player.timeControlStatus != .paused
             }
-            .foregroundStyle(.white)
-            .padding(.leading)
-            VideoPlayer(player: player).ignoresSafeArea(edges: .bottom)
-        }
-        .background(.black)
-        .onAppear {
-            guard player == nil, let url = RoadVideoStore.shared.url(video) else { return }
-            player = AVPlayer(url: url)
-            player?.play()
         }
     }
 
-    private func close() {
-        player?.pause()
-        player = nil
+    func play() {
+        if time >= seconds - 0.3 { seek(0) }
+        player.play()
+        isPlaying = true
+    }
+    func pause() { player.pause(); isPlaying = false }
+    func toggle() { isPlaying ? pause() : play() }
+
+    func seek(_ t: Double) {
+        time = t
+        player.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .init(seconds: 0.2, preferredTimescale: 600),
+                    toleranceAfter: .init(seconds: 0.2, preferredTimescale: 600))
+    }
+
+    func scrub(_ on: Bool) {
+        scrubbing = on
+        if on { wasPlaying = isPlaying; pause() } else if wasPlaying { play() }
+    }
+
+    func stop() {
+        pause()
+        if let ticks { player.removeTimeObserver(ticks) }
+        ticks = nil
         // Gives music back its volume. Does nothing while a voice alert is speaking.
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+}
+
+/// Just the picture, no controls.
+private struct VideoSurface: UIViewRepresentable {
+    let player: AVPlayer
+    let fill: Bool
+
+    final class Surface: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        var video: AVPlayerLayer? { layer as? AVPlayerLayer }
+    }
+    func makeUIView(context: Context) -> Surface {
+        let v = Surface()
+        v.video?.player = player
+        return v
+    }
+    func updateUIView(_ v: Surface, context: Context) { v.video?.videoGravity = fill ? .resizeAspectFill : .resizeAspect }
+}
+
+/// Your video over the whole screen. A wide clip turns the screen sideways.
+struct RoadVideoScreen: View {
+    let video: RoadVideo
+    @Environment(\.dismiss) private var dismiss
+    @State private var playback: RoadVideoPlayback?
+    @State private var picture: UIImage?
+    @State private var fill = true
+    @State private var showControls = true
+    @State private var hide: Task<Void, Never>?
+
+    var body: some View {
+        GeometryReader { geo in
+            let sideways = geo.size.width > geo.size.height
+            ZStack {
+                if let picture {
+                    // Behind a wide clip on an upright phone, instead of black bars.
+                    Image(uiImage: picture).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height).clipped()
+                        .blur(radius: 40, opaque: true).overlay(.black.opacity(0.35))
+                        .accessibilityHidden(true)
+                }
+                if let playback { VideoSurface(player: playback.player, fill: fill && sideways == isWide) }
+                Color.clear.contentShape(.rect)
+                    .onTapGesture { showControls ? hideNow() : show() }
+                    .accessibilityHidden(true)
+                if showControls, let playback { controls(playback).transition(.opacity) }
+            }
+        }
+        .ignoresSafeArea()
+        .background(.black)
+        .statusBarHidden(!showControls)
+        .persistentSystemOverlays(.hidden)
+        .onAppear(perform: start)
+    }
+
+    private var isWide: Bool { picture.map { $0.size.width >= $0.size.height } ?? true }
+
+    private func controls(_ p: RoadVideoPlayback) -> some View {
+        VStack {
+            HStack(spacing: 4) {
+                Text(video.name).font(.headline).lineLimit(1)
+                Spacer()
+                Button { fill.toggle(); show() } label: {
+                    Image(systemName: fill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(fill ? "Show the whole picture" : "Fill the screen")
+                Button(action: close) { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Close video")
+                    .accessibilityIdentifier("closeRoadVideo")
+            }
+            Spacer()
+            HStack(spacing: 14) {
+                Button { p.toggle(); show() } label: {
+                    Image(systemName: p.isPlaying ? "pause.fill" : "play.fill").font(.title2).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(p.isPlaying ? "Pause" : "Play")
+                Text(RoadVideo.clock(p.time)).font(Theme.instrument(13))
+                Slider(value: Binding(get: { p.time }, set: { p.seek($0) }), in: 0...p.seconds) { on in
+                    p.scrub(on)
+                    if on { hide?.cancel() } else { show() }
+                }
+                .tint(Theme.accent)
+                .accessibilityLabel("Position")
+                .accessibilityValue(RoadVideo.clock(p.time))
+                Text(RoadVideo.clock(p.seconds)).font(Theme.instrument(13))
+            }
+        }
+        .font(.body.weight(.semibold))
+        .foregroundStyle(.white)
+        .safeAreaPadding(windowInsets)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background {
+            VStack {
+                LinearGradient(colors: [.black.opacity(0.65), .clear], startPoint: .top, endPoint: .bottom).frame(height: 120)
+                Spacer()
+                LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom).frame(height: 120)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// The video ignores the safe area; the buttons still have to clear the notch.
+    private var windowInsets: EdgeInsets {
+        let i = Self.scene?.keyWindow?.safeAreaInsets ?? .zero
+        return EdgeInsets(top: i.top, leading: i.left, bottom: i.bottom, trailing: i.right)
+    }
+
+    private static var scene: UIWindowScene? {
+        let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter { $0.session.role == .windowApplication }
+        return all.first { $0.activationState == .foregroundActive } ?? all.first
+    }
+
+    private func turn(_ to: UIInterfaceOrientationMask) {
+        Self.scene?.requestGeometryUpdate(.iOS(interfaceOrientations: to)) { _ in }   // can be refused; it still plays
+    }
+
+    private func start() {
+        guard playback == nil, let url = RoadVideoStore.shared.url(video) else { return }
+        picture = RoadVideoStore.shared.thumbnail(video)
+        let p = RoadVideoPlayback(url: url, seconds: video.seconds)
+        playback = p
+        if isWide { turn(.landscapeRight) }
+        p.play()
+        show()
+    }
+
+    private func show() {
+        withAnimation(.easeOut(duration: 0.2)) { showControls = true }
+        hide?.cancel()
+        guard !UIAccessibility.isVoiceOverRunning else { return }
+        hide = Task {
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled, playback?.isPlaying == true else { return }
+            hideNow()
+        }
+    }
+
+    private func hideNow() {
+        hide?.cancel()
+        withAnimation(.easeOut(duration: 0.2)) { showControls = false }
+    }
+
+    private func close() {
+        hide?.cancel()
+        playback?.stop()
+        if isWide { turn(.portrait) }
         dismiss()
     }
 }
