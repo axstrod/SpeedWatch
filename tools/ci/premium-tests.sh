@@ -38,6 +38,8 @@ xcodebuild build-for-testing -project SpeedWatch.xcodeproj -scheme ReleaseUI -co
   ENABLE_TESTABILITY=YES 'EXCLUDED_SOURCE_FILE_NAMES=*Tests.swift' 'INCLUDED_SOURCE_FILE_NAMES=Premium*Tests.swift' \
   >> premium.log 2>&1 || {
     grep -E "error:" premium.log | sort -u | head -15 | sed 's/^/::error title=Compile::/'; tail -30 premium.log; exit 1; }
+TESTS="-only-testing:SpeedWatchTests/PremiumTests -only-testing:SpeedWatchTests/PremiumPageTests -only-testing:SpeedWatchUITests/PremiumPageUITests"
+[ -z "${ONLY:-}" ] || TESTS="-only-testing:$ONLY"   # one test, such as SpeedWatchUITests/PremiumPageUITests/test1_NoStore
 status=0
 while read -r UDID NAME; do
   [ -n "$UDID" ] || continue
@@ -49,8 +51,7 @@ while read -r UDID NAME; do
   TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" \
   xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme ReleaseUI -configuration Release \
     -destination "id=$UDID" -derivedDataPath build-release -parallel-testing-enabled NO \
-    -only-testing:SpeedWatchTests/PremiumTests -only-testing:SpeedWatchTests/PremiumPageTests \
-    -only-testing:SpeedWatchUITests/PremiumPageUITests \
+    $TESTS \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 420 \
     < /dev/null > run.log 2>&1 || status=1
   grep -E "Test Case .*(passed|failed|skipped)|Test skipped|error:|Executed [0-9]+ test" run.log | sort -u | cut -c1-400

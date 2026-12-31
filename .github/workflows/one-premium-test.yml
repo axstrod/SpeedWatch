@@ -1,0 +1,31 @@
+name: One Premium test
+
+# Runs a single Premium page test on one Mac, in a Release build.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/one-premium-test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | sort -V | tail -1)"
+      - name: Test
+        env:
+          ONLY: SpeedWatchUITests/PremiumPageUITests/test3_FreeMoodPreview
+        run: tools/ci/premium-tests.sh
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in uishots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "uishots/$n.jpg" >/dev/null
+            echo "::group::SCREENSHOT $n (base64 jpeg)"; base64 -i "uishots/$n.jpg"; echo "::endgroup::"
+          done
