@@ -28,6 +28,7 @@
 | `site-app-check` | Read only: curvecrew.app's DNS records and whether it forwards to curvecrew.com |
 | `site-app-redirect` | Makes curvecrew.app and www.curvecrew.app forward to the same page on curvecrew.com. Stops if either name is in use |
 | `site-deploy "" <branch>` | Puts that branch's `website/` on curvecrew.com |
+| `db-photo-checks` | Read only: photo feed counts and the tokens each AI photo check used |
 | `db-status` | Tables, functions and Edge Functions on Supabase (read only) |
 | `db-migrate 0018_name.sql <branch>` | Runs one new migration, all or nothing |
 | `db-function premium <branch>` | Deploys an Edge Function and keeps its Verify JWT setting |

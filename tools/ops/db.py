@@ -10,7 +10,7 @@ migrate refuses files listed in APPLIED.txt, and refuses anything that can lose
 data unless ALLOW_DATA_LOSS names that same file. Set it only after John says yes
 to that file.
 """
-import json, os, re, sys, urllib.error, urllib.request
+import datetime, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 REF = "fmfqddazhjuqrdtvhekk"
 API = f"https://api.supabase.com/v1/projects/{REF}"
@@ -94,7 +94,24 @@ def jwt(name):
     print("" if current["verify_jwt"] else "--no-verify-jwt")
 
 
-COMMANDS = {"status": status, "migrate": migrate, "jwt": jwt}
+def photo_checks():
+    """Read only: counts left in the photo feed's tables, and what each AI photo check cost in tokens."""
+    q = """select (select count(*) from posts p where not exists (select 1 from auth.users u where u.id = p.author)) as posts_without_author,
+      (select count(*) from posts where check_by is not null) as feed_posts, (select count(*) from photo_checks) as photo_checks,
+      (select count(*) from photo_holds) as photo_holds, (select count(*) from removed_photos) as removed_photos,
+      (select count(*) from reports) as reports"""
+    print(json.dumps(call("POST", "/database/query", {"query": q})))
+    now = datetime.datetime.now(datetime.timezone.utc)
+    logs = call("GET", "/analytics/endpoints/logs.all?" + urllib.parse.urlencode({
+        "sql": "select timestamp, event_message from function_logs where event_message like '%photo-check tokens%' order by timestamp desc limit 200",
+        "iso_timestamp_start": (now - datetime.timedelta(hours=23)).isoformat(), "iso_timestamp_end": now.isoformat()}))
+    if logs.get("error"):
+        print("logs:", str(logs["error"])[:400])
+    pairs = [tuple(map(int, m.groups())) for r in logs.get("result") or [] if (m := re.search(r"tokens (\d+) (\d+)", r["event_message"]))]
+    print(len(pairs), "checks; average input", sum(p[0] for p in pairs) / max(1, len(pairs)), "output", sum(p[1] for p in pairs) / max(1, len(pairs)))
+
+
+COMMANDS = {"photo-checks": photo_checks, "status": status, "migrate": migrate, "jwt": jwt}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         sys.exit(__doc__)
