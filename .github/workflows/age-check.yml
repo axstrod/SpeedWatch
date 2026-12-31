@@ -37,9 +37,9 @@ jobs:
           sudo xcode-select -s "${XC:-$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)}"
           xcodebuild -version
       - name: Tests
-        run: ALL=1 tools/ci/age-tests.sh
+        run: tools/ci/age-tests.sh   # ios-build.yml runs all the unit tests
       - name: Release build is signed-ready and still opens on iOS 17
-        if: ${{ !cancelled() }}
+        if: github.event_name == 'workflow_dispatch'   # 20 minutes; the TestFlight build checks the same
         run: tools/ci/testflight.sh archive
       - name: Screenshots
         if: ${{ !cancelled() }}

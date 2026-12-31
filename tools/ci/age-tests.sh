@@ -28,7 +28,7 @@ run() {
     -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 240 \
     >> age.log 2>&1 || status=$?
 }
-if [ -n "${ALL:-}" ]; then run SpeedWatchTests; else run SpeedWatchTests/AgeCheckTests; fi
+if [ -n "${ALL:-}" ]; then run SpeedWatchTests; else run SpeedWatchTests/AgeCheckTests; run SpeedWatchTests/NotificationTapTests; fi
 run SpeedWatchUITests/AgeCheckUITests
 grep -E "Test Case .*(AgeCheck.*passed|failed)|Executed [0-9]+ test" age.log | sort -u
 grep -E "error:" age.log | sort -u | head -12 | sed 's/^/::error title=Age::/'
