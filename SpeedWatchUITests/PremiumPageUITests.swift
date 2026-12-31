@@ -91,7 +91,8 @@ final class PremiumPageUITests: XCTestCase {
         let link = app.buttons["bayAreaLink"]
         for _ in 0..<4 where !link.waitForExistence(timeout: 5) { app.swipeUp() }
         link.tap()
-        XCTAssertTrue(app.navigationBars["Bay Area roads"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Roads near'")).firstMatch
+            .waitForExistence(timeout: 20), "the mood page did not open")
         XCTAssertFalse(app.buttons["bayFilters"].exists, "sorting and areas are Premium")
         snapshot("mood-free")
         let unlock = app.buttons["moodUnlock"]
