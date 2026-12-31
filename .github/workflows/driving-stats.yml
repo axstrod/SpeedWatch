@@ -11,6 +11,7 @@ on:
       - 'SpeedWatchTests/DrivingStatsTests.swift'
       - 'SpeedWatchTests/WeeklyRecapTests.swift'
       - 'SpeedWatchTests/DriveReplayTests.swift'
+      - 'SpeedWatchTests/ReplayFeelTests.swift'
       - 'SpeedWatch/Navigation/Flyover.swift'
       - 'tools/ci/driving-stats-tests.sh'
       - '.github/workflows/driving-stats.yml'

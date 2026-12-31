@@ -304,5 +304,15 @@ extension HistoryStore {
         }
         return t
     }()
+
+    /// The same drive at another hour (Pacific time, in winter) and in other weather.
+    static func replayDemo(hour: Double, sky: String) -> TripRecord {
+        var t = replayDemo
+        let length = t.end.timeIntervalSince(t.start)
+        t.start = ISO8601DateFormatter().date(from: "2026-12-20T08:00:00Z")!.addingTimeInterval(hour * 3600)
+        t.end = t.start.addingTimeInterval(length)
+        t.weather = DriveWeather(samples: [.init(t: 0, tempF: 51, text: sky, night: hour > 18, measured: t.start)], final: true)
+        return t
+    }
 }
 #endif

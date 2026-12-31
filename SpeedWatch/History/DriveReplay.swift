@@ -75,6 +75,9 @@ enum ReplayView: String, CaseIterable, Identifiable {
         switch self { case .route: nil; case .chase: .chase; case .driver: .driver; case .bird: .bird }
     }
 
+    /// Near enough to the road to feel, hear and see the drive.
+    var close: Bool { self == .chase || self == .driver }
+
     static let speeds: [Double] = [1, 2, 4, 15, 60]
 
     /// The view to use for a speed: the same one if it can keep up.
@@ -88,20 +91,31 @@ struct DriveReplayScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var player: FlyoverPlayer?
     @State private var view: ReplayView = .chase
+    @State private var sound = ReplaySound()
+    @AppStorage(ReplayExtras.motion) private var motion = true
+    @AppStorage(ReplayExtras.sound) private var soundOn = true
+    @AppStorage(ReplayExtras.sky) private var sky = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var moves: Bool { motion && !reduceMotion && view.close }
 
     var body: some View {
         ZStack {
             if let player {
                 // Maps fill the screen on their own but keep what matters clear of the panel.
                 if view == .route { ReplayRouteMap(player: player, trip: trip) }
-                else { FlyoverMap(player: player, line: player.path.coordinates) }
+                else {
+                    FlyoverMap(player: player, line: player.path.coordinates)
+                    if sky, view.close { ReplaySky(player: player, trip: trip) }
+                }
+                ReplaySoundDriver(player: player, trip: trip, sound: sound, on: soundOn && view.close)
             }
         }
         .safeAreaInset(edge: .bottom) {
             if let player { ReplayControls(player: player, trip: trip, view: $view) { player.pause(); dismiss() } }
         }
         .onAppear(perform: start)
-        .onDisappear { player?.pause() }
+        .onChange(of: moves) { _, on in player?.motion = on }
+        .onDisappear { player?.pause(); sound.stop() }
     }
 
     private func start() {
@@ -109,9 +123,31 @@ struct DriveReplayScreen: View {
         guard let p = FlyoverPlayer.replay(trip) else { dismiss(); return }
         view = first
         if let m = view.mode { p.setMode(m) }
+        p.motion = moves
         player = p
         p.play()
         print("SpeedWatch REPLAY started \(Int(p.path.total)) m"); fflush(stdout)
+    }
+}
+
+/// Keeps the sound in step with the speed. Its own piece, so the maps aren't redrawn with it.
+private struct ReplaySoundDriver: View {
+    let player: FlyoverPlayer
+    let trip: TripRecord
+    let sound: ReplaySound
+    let on: Bool
+
+    var body: some View {
+        let clock = player.shownClock
+        Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+            .onChange(of: clock, initial: true) { _, _ in update() }
+            .onChange(of: player.isPlaying) { _, _ in update() }
+            .onChange(of: on) { _, _ in update() }
+    }
+
+    private func update() {
+        let rain = ReplayLook(sunElevation: 40, weather: trip.weather?.at(player.shownClock)).rain
+        sound.update(ReplayMix(mph: player.replayMph, rain: rain), on: on && player.isPlaying && !AppModel.shared.trip.isActive)
     }
 }
 
@@ -154,6 +190,9 @@ private struct ReplayControls: View {
     let trip: TripRecord
     @Binding var view: ReplayView
     let onClose: () -> Void
+    @AppStorage(ReplayExtras.motion) private var motion = true
+    @AppStorage(ReplayExtras.sound) private var soundOn = true
+    @AppStorage(ReplayExtras.sky) private var sky = true
 
     var body: some View {
         let clock = player.shownClock
@@ -172,6 +211,16 @@ private struct ReplayControls: View {
                 if let s = trip.weather?.at(clock) {
                     Label("\(Int(s.tempF.rounded()))°F", systemImage: DriveWeather.icon(s)).font(.subheadline)
                         .accessibilityLabel("Weather: \(Int(s.tempF.rounded())) degrees, \(s.text)")
+                }
+                if view.close {
+                    Menu {
+                        Section("The sound and sky are made from this drive's speed, time and weather, not recorded.") {
+                            Toggle("Camera motion", isOn: $motion)
+                            Toggle("Road and wind sound", isOn: $soundOn)
+                            Toggle("Weather and night", isOn: $sky)
+                        }
+                    } label: { Image(systemName: "slider.horizontal.3").font(.title3).foregroundStyle(.secondary) }
+                    .accessibilityLabel("Replay effects").accessibilityIdentifier("replayEffects")
                 }
                 Button(action: onClose) { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }
                     .accessibilityLabel("Close replay").accessibilityIdentifier("closeReplay")
@@ -233,7 +282,9 @@ extension FlyoverPlayer {
     static func replay(_ trip: TripRecord) -> FlyoverPlayer? {
         let path = FlyoverPath(points: trip.path.map { Array($0.prefix(2)) })
         guard let t = ReplayTimeline(trip, path: path) else { return nil }
-        return FlyoverPlayer(path: path, destinationName: trip.endLabel, timeline: t)
+        let player = FlyoverPlayer(path: path, destinationName: trip.endLabel, timeline: t)
+        player.events = trip.detail?.events ?? []
+        return player
     }
 }
 
@@ -252,7 +303,7 @@ struct DriveReplaySection: View {
             .accessibilityIdentifier("watchReplay")
             .fullScreenCover(isPresented: $watching) { DriveReplayScreen(trip: trip) }
         } footer: {
-            Text(ready ? "Plays this drive back on the map with your speed and stops, from what's saved on this phone. 3D views need a connection."
+            Text(ready ? "Plays this drive back on the map with your speed and stops, from what's saved on this phone. 3D views need a connection. Sound and sky are made to match its speed, time and weather."
                        : "This drive was saved without the times a replay needs.")
         }
     }

@@ -100,6 +100,10 @@ final class FlyoverPlayer {
     private(set) var car: CLLocationCoordinate2D
     /// Bumped once per rendered frame; the map view watches this.
     private(set) var tick = 0
+    /// Replay only: swing into corners and dip under braking, and the drive's hard moments that call for it.
+    @ObservationIgnored var motion = false { didSet { if motion != oldValue { updateCamera(dt: 0) } } }
+    @ObservationIgnored var events: [DriveDetail.Event] = []
+    @ObservationIgnored private(set) var felt = ReplayForces()
 
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var lastFrame: CFTimeInterval?
@@ -185,10 +189,25 @@ final class FlyoverPlayer {
             heading = target
         }
         cam.heading = heading ?? target
+        feel(dt: dt)
+        if felt != ReplayForces() {
+            cam.heading = (cam.heading + felt.swing + 360).truncatingRemainder(dividingBy: 360)
+            cam.pitch = min(cam.pitch + felt.dip, 80)
+            cam.distance *= felt.stretch
+        }
         camera = cam
         let p = path.point(at: along)
         car = .init(latitude: p[0], longitude: p[1])
         tick &+= 1
+    }
+
+    /// Eases toward the pushes at this moment. Bird view is too high up to feel any.
+    private func feel(dt: Double) {
+        var to = ReplayForces()
+        if motion, mode != .bird, let timeline { to = timeline.forces(at: clock, path: path, events: events) }
+        let k = dt > 0 ? 1 - exp(-dt * 3 * max(1, speed / 2)) : 1
+        felt.side += (to.side - felt.side) * k
+        felt.forward += (to.forward - felt.forward) * k
     }
 
     static func camera(for path: FlyoverPath, at m: Double, mode: Mode) -> MapCamera {
