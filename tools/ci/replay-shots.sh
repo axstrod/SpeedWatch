@@ -28,9 +28,10 @@ for p in ${SHOTS:-drivereplay replayrain replaynight roadvideo}; do
   kill -INT $R; for _ in $(seq 15); do kill -0 $R 2>/dev/null || break; sleep 1; done
   kill -0 $R 2>/dev/null && { echo "$p: the recorder didn't stop"; kill -TERM $R; sleep 2; kill -9 $R 2>/dev/null; }
   sips -s format jpeg -s formatOptions 70 -Z 1400 "$p.png" --out "shots/$p.jpg" >/dev/null
-  perl -e 'alarm 60; exec @ARGV' avconvert --preset PresetMediumQuality --source "$p.mov" --output "shots/$p.mp4" --replace >/dev/null 2>&1 || echo "$p: no clip"
+  perl -e 'alarm 60; exec @ARGV' avconvert --preset Preset1280x720 --source "$p.mov" --output "shots/$p.mp4" --replace >/dev/null 2>&1 || echo "$p: no clip"
   grep -E "REPLAY|ROADVIDEO|Fatal" "$p.out" | head -5
-  xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "$ID" || { echo "::error::$p: the app isn't running"; fail=1; }
+  up=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null || true)
+  [[ $up == *"$ID"* ]] || { echo "::error::$p: the app isn't running"; fail=1; }
 done
 ls -l shots
 tar cf shots.tar shots

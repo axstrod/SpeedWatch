@@ -48,6 +48,20 @@ final class ReplayFeelTests: XCTestCase {
         XCTAssertEqual(try forces(p, 10, events: [hard]).forward, -0.38, accuracy: 0.001)
     }
 
+    func testALeaningMapStillCoversTheScreen() {
+        for s in [CGSize(width: 402, height: 874), CGSize(width: 874, height: 402)] {
+            let big = ReplayForces.cover(s)
+            for deg in [-ReplayForces.maxLean, 1, ReplayForces.maxLean] {
+                let a = deg * .pi / 180
+                for (sx, sy) in [(1.0, 1.0), (1, -1), (-1, 1), (-1, -1)] {      // each screen corner, seen from the map
+                    let x = sx * s.width / 2, y = sy * s.height / 2
+                    XCTAssertLessThanOrEqual(abs(x * cos(a) + y * sin(a)), big.width / 2 + 0.001)
+                    XCTAssertLessThanOrEqual(abs(y * cos(a) - x * sin(a)), big.height / 2 + 0.001)
+                }
+            }
+        }
+    }
+
     @MainActor func testTheCameraOnlyMovesWhenAskedTo() throws {
         let player = try XCTUnwrap(FlyoverPlayer.replay(trip(corner(right: true))))
         player.seek(toFraction: 0.5)

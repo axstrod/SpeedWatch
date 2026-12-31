@@ -311,7 +311,7 @@ extension HistoryStore {
         let length = t.end.timeIntervalSince(t.start)
         t.start = ISO8601DateFormatter().date(from: "2026-12-20T08:00:00Z")!.addingTimeInterval(hour * 3600)
         t.end = t.start.addingTimeInterval(length)
-        t.weather = DriveWeather(samples: [.init(t: 0, tempF: 51, text: sky, measured: t.start)], final: true)
+        t.weather = DriveWeather(samples: [.init(t: 0, tempF: 51, text: sky, night: hour > 18, measured: t.start)], final: true)
         return t
     }
 }

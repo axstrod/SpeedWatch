@@ -9,8 +9,12 @@ struct ReplayForces: Equatable {
 
     /// Degrees the picture leans in the hardest corners.
     static let maxLean = 3.0
-    /// How much bigger the map is drawn, so its corners never show while it leans.
-    static let overscan = 1.16
+
+    /// The size a map needs so its corners never show on a screen of this size while it leans.
+    static func cover(_ s: CGSize) -> CGSize {
+        let a = maxLean * .pi / 180
+        return CGSize(width: s.width * cos(a) + s.height * sin(a), height: s.height * cos(a) + s.width * sin(a))
+    }
 
     /// Leaning into a right-hander tips the world to the left.
     var lean: Double { -side / 0.4 * Self.maxLean }
@@ -81,15 +85,64 @@ enum ReplayExtras {
     static let motion = "replayMotion", sound = "replaySound", sky = "replaySky"
 }
 
-/// Tips the map in corners. A modifier, so each frame moves the finished map instead of building it again.
-struct ReplayLean: ViewModifier {
+/// The 3D map of a replay, filling the screen and tipping in corners.
+struct ReplayMap: View {
     let player: FlyoverPlayer
-    let on: Bool
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(on ? ReplayForces.overscan : 1)
-            .rotationEffect(.degrees(on ? player.lean : 0))
+    let leans: Bool
+
+    var body: some View {
+        GeometryReader { g in
+            // The map fills the screen itself, so it's told where the panel and the edges are.
+            let s = g.safeAreaInsets
+            let full = CGSize(width: g.size.width + s.leading + s.trailing, height: g.size.height + s.top + s.bottom)
+            let big = leans ? ReplayForces.cover(full) : full
+            // Past the edge, and how far leaning moves Apple's map credit in the corner.
+            let tilt = leans ? sin(ReplayForces.maxLean * .pi / 180) / 2 : 0
+            let x = (big.width - full.width) / 2 + full.height * tilt, y = (big.height - full.height) / 2 + full.width * tilt
+            LeaningMap(player: player, size: big, lean: leans ? player.lean : 0,
+                       inset: .init(top: s.top + y, leading: s.leading + x, bottom: s.bottom + y, trailing: s.trailing + x))
+                .ignoresSafeArea()
+        }
     }
+}
+
+/// Tips a box with the map in it. Tipping the map itself stretches Apple's "Legal" link across the picture.
+private struct LeaningMap: UIViewRepresentable {
+    let player: FlyoverPlayer
+    let size: CGSize
+    let lean: Double
+    let inset: EdgeInsets
+
+    final class Box: UIView {
+        var host: UIHostingController<FlyoverMap>?
+        var inset: EdgeInsets?
+        var size = CGSize.zero { didSet { if size != oldValue { setNeedsLayout() } } }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            // Bounds and center, because a frame means nothing while the view is tipped.
+            host?.view.bounds = CGRect(origin: .zero, size: size)
+            host?.view.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+    }
+
+    func makeUIView(context: Context) -> Box {
+        let box = Box(), host = UIHostingController(rootView: map)
+        host.safeAreaRegions = []
+        host.view.backgroundColor = .clear
+        box.host = host
+        box.inset = inset
+        box.clipsToBounds = true
+        box.addSubview(host.view)
+        return box
+    }
+
+    func updateUIView(_ box: Box, context: Context) {
+        box.size = size
+        if box.inset != inset { box.inset = inset; box.host?.rootView = map }
+        box.host?.view.transform = CGAffineTransform(rotationAngle: lean * .pi / 180)
+    }
+
+    private var map: FlyoverMap { FlyoverMap(player: player, line: player.path.coordinates, inset: inset) }
 }
 
 /// Night, low sun, fog, rain and snow, drawn over the 3D map.
@@ -102,13 +155,13 @@ struct ReplaySky: View {
         let p = player.path.point(at: player.shownAlong)
         let look = ReplayLook(trip, at: player.shownClock, lat: p[0], lng: p[1])
         ZStack {
-            Color(white: 0.5).opacity(0.18 * look.grey)
+            Color(white: 0.35).opacity(0.28 * look.grey)
             Color.orange.opacity(0.16 * look.warm)
             // Thickest far away, which is the top of the picture.
             LinearGradient(colors: [0.95, 0.6, 0.15].map { Color(white: 0.85 - 0.5 * look.dark).opacity($0 * look.fog) },
                            startPoint: .top, endPoint: .bottom)
             // Lighter where the headlights reach.
-            RadialGradient(colors: [0.25, 0.48, 0.66].map { Color(red: 0.02, green: 0.03, blue: 0.10).opacity($0 * look.dark) },
+            RadialGradient(colors: [0.25, 0.48, 0.62].map { Color(red: 0.02, green: 0.03, blue: 0.10).opacity($0 * look.dark) },
                            center: .init(x: 0.5, y: 0.5), startRadius: 10, endRadius: 320)
             if look.rain + look.snow > 0, !still {
                 ReplayFall(rain: look.rain, snow: look.snow, mph: player.replayMph, playing: player.isPlaying)
@@ -149,7 +202,7 @@ private struct ReplayFall: View {
                     }
                 }
                 if snowing { g.fill(drops, with: .color(.white.opacity(0.8))) }
-                else { g.stroke(drops, with: .color(.white.opacity(0.35)), lineWidth: 1.2) }
+                else { g.stroke(drops, with: .color(.white.opacity(0.55)), lineWidth: 1.5) }
             }
         }
     }
