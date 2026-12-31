@@ -85,7 +85,12 @@ struct RootView: View {
             await age.requestFromApple()
         }
         #if DEBUG
-        .task { if UserDefaults.standard.bool(forKey: "SWAgeQuestion") { _ = await age.ask() } }
+        .task {
+            guard UserDefaults.standard.bool(forKey: "SWAgeQuestion") else { return }
+            // Permission prompts at launch make the app inactive, and ask() doesn't show then.
+            repeat { try? await Task.sleep(for: .seconds(3)) } while UIApplication.shared.applicationState != .active
+            _ = await age.ask()
+        }
         #endif
         .modifier(DriveSummaryHost(splash: showSplash || showWelcome))   // tapped "Drive saved" notification or convoy link
         // Auto-record can't work (Location not Always, Motion off...): say so, at most once a day.

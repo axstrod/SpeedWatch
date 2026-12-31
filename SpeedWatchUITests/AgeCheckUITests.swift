@@ -27,6 +27,15 @@ final class AgeCheckUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 60), "no question")
         XCTAssertFalse(next.isEnabled, "Continue works before a year is chosen")
         shot("question")
+        // Choosing a year turns Continue on.
+        app.buttons["birthYear"].firstMatch.tap()
+        let year = app.buttons[String(Calendar.current.component(.year, from: Date()) - 5)].firstMatch
+        XCTAssertTrue(year.waitForExistence(timeout: 10), "no list of years")
+        year.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 10) && next.isEnabled, "Continue stays off")
+        next.tap()
+        XCTAssertTrue(app.alerts.buttons["Yes"].waitForExistence(timeout: 10), "no check of the year")
+        app.alerts.buttons["Go back"].tap()
         app.buttons["Not now"].tap()
         XCTAssertTrue(next.waitForNonExistence(timeout: 10), "the question did not close")
         XCTAssertEqual(app.state, .runningForeground)

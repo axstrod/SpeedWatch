@@ -42,7 +42,7 @@ enum AgeNeed: Equatable {
     case thirteen
     /// Blocked under 13. If the age isn't known, ask for it first.
     case thirteenKnown
-    /// Shares where you are or will be: blocked under 18. Never asks (background calls).
+    /// Blocked under 18: "started driving" alerts, posting a meet, the public convoy list. Never asks (background calls).
     case adult
     /// The same, but asks first if the age isn't known.
     case adultKnown
@@ -73,7 +73,7 @@ enum AgeNeed: Equatable {
         if table.hasPrefix("rpc/") { return rpc[String(table.dropFirst(4))] ?? .thirteen }
         if method == "GET" {
             if table == "profiles" || path.contains("select=photo_key&author=eq.") { return .open }   // deleting reads these first
-            return table == "convoy_positions" ? .adult : .thirteen
+            return .thirteen
         }
         switch table {
         case "reports", "blocks": return .open
@@ -90,10 +90,11 @@ enum AgeNeed: Equatable {
         "unpublish_course": .open, "remove_course_effort": .open,
         "create_club": .thirteenKnown, "join_club": .thirteenKnown, "share_build": .thirteenKnown,
         "publish_course": .thirteenKnown,
-        "start_convoy": .adultKnown, "join_convoy": .adultKnown,
-        "update_convoy_position": .adult, "drive_started": .adult,
+        // Convoys are open from 13 (John, 2026-12-30). You get in by code or invite.
+        "start_convoy": .thirteenKnown, "join_convoy": .thirteenKnown, "update_convoy_position": .thirteen,
+        "drive_started": .adult,
         // 1.3: convoy invites
-        "enter_convoy": .adultKnown, "convoy_invite": .thirteen, "public_convoys": .adult,
+        "enter_convoy": .thirteenKnown, "convoy_invite": .thirteen, "public_convoys": .adult,
         "cancel_convoy_request": .open, "pause_convoy": .open, "remove_convoy_member": .open,
         // 1.3 or later: the photo feed, and John's review list
         "feed": .thirteenKnown,
@@ -122,7 +123,7 @@ enum AgeRefusal: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .under13: "This part of CurveCrew is for people 13 and older."
-        case .under18: "Sharing where you are or will be is for people 18 and older."
+        case .under18: "This part of CurveCrew is for people 18 and older."
         case .notAnswered: "CurveCrew needs your birth year before you use this part."
         }
     }
@@ -196,11 +197,11 @@ final class AgeCheck {
         changed()
     }
 
-    /// Someone found to be under 18 stops sharing their position right away.
+    /// Someone found to be under 18 stops telling clubs when they drive; under 13 also leaves a convoy.
     private func changed() {
         guard self === Self.shared, isMinor else { return }
         CrewDrives.shared.announceStarts = false
-        if ConvoySession.shared.convoy != nil { Task { await ConvoySession.shared.leave() } }
+        if isUnder13, ConvoySession.shared.convoy != nil { Task { await ConvoySession.shared.leave() } }
     }
 
     // MARK: Before a server call

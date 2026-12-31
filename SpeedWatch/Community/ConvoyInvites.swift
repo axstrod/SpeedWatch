@@ -334,12 +334,14 @@ struct ConvoyPrivacySection: View {
 
     var body: some View {
         Section {
-            Picker("Who can join", selection: $isPublic) {
-                Text("Private").tag(false)
-                Text("Public").tag(true)
+            if !AgeCheck.shared.isMinor {   // under 18: by link or code only
+                Picker("Who can join", selection: $isPublic) {
+                    Text("Private").tag(false)
+                    Text("Public").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("convoyVisibility")
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("convoyVisibility")
             Toggle("Ask me before anyone uses the link", isOn: $askFirst)
             if isPublic {
                 TextField("Rough area (optional), e.g. Los Gatos", text: $area)

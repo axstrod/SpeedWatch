@@ -222,6 +222,7 @@ final class ConvoySession {
         if let club { body["p_club"] = club.id.uuidString }
         guard let d = await call("rpc/start_convoy", body), let v = try? Community.decoder.decode(Convoy.self, from: d) else { return }
         begin(v)
+        let isPublic = isPublic && !AgeCheck.shared.isMinor   // the age may only be known since start_convoy asked
         await setInvite(["p_hours": hours, "p_public": isPublic, "p_ask_first": askFirst, "p_area": isPublic ? area : ""])
         if let e = errorText { notice = "It started as private, link on for 12 hours: \(e)"; noticeAt = Date() }
     }
@@ -490,8 +491,6 @@ struct ClubsScreen: View {
                     Button { showConvoy = true } label: {
                         Label("\(v.name): \(convoy.others.count + 1) driving", systemImage: "car.2.fill")
                     }
-                } else if AgeCheck.shared.isMinor {
-                    Text("Convoys share your live position, so they're for people 18 and older.").foregroundStyle(.secondary)
                 } else {
                     ForEach(paused) { v in
                         Button { Task { await convoy.resume(v); showConvoy = convoy.convoy != nil } } label: {
@@ -505,7 +504,9 @@ struct ClubsScreen: View {
                     Button("Join convoy") { joining = ConvoyLink.code(fromText: convoyCode) }
                         .disabled(ConvoyLink.code(fromText: convoyCode) == nil)
                 }
-                NavigationLink { PublicConvoysView() } label: { Label("Public convoys", systemImage: "globe") }
+                if !AgeCheck.shared.isMinor {   // strangers' convoys: 18 and older
+                    NavigationLink { PublicConvoysView() } label: { Label("Public convoys", systemImage: "globe") }
+                }
                 if let e = convoy.errorText { Text(e).font(.footnote).foregroundStyle(.red) }
             } header: {
                 Text("Convoy")
@@ -570,10 +571,8 @@ struct ClubDetailView: View {
                 ShareLink(item: "Join \(club.name) on CurveCrew: Garage › Clubs › Join, code \(club.inviteCode)") {
                     Label("Invite people", systemImage: "person.badge.plus")
                 }
-                if !AgeCheck.shared.isMinor {
-                    Button { starting = true } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
-                        .disabled(ConvoySession.shared.convoy != nil)
-                }
+                Button { starting = true } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
+                    .disabled(ConvoySession.shared.convoy != nil)
             }
             ClubDriveBoard(club: club)
             Section("Private routes") {

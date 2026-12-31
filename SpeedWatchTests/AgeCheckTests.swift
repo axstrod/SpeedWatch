@@ -54,14 +54,14 @@ final class AgeCheckTests: XCTestCase {
         }
     }
 
-    func testTeensPostButDontShareWhereTheyAre() {
+    func testTeensPostAndUseConvoysButDontAnnounceDrivesOrMeets() {
         for age in [AgeBracket.teen13, .teen16] {
             for path in ["rest/v1/posts", "rest/v1/comments", "rest/v1/rpc/check_in", "rest/v1/rpc/join_club", "rest/v1/rpc/feed",
-                         "rest/v1/meet_rsvps?on_conflict=event_id,user_id"] {
+                         "rest/v1/rpc/start_convoy", "rest/v1/rpc/join_convoy", "rest/v1/rpc/enter_convoy",
+                         "rest/v1/rpc/update_convoy_position", "rest/v1/meet_rsvps?on_conflict=event_id,user_id"] {
                 XCTAssertEqual(verdict(path, age), .go, path)
             }
-            for path in ["rest/v1/rpc/start_convoy", "rest/v1/rpc/join_convoy", "rest/v1/rpc/enter_convoy",
-                         "rest/v1/rpc/update_convoy_position", "rest/v1/rpc/drive_started", "rest/v1/meet_events"] {
+            for path in ["rest/v1/rpc/drive_started", "rest/v1/meet_events", "rest/v1/rpc/public_convoys"] {
                 XCTAssertEqual(verdict(path, age), .refuse(.under18), path)
             }
         }
