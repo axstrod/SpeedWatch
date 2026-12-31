@@ -7,7 +7,6 @@
   asc.py select-build <build number>  put a processed build on the version being prepared
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
-  asc.py age-range                    let the app ask Apple for the user's age range (one App ID capability)
   asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
   asc.py lifetime-codes-off           expire the unused codes of that batch; redeemed ones stay valid
   asc.py us-only                      sell the app and its products in the United States only
@@ -347,21 +346,6 @@ def listing(path):
     print("Apple's age rating is now", now.get("appStoreAgeRating"))
     if problems:
         raise ApiError("not saved: " + ", ".join(problems))
-
-
-def age_range():
-    """Turns on Declared Age Range for the App ID. Only adds the capability."""
-    # The filter also matches longer ids, such as the widgets'.
-    [bundle] = [b["id"] for b in get("/v1/bundleIds", filter__identifier=BUNDLE, limit=50)["data"] if b["attributes"]["identifier"] == BUNDLE]
-
-    def on():
-        return sorted(c["attributes"]["capabilityType"] for c in get(f"/v1/bundleIds/{bundle}/bundleIdCapabilities")["data"])
-    print("on before:", on())
-    if "DECLARED_AGE_RANGE" not in on():
-        call("POST", "/v1/bundleIdCapabilities", {"data": {
-            "type": "bundleIdCapabilities", "attributes": {"capabilityType": "DECLARED_AGE_RANGE", "settings": []},
-            "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle}}}}})
-    print("on now:", on())
 
 
 def lifetime_codes():
@@ -745,7 +729,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"age-range": age_range, "review-draft": review_draft, "review-submit": review_submit,
+COMMANDS = {"review-draft": review_draft, "review-submit": review_submit,
             "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes, "lifetime-codes-off": lifetime_codes_off,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}

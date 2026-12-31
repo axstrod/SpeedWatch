@@ -10,7 +10,7 @@ on:
       task:
         type: choice
         required: true
-        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-new-version, asc-select-build, asc-manual-release, asc-auto-release, asc-review-draft, asc-review-submit, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture, asc-age-range, asc-lifetime-codes, asc-lifetime-codes-off,
+        options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-new-version, asc-select-build, asc-manual-release, asc-auto-release, asc-review-draft, asc-review-submit, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture, asc-lifetime-codes, asc-lifetime-codes-off,
                   build-list, build-start, build-show, build-cancel,
                   site-status, site-deploy, db-status, db-migrate, db-function]
       argument:
