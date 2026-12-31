@@ -25,6 +25,8 @@
 | `build-start testflight <branch>` | Starts a Codemagic build. The month has 250 free Mac minutes, and John allows at most 100 paid ones on top (pay as you go is on since 2026-12-30), so it refuses if the month would likely go past 350. `PAY_AS_YOU_GO` in `tools/ops/codemagic.py` turns that off. |
 | `build-list`, `build-show <id>`, `build-cancel <id>` | Codemagic builds and minutes used |
 | `site-status` | The Cloudflare Worker, its settings and domains (read only) |
+| `site-app-check` | Read only: curvecrew.app's DNS records and whether it forwards to curvecrew.com |
+| `site-app-redirect` | Makes curvecrew.app and www.curvecrew.app forward to the same page on curvecrew.com. Stops if either name is in use |
 | `site-deploy "" <branch>` | Puts that branch's `website/` on curvecrew.com |
 | `db-status` | Tables, functions and Edge Functions on Supabase (read only) |
 | `db-migrate 0018_name.sql <branch>` | Runs one new migration, all or nothing |

@@ -12,7 +12,7 @@ on:
         required: true
         options: [asc-status, asc-crashes, asc-listing, asc-screenshots, asc-new-version, asc-select-build, asc-manual-release, asc-auto-release, asc-review-draft, asc-review-submit, asc-us-only, asc-free-download, asc-product-names, asc-plans-picture, asc-year-code, asc-year-code-off, asc-lifetime-codes, asc-lifetime-codes-off,
                   build-list, build-start, build-show, build-cancel,
-                  site-status, site-deploy, db-status, db-migrate, db-function]
+                  site-status, site-deploy, site-app-check, site-app-redirect, db-status, db-migrate, db-function]
       argument:
         description: Build number, workflow, file or function name, depending on the task
         type: string
@@ -99,6 +99,8 @@ jobs:
         run: |
           case "$TASK" in
             site-status) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- python3 tools/ops/website.py status ;;
+            site-app-check) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- python3 tools/ops/app_redirect.py check ;;
+            site-app-redirect) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- python3 tools/ops/app_redirect.py deploy ;;
             site-deploy) tools/ops/private.sh python3 tools/ops/withkeys.py CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID -- tools/ops/deploy.sh site "$PWD/content" ;;
           esac
 
