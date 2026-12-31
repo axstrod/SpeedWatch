@@ -18,7 +18,7 @@ final class NotificationTapTests: XCTestCase {
                 }
             }
         }
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 30)   // a slow test Mac kept the main thread busy for over 5 s
     }
 
     func testSavedDriveNotificationNamesThatDrive() {

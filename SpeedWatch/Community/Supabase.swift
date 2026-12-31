@@ -252,6 +252,7 @@ final class Supabase {
     /// Calls an Edge Function (`functions/v1/<name>`) as the signed-in user.
     @discardableResult
     func function(_ name: String, json: [String: Any]) async throws -> Data {
+        try await AgeCheck.shared.check("functions/v1/\(name)", method: "POST")
         guard await AIConsent.ensure(for: name) else { throw SupabaseError.aiDeclined }
         if !isSignedIn { try await signInAnonymously() }
         return try await request("functions/v1/\(name)", method: "POST", json: json, token: try await validToken())
@@ -265,6 +266,7 @@ final class Supabase {
     }
 
     func downloadRoadSquare(_ name: String) async throws -> Data {
+        try await AgeCheck.shared.check("storage/v1/object/", method: "GET")
         var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/authenticated/\(USRoads.bucket)/\(name).json"))
         req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
         req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization")
@@ -279,6 +281,7 @@ final class Supabase {
     }
 
     func uploadPhoto(_ jpeg: Data, key: String) async throws {
+        try await AgeCheck.shared.check("storage/v1/object/", method: "POST")
         var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/\(SupabaseConfig.photoBucket)/\(key)"))
         req.httpMethod = "POST"
         req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
@@ -289,6 +292,7 @@ final class Supabase {
     }
 
     func downloadPhoto(_ key: String) async throws -> Data {
+        try await AgeCheck.shared.check("storage/v1/object/", method: "GET")
         var req = URLRequest(url: SupabaseConfig.url.appendingPathComponent("storage/v1/object/authenticated/\(SupabaseConfig.photoBucket)/\(key)"))
         req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
         req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization")
@@ -297,6 +301,7 @@ final class Supabase {
 
     @discardableResult
     private func request(_ path: String, method: String, json: Any?, token: String?, prefer: String? = nil) async throws -> Data {
+        try await AgeCheck.shared.check(path, method: method)   // every call passes the age rules
         var req = URLRequest(url: URL(string: path, relativeTo: SupabaseConfig.url)!)
         req.httpMethod = method
         req.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
