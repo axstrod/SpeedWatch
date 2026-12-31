@@ -66,7 +66,11 @@ final class PeopleTests: XCTestCase {
     }
 
     func testLongDrivesFitTheLimit() throws {
-        let p = (0..<6000).map { [37 + Double($0) * 0.0002, -121 + sin(Double($0) / 15) * 0.002] }
+        let p: [[Double]] = (0..<6000).map { (i: Int) -> [Double] in
+            let x = Double(i)
+            let lng: Double = -121.0 + sin(x / 15) * 0.002
+            return [37.0 + x * 0.0002, lng]
+        }
         let k = DriveCut.thin(p)
         XCTAssertLessThanOrEqual(k.count, DriveCut.maxPoints)
         XCTAssertEqual([k.first, k.last], [0, 5999])

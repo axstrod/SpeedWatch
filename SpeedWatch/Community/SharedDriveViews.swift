@@ -354,13 +354,13 @@ struct PostDriveSection: View {
             Section {
                 Button { open = true } label: { Label("Post to my profile", systemImage: "square.and.arrow.up.on.square") }
                     .accessibilityIdentifier("postThisDrive")
+                    .sheet(isPresented: $open) {
+                        NavigationStack {
+                            PostDriveView(trip: trip) { open = false }
+                                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { open = false } } }
+                        }
+                    }
             } footer: { Text("You choose who sees it and whether it shows your speed.") }
-            .sheet(isPresented: $open) {
-                NavigationStack {
-                    PostDriveView(trip: trip) { open = false }
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { open = false } } }
-                }
-            }
         }
     }
 }

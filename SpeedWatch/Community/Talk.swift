@@ -153,6 +153,10 @@ struct MeetTalkSection: View {
                     Button { posting = true } label: { Label("Post a photo", systemImage: "camera") }
                         .buttonStyle(.borderless).accessibilityIdentifier("meetPhoto")
                 }
+                // On this row, not the Section, which would hand them to every row.
+                .task { await load() }
+                .sheet(isPresented: $posting) { FeedPostSheet(store: photos, placeName: name, meetRef: ref) { Task { await load() } } }
+                .sheet(isPresented: $needsProfile) { ProfileSetupSheet(community: people.community, done: like) }
                 NavigationLink { TalkView(ref: ref, title: name) { count?.comments = $0 } } label: {
                     Label("\(count?.comments ?? 0) comments", systemImage: "bubble.left")
                 }
@@ -172,9 +176,6 @@ struct MeetTalkSection: View {
                 }
                 if let problem { Text(problem).font(.footnote).foregroundStyle(.orange) }
             } header: { Text("From the crew") }
-            .task { await load() }
-            .sheet(isPresented: $posting) { FeedPostSheet(store: photos, placeName: name, meetRef: ref) { Task { await load() } } }
-            .sheet(isPresented: $needsProfile) { ProfileSetupSheet(community: people.community, done: like) }
         }
     }
 
