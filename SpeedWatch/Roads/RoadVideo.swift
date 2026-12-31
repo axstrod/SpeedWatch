@@ -126,7 +126,8 @@ struct RoadVideoPlan: Equatable {
     init(size: CGSize, bitsPerSecond: Double, seconds: Double) {
         keepsOriginal = max(size.width, size.height) <= 1920 && min(size.width, size.height) <= 1080
             && bitsPerSecond <= Self.savedBitsPerSecond * 1.2
-        let rate = keepsOriginal ? bitsPerSecond : min(bitsPerSecond, Self.savedBitsPerSecond)
+        // A shrunk copy can be bigger than a very compressed original.
+        let rate = keepsOriginal ? bitsPerSecond : Self.savedBitsPerSecond
         bytes = Int64(max(0, seconds) * rate / 8)
     }
 

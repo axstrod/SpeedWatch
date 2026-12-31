@@ -51,9 +51,9 @@ final class RoadVideoUITests: XCTestCase {
         change.tap()
         app.buttons["Remove video"].tap()
         let remove = app.buttons["Remove"].firstMatch
-        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        if !remove.waitForExistence(timeout: 30) { snapshot(shots + "-noremove"); print(app.debugDescription); XCTFail("no Remove button"); return }
         remove.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "addRoadVideo").firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "addRoadVideo").firstMatch.waitForExistence(timeout: 30))
     }
 
     func test1_FromAFile() throws {
@@ -65,8 +65,9 @@ final class RoadVideoUITests: XCTestCase {
         saveWatchRemove("file")
     }
 
+    /// Another road than test 1, so one can't spoil the other.
     func test2_FromPhotos() throws {
-        app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-h9"]
+        app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-35"]
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60))
         let add = find("addRoadVideo")

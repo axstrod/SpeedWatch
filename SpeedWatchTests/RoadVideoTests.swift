@@ -90,6 +90,7 @@ final class RoadVideoTests: XCTestCase {
         XCTAssertEqual(small.seconds, 4, accuracy: 0.2)
         XCTAssertLessThanOrEqual(small.size.width, 1920)
         XCTAssertLessThanOrEqual(small.size.height, 1080)
+        XCTAssertLessThanOrEqual(small.bitsPerSecond, RoadVideoPlan.savedBitsPerSecond * 1.2, "bigger than the cutting screen said")
         let picture = await RoadVideoImport.thumbnail(out, seconds: small.seconds)
         XCTAssertNotNil(picture.flatMap(UIImage.init(data:)))
 

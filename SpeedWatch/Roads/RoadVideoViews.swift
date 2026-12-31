@@ -46,8 +46,9 @@ struct RoadVideoSection: View {
                 }
                 .sheet(item: $source) { RoadVideoAddSheet(source: $0, key: key, name: name) }
                 .fullScreenCover(item: $watching) { RoadVideoScreen(video: $0) }
-                .confirmationDialog("Remove this video?", isPresented: $removing, titleVisibility: .visible) {
+                .alert("Remove this video?", isPresented: $removing) {
                     Button("Remove", role: .destructive) { store.delete(key) }
+                    Button("Cancel", role: .cancel) {}
                 } message: { Text("It's deleted from CurveCrew. The original in Photos or Files stays.") }
                 .onChange(of: item) { _, new in
                     guard let new else { return }
@@ -191,7 +192,7 @@ struct RoadVideoAddSheet: View {
                     Spacer()
                     if end - start < clip.seconds { Button("Reset") { start = 0; end = clip.seconds; note = nil } }
                 }
-                Text((plan.keepsOriginal ? "Takes about " : "Saved at up to 1080p. Takes about ")
+                Text((plan.keepsOriginal ? "Takes about " : "Saved at up to 1080p. Takes up to about ")
                      + ByteCountFormatter.string(fromByteCount: plan.bytes, countStyle: .file) + " on this phone.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if !fits {
