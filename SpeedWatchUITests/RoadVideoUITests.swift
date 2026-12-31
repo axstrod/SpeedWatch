@@ -1,7 +1,7 @@
 import XCTest
 
 /// Adds a preview video to a road, watches it and removes it, once from Photos
-/// (CI puts the clip in the simulator's library) and once from a file.
+/// (CI puts a 1080p clip in the simulator's library) and once from a file.
 final class RoadVideoUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -32,9 +32,13 @@ final class RoadVideoUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         snapshot(shots + "-cut")
         save.tap()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 120), "saving never finished")
-        let watch = app.descendants(matching: .any).matching(identifier: "watchRoadVideo").firstMatch
-        XCTAssertTrue(watch.waitForExistence(timeout: 120), "the saved video isn't on the road page")
+        // Shrinking takes over a minute here: the simulator has no video chip.
+        let saving = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saving your video'")).firstMatch
+        if saving.waitForExistence(timeout: 5) { snapshot(shots + "-saving") }
+        XCTAssertTrue(saving.waitForNonExistence(timeout: 400), "saving never finished")
+        if save.exists { snapshot(shots + "-notsaved"); XCTFail("saving failed"); return }
+        let watch = find("watchRoadVideo")
+        if !watch.exists { snapshot(shots + "-missing"); print(app.debugDescription); XCTFail("the saved video isn't on the road page"); return }
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         snapshot(shots + "-saved")
         watch.tap()

@@ -216,7 +216,8 @@ enum RoadVideoImport {
         var last: Error = CocoaError(.fileWriteUnknown)
         for preset in presets {
             try Task.checkCancellation()
-            guard let s = AVAssetExportSession(asset: asset, presetName: preset), s.supportedFileTypes.contains(.mov) else { continue }
+            guard let session = AVAssetExportSession(asset: asset, presetName: preset), session.supportedFileTypes.contains(.mov) else { continue }
+            nonisolated(unsafe) let s = session      // cancelExport may be called from any thread
             let out = try newFile("mov")
             s.outputURL = out
             s.outputFileType = .mov
@@ -248,7 +249,7 @@ enum RoadVideoImport {
         return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
     }
 
-    static func message(for error: Error) -> String {
+    static func message(for error: Error, saving: Bool = false) -> String {
         switch error {
         case let e as AVError where e.code == .operationInterrupted:
             return "Saving stopped because CurveCrew left the screen. Try again and keep the app open."
@@ -259,6 +260,7 @@ enum RoadVideoImport {
         case is PickedClip.Problem:
             return "This file can't be played as a video on iPhone. Try an MP4 or MOV."
         default:
+            if saving { return "That part couldn't be saved. Try again, or pick another clip." }
             return "That video couldn't be opened. If it's in iCloud, check your connection and try again."
         }
     }

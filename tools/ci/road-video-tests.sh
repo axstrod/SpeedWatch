@@ -18,14 +18,14 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
 xcrun simctl privacy "$UDID" grant location-always com.axstrod.SpeedWatch || true
 xcrun simctl location "$UDID" set 37.3352,-121.8890 || true
-xcrun simctl addmedia "$UDID" SpeedWatchTests/road-clip.mp4
+xcrun simctl addmedia "$UDID" SpeedWatchTests/road-clip-1080.mp4
 mkdir -p uishots
 only=(-only-testing:SpeedWatchTests)
 [ "${PART:-unit}" = ui ] && only=(-only-testing:SpeedWatchUITests/RoadVideoUITests)
 status=0
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme SpeedWatch \
   -destination "id=$UDID" -derivedDataPath build -parallel-testing-enabled NO "${only[@]}" \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 500 -maximum-test-execution-time-allowance 600 \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 800 -maximum-test-execution-time-allowance 900 \
   >> video.log 2>&1 || status=$?
 grep -E "Test Case .*failed|Test Case .*RoadVideo.*passed|Executed [0-9]+ test|ROADVIDEO" video.log | sort -u | head -60
 grep -E "error:" video.log | sort -u | head -15 | cut -c1-900 | sed 's/^/::error title=Test::/'

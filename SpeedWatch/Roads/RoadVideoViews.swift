@@ -270,7 +270,7 @@ struct RoadVideoAddSheet: View {
             } catch is CancellationError {
             } catch {
                 print("SpeedWatch ROADVIDEO failed \(error)"); fflush(stdout)
-                note = RoadVideoImport.message(for: error)
+                note = RoadVideoImport.message(for: error, saving: true)
                 step = .cutting(clip)
             }
         }
