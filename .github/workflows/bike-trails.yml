@@ -1,0 +1,43 @@
+name: Bike trails
+
+# The California trails pages: unit tests and pictures.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Bike/**'
+      - 'SpeedWatch/Resources/trails.california.json'
+      - 'SpeedWatchTests/CATrailsTests.swift'
+      - 'tools/ci/trails-shots.sh'
+      - '.github/workflows/bike-trails.yml'
+
+concurrency:
+  group: bike-trails-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  trails:
+    # Any kind of Mac can be out of stock for hours, so ask for all.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+      - name: Unit tests
+        run: tools/ci/unit-tests.sh
+      - name: Compile errors
+        if: ${{ failure() }}
+        run: grep -E "error:" unit.log | sort -u | head -30
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: tools/ci/trails-shots.sh

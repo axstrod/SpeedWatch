@@ -208,7 +208,7 @@ final class BikeRecorder: NSObject, CLLocationManagerDelegate {
         BikeCoach.shared.rideEnded()
         guard let s = startedAt, points.count > 1 else { points = []; return }
         var ride = BikeRide(startedAt: s, points: points, source: "recorded")
-        ride.trailIDs = BikeRideMath.matchTrails(points, trails: BikeStore.shared.network.trails)
+        ride.trailIDs = BikeRideMath.matchTrails(points, trails: RideTrails.touching(points))
         BikeRideLog.shared.save(ride)
         finished = ride
         points = []
@@ -217,7 +217,7 @@ final class BikeRecorder: NSObject, CLLocationManagerDelegate {
     /// Debug/demo: finish a ride from given points.
     func finishDemo(_ pts: [[Double]]) {
         var ride = BikeRide(startedAt: Date(), points: pts, source: "recorded")
-        ride.trailIDs = BikeRideMath.matchTrails(pts, trails: BikeStore.shared.network.trails)
+        ride.trailIDs = BikeRideMath.matchTrails(pts, trails: RideTrails.touching(pts))
         finished = ride
     }
 
@@ -226,7 +226,7 @@ final class BikeRecorder: NSObject, CLLocationManagerDelegate {
         guard pts.count > 1 else { return false }
         let start = pts.first.flatMap { $0[2].isFinite ? Date(timeIntervalSince1970: $0[2]) : nil } ?? Date()
         var ride = BikeRide(startedAt: start, points: pts, source: "imported")
-        ride.trailIDs = BikeRideMath.matchTrails(pts, trails: BikeStore.shared.network.trails)
+        ride.trailIDs = BikeRideMath.matchTrails(pts, trails: RideTrails.touching(pts))
         BikeRideLog.shared.save(ride)
         finished = ride
         return true
@@ -240,7 +240,7 @@ final class BikeRecorder: NSObject, CLLocationManagerDelegate {
         Task { @MainActor in
             guard self.isRecording else { return }
             self.points += good
-            BikeCoach.shared.update(lat: lat, lng: lng, speed: speed, trails: BikeStore.shared.network.trails)
+            BikeCoach.shared.update(lat: lat, lng: lng, speed: speed, trails: RideTrails.around(lat, lng))
         }
     }
 }

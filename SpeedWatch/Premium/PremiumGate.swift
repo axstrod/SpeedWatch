@@ -33,7 +33,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .trips: "Plan trips across California on its best driving roads, with stops, legs and seasonal closures."
         case .picker: "Pick a mood and get measured roads near you that fit, with named pull-offs."
         case .ghost: "Replay your last drive on the same trip while you navigate."
-        case .bikes: "Every UCSC trail ranked, the full locals-only network, and a ride coach that calls the turns."
+        case .bikes: "Rank California's trails by switchbacks, steepness, descent and difficulty, plus every UCSC trail, the locals-only network, and a ride coach that calls the turns."
         }
     }
 
