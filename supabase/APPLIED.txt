@@ -24,3 +24,4 @@
 0021_courses.sql
 0022_road_squares_30_days.sql
 0023_convoy_invites.sql
+0024_photo_feed.sql

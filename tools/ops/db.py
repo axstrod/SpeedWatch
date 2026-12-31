@@ -81,8 +81,14 @@ def migrate(folder, name):
     print(f"{name} ran. Add it to supabase/APPLIED.txt.")
 
 
+# New functions that only signed-in app users call: Verify JWT on, like spot-car.
+CHECKED_FIRST_TIME = {"photo-check"}
+
+
 def jwt(name):
     current = next((f for f in call("GET", "/functions") if f["slug"] == name), None)
+    if current is None and name in CHECKED_FIRST_TIME:
+        return print("")
     if current is None:
         sys.exit(f"FAILED: {name} isn't deployed yet; choose its Verify JWT setting by hand the first time")
     print("" if current["verify_jwt"] else "--no-verify-jwt")
