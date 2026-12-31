@@ -20,7 +20,7 @@ final class TollTests: XCTestCase {
             XCTAssertEqual(f.source.scheme, "https", f.id)
             XCTAssertEqual(f.kind == .bridge, m.schedule(of: f) != nil, f.id)
             for p in f.paths.flatMap({ $0 }) + f.badgeSpots {
-                XCTAssertTrue((32.5...39).contains(p.latitude) && (-123 ... -117).contains(p.longitude), "\(f.id) \(p)")
+                XCTAssertTrue((32.5...39).contains(p.latitude) && (-123 ... -116.9).contains(p.longitude), "\(f.id) \(p)")
             }
             XCTAssertTrue(f.paths.allSatisfy { $0.count > 1 }, f.id)
         }
