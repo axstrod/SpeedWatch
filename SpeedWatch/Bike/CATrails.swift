@@ -234,7 +234,7 @@ enum TrailSeason {
 
     /// "May 1 to Nov 15"
     static func text(_ dates: String) -> String {
-        let m = Calendar(identifier: .gregorian).shortMonthSymbols
+        let m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]   // the app is English only
         return dates.split(separator: ",").map { part in
             let e = part.split(separator: "-").compactMap(monthDay)
             guard e.count == 2 else { return String(part) }
