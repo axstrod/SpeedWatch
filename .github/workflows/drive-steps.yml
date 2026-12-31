@@ -1,7 +1,7 @@
 name: Drive steps
 
 # Reruns single steps of "iOS build", each on its own fresh Mac. Use it when that long
-# job's simulator got stuck partway and the later steps never reached the app.
+# job's simulator got stuck partway, so the later steps never reached the app.
 on:
   workflow_dispatch:
   push:

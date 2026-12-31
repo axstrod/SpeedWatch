@@ -334,8 +334,6 @@ struct ClubsScreen: View {
                     Button { showConvoy = true } label: {
                         Label("\(v.name): \(convoy.others.count + 1) driving · code \(v.code)", systemImage: "car.2.fill")
                     }
-                } else if AgeCheck.shared.isMinor {
-                    Text("Convoys share your live position, so they're for people 18 and older.").foregroundStyle(.secondary)
                 } else {
                     TextField("Convoy code", text: $convoyCode)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
@@ -401,14 +399,12 @@ struct ClubDetailView: View {
                 ShareLink(item: "Join \(club.name) on CurveCrew: Garage › Clubs › Join, code \(club.inviteCode)") {
                     Label("Invite people", systemImage: "person.badge.plus")
                 }
-                if !AgeCheck.shared.isMinor {
-                    Button {
-                        Task {
-                            await ConvoySession.shared.start(name: club.name, club: club)
-                            if ConvoySession.shared.convoy != nil { showConvoy = true }
-                        }
-                    } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
-                }
+                Button {
+                    Task {
+                        await ConvoySession.shared.start(name: club.name, club: club)
+                        if ConvoySession.shared.convoy != nil { showConvoy = true }
+                    }
+                } label: { Label("Start a club convoy", systemImage: "car.2.fill") }
             }
             ClubDriveBoard(club: club)
             Section("Private routes") {
