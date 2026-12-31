@@ -36,6 +36,9 @@ final class SimUITests: XCTestCase {
         app.buttons["simPlay"].tap()
         sleep(8)
         save("sim-replay")
+        // It must run in real time, not as fast as the phone can draw.
+        let parts = app.staticTexts["simClock"].label.split(separator: ":").compactMap { Int($0) }
+        XCTAssertGreaterThanOrEqual(parts.last ?? 0, 7, "Replay runs slow: \(parts)")
         app.swipeUp()
         save("sim-replay-laps")
     }

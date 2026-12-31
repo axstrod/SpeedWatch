@@ -125,7 +125,7 @@ struct SimGauges: View {
                     Text("\(info?.carTitle ?? "") · lap \(f.lapCount + 1)").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Label(status, systemImage: "circle.fill").font(.caption.weight(.semibold)).imageScale(.small)
+                Text("● \(status)").font(.caption.weight(.semibold))
                     .foregroundStyle(status.hasPrefix("Waiting") ? .orange : .green)
                     .accessibilityIdentifier("simStatus")
             }
@@ -221,6 +221,57 @@ struct SimOutline: View {
     }
 }
 
+/// Where the replay is. Only the car, the readout and the chart lines watch it, so the
+/// track and the charts aren't redrawn on every step.
+@MainActor
+@Observable
+final class SimClock {
+    private(set) var at = 0.0
+    private(set) var playing = false
+    private(set) var samples: [SimSample] = []
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    var length: Double { Double((samples.last?.t ?? 0) - (samples.first?.t ?? 0)) }
+
+    func load(_ s: [SimSample]) { pause(); samples = s; at = 0 }
+    func seek(_ t: Double) {
+        at = min(max(0, t), length)
+        if playing { play() }   // carry on from here
+    }
+    func pause() { task?.cancel(); task = nil; playing = false }
+
+    /// Follows the phone's clock, so a slow phone skips pictures instead of slowing down.
+    func play() {
+        pause()
+        guard length > 0 else { return }
+        if at >= length { at = 0 }
+        playing = true
+        let from = at, began = ProcessInfo.processInfo.systemUptime
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(33))
+                guard !Task.isCancelled, let self else { return }
+                self.at = min(self.length, from + ProcessInfo.processInfo.systemUptime - began)
+                if self.at >= self.length { self.pause(); return }
+            }
+        }
+    }
+
+    /// Between two stored moments, so the car glides.
+    var now: SimSample? {
+        guard let first = samples.first else { return nil }
+        let t = first.t + Float(at)
+        var lo = 0, hi = samples.count - 1
+        while lo < hi { let m = (lo + hi + 1) / 2; if samples[m].t <= t { lo = m } else { hi = m - 1 } }
+        var s = samples[lo]
+        if lo + 1 < samples.count {
+            let n = samples[lo + 1], k = max(0, min(1, (t - s.t) / max(0.001, n.t - s.t)))
+            s.x += (n.x - s.x) * k; s.z += (n.z - s.z) * k; s.mph += (n.mph - s.mph) * k
+        }
+        return s
+    }
+}
+
 /// Track, moving car, speed and pedals, laps, and the video.
 struct SimDetail: View {
     let id: UUID
@@ -228,10 +279,8 @@ struct SimDetail: View {
     @State private var all: [SimSample] = []
     /// nil: the whole session.
     @State private var lap: Int?
-    @State private var shown: [SimSample] = []
+    @State private var clock = SimClock()
     @State private var thin: [SimSample] = []
-    @State private var at = 0.0
-    @State private var playing = false
     @State private var renaming = false
     @State private var name = ""
     @State private var player: AVPlayer?
@@ -265,83 +314,29 @@ struct SimDetail: View {
             pick(session?.bestLap?.number)
         }
         .task(id: session?.clip) { player = session.flatMap(store.clipURL).map { AVPlayer(url: $0) } }
-        .task(id: playing) {
-            while playing, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
-                if Task.isCancelled { return }
-                at += 0.05
-                if at >= length { at = length; playing = false }
-            }
-        }
-        .onDisappear { playing = false; player?.pause() }
+        .onDisappear { clock.pause(); player?.pause() }
     }
-
-    private var length: Double { Double((shown.last?.t ?? 0) - (shown.first?.t ?? 0)) }
 
     private func pick(_ n: Int?) {
-        playing = false
-        at = 0
         let part = n.map { k in all.filter { Int($0.lap) == k - 1 } } ?? all
         lap = part.count > 1 ? n : nil
-        shown = part.count > 1 ? part : all
+        let shown = part.count > 1 ? part : all
+        clock.load(shown)
         let step = max(1, shown.count / 500)
         thin = stride(from: 0, to: shown.count, by: step).map { shown[$0] }
-    }
-
-    /// Between two stored moments, so the car glides.
-    private var now: SimSample? {
-        guard let first = shown.first else { return nil }
-        let t = first.t + Float(at)
-        var lo = 0, hi = shown.count - 1
-        while lo < hi { let m = (lo + hi + 1) / 2; if shown[m].t <= t { lo = m } else { hi = m - 1 } }
-        var s = shown[lo]
-        if lo + 1 < shown.count {
-            let n = shown[lo + 1], k = max(0, min(1, (t - s.t) / max(0.001, n.t - s.t)))
-            s.x += (n.x - s.x) * k; s.z += (n.z - s.z) * k; s.mph += (n.mph - s.mph) * k
-        }
-        return s
     }
 
     private var replay: some View {
         Section {
             if thin.count > 1 {
-                let fit = SimFit(thin.map(\.x), thin.map(\.z))
                 SimTrack(samples: thin)
                     .equatable()
-                    .overlay {
-                        GeometryReader { g in
-                            if let n = now {
-                                Circle().fill(.white).stroke(Theme.accent, lineWidth: 4).frame(width: 18, height: 18)
-                                    .position(fit.point(n.x, n.z, in: g.size, inset: 14))
-                            }
-                        }
-                    }
+                    .overlay { SimCar(clock: clock, fit: SimFit(thin.map(\.x), thin.map(\.z))) }
                     .frame(height: 240)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Track map, colored by speed")
-                if let n = now {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("\(Int(n.mph.rounded()))").font(Theme.instrument(30, weight: .bold))
-                        Text("mph").foregroundStyle(.secondary)
-                        Spacer()
-                        Text("gear \(SimFrame.gearLabel(Int(n.gear)))")
-                        Spacer()
-                        Text(n.brake > 0.02 ? "brake \(Int(n.brake * 100))%" : "throttle \(Int(n.gas * 100))%")
-                            .foregroundStyle(n.brake > 0.02 ? .red : .green)
-                    }
-                    .font(.subheadline.monospacedDigit())
-                }
-                HStack(spacing: 12) {
-                    Button {
-                        if at >= length { at = 0 }
-                        playing.toggle()
-                    } label: { Image(systemName: playing ? "pause.fill" : "play.fill").font(.title3) }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(playing ? "Pause" : "Play")
-                        .accessibilityIdentifier("simPlay")
-                    Slider(value: $at, in: 0...max(0.1, length)).accessibilityLabel("Position in the replay")
-                    Text(SimFormat.clock(at)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
+                SimReadout(clock: clock)
+                SimTransport(clock: clock)
             } else {
                 Text("This session's drive data can't be read.").foregroundStyle(.secondary)
             }
@@ -351,29 +346,10 @@ struct SimDetail: View {
     }
 
     @ViewBuilder private var charts: some View {
-        if thin.count > 1, let start = thin.first?.t {
+        if thin.count > 1 {
             Section(lap.map { "Lap \($0)" } ?? "Whole session") {
-                Chart {
-                    ForEach(Array(thin.enumerated()), id: \.offset) { _, s in
-                        LineMark(x: .value("Seconds", s.t - start), y: .value("mph", s.mph)).foregroundStyle(Theme.accent)
-                    }
-                    RuleMark(x: .value("Now", at)).foregroundStyle(.primary.opacity(0.6))
-                }
-                .chartYAxisLabel("mph").chartXAxisLabel("seconds")
-                .frame(height: 130)
-                .accessibilityLabel("Speed")
-                Chart {
-                    ForEach(Array(thin.enumerated()), id: \.offset) { _, s in
-                        LineMark(x: .value("Seconds", s.t - start), y: .value("%", s.gas * 100), series: .value("Pedal", "Throttle"))
-                            .foregroundStyle(by: .value("Pedal", "Throttle"))
-                        LineMark(x: .value("Seconds", s.t - start), y: .value("%", s.brake * 100), series: .value("Pedal", "Brake"))
-                            .foregroundStyle(by: .value("Pedal", "Brake"))
-                    }
-                }
-                .chartForegroundStyleScale(["Throttle": Color.green, "Brake": Color.red])
-                .chartYAxisLabel("%")
-                .frame(height: 110)
-                .accessibilityLabel("Throttle and brake")
+                SimChart(samples: thin, pedals: false, clock: clock).equatable().frame(height: 130)
+                SimChart(samples: thin, pedals: true, clock: clock).equatable().frame(height: 110)
             }
         }
     }
@@ -412,6 +388,102 @@ struct SimDetail: View {
             }
             SimClipPicker(session: id, label: s.clip == nil ? "Add a video from Photos" : "Choose another video")
         }
+    }
+}
+
+struct SimCar: View {
+    let clock: SimClock
+    let fit: SimFit
+    var body: some View {
+        GeometryReader { g in
+            if let n = clock.now {
+                Circle().fill(.white).stroke(Theme.accent, lineWidth: 4).frame(width: 18, height: 18)
+                    .position(fit.point(n.x, n.z, in: g.size, inset: 14))
+            }
+        }
+    }
+}
+
+struct SimReadout: View {
+    let clock: SimClock
+    var body: some View {
+        if let n = clock.now {
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(Int(n.mph.rounded()))").font(Theme.instrument(30, weight: .bold))
+                Text("mph").foregroundStyle(.secondary)
+                Spacer()
+                Text("gear \(SimFrame.gearLabel(Int(n.gear)))")
+                Spacer()
+                Text(n.brake > 0.02 ? "brake \(Int(n.brake * 100))%" : "throttle \(Int(n.gas * 100))%")
+                    .foregroundStyle(n.brake > 0.02 ? .red : .green)
+            }
+            .font(.subheadline.monospacedDigit())
+        }
+    }
+}
+
+struct SimTransport: View {
+    let clock: SimClock
+    var body: some View {
+        HStack(spacing: 12) {
+            Button { clock.playing ? clock.pause() : clock.play() } label: {
+                Image(systemName: clock.playing ? "pause.fill" : "play.fill").font(.title3)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(clock.playing ? "Pause" : "Play")
+            .accessibilityIdentifier("simPlay")
+            Slider(value: Binding(get: { clock.at }, set: { clock.seek($0) }), in: 0...max(0.1, clock.length))
+                .accessibilityLabel("Position in the replay")
+            Text(SimFormat.clock(clock.at)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .accessibilityIdentifier("simClock")
+        }
+    }
+}
+
+/// Speed, or throttle and brake. The chart is drawn once; only the line over it moves.
+struct SimChart: View, Equatable {
+    let samples: [SimSample]
+    let pedals: Bool
+    let clock: SimClock
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.pedals == b.pedals && a.samples == b.samples }
+
+    var body: some View {
+        let start = samples.first?.t ?? 0
+        Chart {
+            ForEach(Array(samples.enumerated()), id: \.offset) { _, s in
+                if pedals {
+                    LineMark(x: .value("Seconds", s.t - start), y: .value("%", s.gas * 100), series: .value("Pedal", "Throttle"))
+                        .foregroundStyle(by: .value("Pedal", "Throttle"))
+                    LineMark(x: .value("Seconds", s.t - start), y: .value("%", s.brake * 100), series: .value("Pedal", "Brake"))
+                        .foregroundStyle(by: .value("Pedal", "Brake"))
+                } else {
+                    LineMark(x: .value("Seconds", s.t - start), y: .value("mph", s.mph), series: .value("Pedal", "Speed"))
+                        .foregroundStyle(by: .value("Pedal", "Speed"))
+                }
+            }
+        }
+        .chartForegroundStyleScale(["Throttle": Color.green, "Brake": Color.red, "Speed": Theme.accent])
+        .chartLegend(.hidden)
+        .chartXScale(domain: 0...max(0.1, Double((samples.last?.t ?? 0) - start)))
+        .chartYAxisLabel(pedals ? "% throttle (green), brake (red)" : "mph")
+        .chartOverlay { proxy in SimPlayhead(clock: clock, proxy: proxy) }
+        .accessibilityLabel(pedals ? "Throttle and brake" : "Speed")
+    }
+}
+
+struct SimPlayhead: View {
+    let clock: SimClock
+    let proxy: ChartProxy
+    var body: some View {
+        GeometryReader { g in
+            if let area = proxy.plotFrame, let x = proxy.position(forX: clock.at) {
+                let plot = g[area]
+                Rectangle().fill(.primary.opacity(0.6)).frame(width: 1.5, height: plot.height)
+                    .position(x: plot.minX + x, y: plot.midY)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 

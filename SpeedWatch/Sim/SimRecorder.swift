@@ -92,14 +92,14 @@ struct SimRecorder {
 
 /// A made-up car on a made-up track, for trying the page without the game.
 enum SimDemo {
-    static let info = SimInfo(car: "gt_coupe", track: "demo_circuit", layout: "")
+    static let info = SimInfo(car: "demo_coupe", track: "demo_circuit", layout: "")
     static let lapSeconds = 60.0
 
     private static func point(_ t: Double) -> (x: Double, z: Double) {
         let u = t / lapSeconds * 2 * .pi
         let a = u + 0.1 * sin(3 * u)
         let r = 1 + 0.24 * sin(3 * a + 0.6) + 0.13 * cos(5 * a)
-        return (420 * r * cos(a), 260 * r * sin(a))
+        return (300 * r * cos(a), 185 * r * sin(a))
     }
     private static func speed(_ t: Double) -> Double {
         let p = point(t - 0.05), q = point(t + 0.05)
