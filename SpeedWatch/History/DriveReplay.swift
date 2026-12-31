@@ -96,7 +96,7 @@ struct DriveReplayScreen: View {
     @AppStorage(ReplayExtras.sound) private var soundOn = true
     @AppStorage(ReplayExtras.sky) private var sky = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var leans: Bool { motion && !reduceMotion && view.close }
+    private var moves: Bool { motion && !reduceMotion && view.close }
 
     var body: some View {
         ZStack {
@@ -104,7 +104,7 @@ struct DriveReplayScreen: View {
                 // Maps fill the screen on their own but keep what matters clear of the panel.
                 if view == .route { ReplayRouteMap(player: player, trip: trip) }
                 else {
-                    ReplayMap(player: player, leans: leans)
+                    FlyoverMap(player: player, line: player.path.coordinates)
                     if sky, view.close { ReplaySky(player: player, trip: trip) }
                 }
                 ReplaySoundDriver(player: player, trip: trip, sound: sound, on: soundOn && view.close)
@@ -114,7 +114,7 @@ struct DriveReplayScreen: View {
             if let player { ReplayControls(player: player, trip: trip, view: $view) { player.pause(); dismiss() } }
         }
         .onAppear(perform: start)
-        .onChange(of: leans) { _, on in player?.motion = on }
+        .onChange(of: moves) { _, on in player?.motion = on }
         .onDisappear { player?.pause(); sound.stop() }
     }
 
@@ -123,7 +123,7 @@ struct DriveReplayScreen: View {
         guard let p = FlyoverPlayer.replay(trip) else { dismiss(); return }
         view = first
         if let m = view.mode { p.setMode(m) }
-        p.motion = leans
+        p.motion = moves
         player = p
         p.play()
         print("SpeedWatch REPLAY started \(Int(p.path.total)) m"); fflush(stdout)

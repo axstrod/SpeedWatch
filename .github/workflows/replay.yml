@@ -6,7 +6,6 @@ on:
   push:
     paths:
       - 'SpeedWatch/History/*Replay*.swift'
-      - 'SpeedWatch/History/RoadVideoPreview.swift'
       - 'SpeedWatch/Navigation/Flyover.swift'
       - 'tools/ci/replay-shots.sh'
       - '.github/workflows/replay.yml'
@@ -26,11 +25,3 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_26.4.app
       - run: tools/ci/replay-shots.sh
-  # Which road videos may be played inside an app (200), and which their owners keep on YouTube (401 or 403).
-  videos:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          for v in -idtiK6tmvQ Ulw6SArsXes SusZcxQRG_Q OjIVCdxsrVc jt1VDJghAdw c6iWcxRm2eY 4wF0dlHlt40 VS6Ujx8H5fQ vb-8L_k6odo AHnE8veboSw fppOCH3PQTg beA_brrw8p8 _hw7EQymnzI NXUFS0id6VA Y5yeCpO0t4g; do
-            echo "VIDEO $v $(curl -s -o o.json -w '%{http_code}' "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D$v") $(head -c 160 o.json)"
-          done

@@ -100,12 +100,10 @@ final class FlyoverPlayer {
     private(set) var car: CLLocationCoordinate2D
     /// Bumped once per rendered frame; the map view watches this.
     private(set) var tick = 0
-    /// Replay only: lean in corners and dip under braking, and the drive's hard moments that call for it.
+    /// Replay only: swing into corners and dip under braking, and the drive's hard moments that call for it.
     @ObservationIgnored var motion = false { didSet { if motion != oldValue { updateCamera(dt: 0) } } }
     @ObservationIgnored var events: [DriveDetail.Event] = []
-    /// Degrees the picture is tipped right now.
-    private(set) var lean = 0.0
-    @ObservationIgnored private var felt = ReplayForces()
+    @ObservationIgnored private(set) var felt = ReplayForces()
 
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var lastFrame: CFTimeInterval?
@@ -193,6 +191,7 @@ final class FlyoverPlayer {
         cam.heading = heading ?? target
         feel(dt: dt)
         if felt != ReplayForces() {
+            cam.heading = (cam.heading + felt.swing + 360).truncatingRemainder(dividingBy: 360)
             cam.pitch = min(cam.pitch + felt.dip, 80)
             cam.distance *= felt.stretch
         }
@@ -209,7 +208,6 @@ final class FlyoverPlayer {
         let k = dt > 0 ? 1 - exp(-dt * 3 * max(1, speed / 2)) : 1
         felt.side += (to.side - felt.side) * k
         felt.forward += (to.forward - felt.forward) * k
-        if abs(lean - felt.lean) > 0.005 { lean = felt.lean }
     }
 
     static func camera(for path: FlyoverPath, at m: Double, mode: Mode) -> MapCamera {
@@ -266,12 +264,9 @@ struct FlyoverCar: MapContent {
 struct FlyoverMap: View {
     let player: FlyoverPlayer
     var line: [CLLocationCoordinate2D]
-    /// Space kept clear of what matters, Apple's map credit included, for a replay that draws the map past the edges.
-    var inset: EdgeInsets
     @State private var position: MapCameraPosition
 
-    init(player: FlyoverPlayer, line: [CLLocationCoordinate2D], inset: EdgeInsets = .init()) {
-        self.inset = inset
+    init(player: FlyoverPlayer, line: [CLLocationCoordinate2D]) {
         self.player = player
         self.line = line
         _position = State(initialValue: .camera(player.camera))
@@ -288,7 +283,6 @@ struct FlyoverMap: View {
         .mapStyle(player.mode == .bird ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
                                        : .imagery(elevation: .realistic))
         .mapControls { }
-        .safeAreaPadding(inset)
         .onChange(of: player.tick) { _, _ in position = .camera(player.camera) }
     }
 }

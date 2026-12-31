@@ -7,17 +7,10 @@ struct ReplayForces: Equatable {
     /// Positive speeding up, negative braking.
     var forward = 0.0
 
-    /// Degrees the picture leans in the hardest corners.
-    static let maxLean = 3.0
-
-    /// The size a map needs so its corners never show on a screen of this size while it leans.
-    static func cover(_ s: CGSize) -> CGSize {
-        let a = maxLean * .pi / 180
-        return CGSize(width: s.width * cos(a) + s.height * sin(a), height: s.height * cos(a) + s.width * sin(a))
-    }
-
-    /// Leaning into a right-hander tips the world to the left.
-    var lean: Double { -side / 0.4 * Self.maxLean }
+    /// Degrees the view swings into a corner, the way a driver looks through it. The picture itself is never
+    /// tipped: on a tipped map Apple's "Legal" link gets stretched across the screen.
+    static let maxSwing = 6.0
+    var swing: Double { side / 0.4 * Self.maxSwing }
     /// Degrees the view tips: down under braking, up a touch when speeding up.
     var dip: Double { forward < 0 ? forward / 0.4 * 5 : forward / 0.4 * 1.5 }
     /// The camera closes in under braking and falls back when speeding up.
@@ -83,66 +76,6 @@ struct ReplayLook: Equatable {
 /// Which extras a person wants, kept between replays.
 enum ReplayExtras {
     static let motion = "replayMotion", sound = "replaySound", sky = "replaySky"
-}
-
-/// The 3D map of a replay, filling the screen and tipping in corners.
-struct ReplayMap: View {
-    let player: FlyoverPlayer
-    let leans: Bool
-
-    var body: some View {
-        GeometryReader { g in
-            // The map fills the screen itself, so it's told where the panel and the edges are.
-            let s = g.safeAreaInsets
-            let full = CGSize(width: g.size.width + s.leading + s.trailing, height: g.size.height + s.top + s.bottom)
-            let big = leans ? ReplayForces.cover(full) : full
-            // Past the edge, and how far leaning moves Apple's map credit in the corner.
-            let tilt = leans ? sin(ReplayForces.maxLean * .pi / 180) / 2 : 0
-            let x = (big.width - full.width) / 2 + full.height * tilt, y = (big.height - full.height) / 2 + full.width * tilt
-            LeaningMap(player: player, size: big, lean: leans ? player.lean : 0,
-                       inset: .init(top: s.top + y, leading: s.leading + x, bottom: s.bottom + y, trailing: s.trailing + x))
-                .ignoresSafeArea()
-        }
-    }
-}
-
-/// Tips a box with the map in it. Tipping the map itself stretches Apple's "Legal" link across the picture.
-private struct LeaningMap: UIViewRepresentable {
-    let player: FlyoverPlayer
-    let size: CGSize
-    let lean: Double
-    let inset: EdgeInsets
-
-    final class Box: UIView {
-        var host: UIHostingController<FlyoverMap>?
-        var inset: EdgeInsets?
-        var size = CGSize.zero { didSet { if size != oldValue { setNeedsLayout() } } }
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            // Bounds and center, because a frame means nothing while the view is tipped.
-            host?.view.bounds = CGRect(origin: .zero, size: size)
-            host?.view.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        }
-    }
-
-    func makeUIView(context: Context) -> Box {
-        let box = Box(), host = UIHostingController(rootView: map)
-        host.safeAreaRegions = []
-        host.view.backgroundColor = .clear
-        box.host = host
-        box.inset = inset
-        box.clipsToBounds = true
-        box.addSubview(host.view)
-        return box
-    }
-
-    func updateUIView(_ box: Box, context: Context) {
-        box.size = size
-        if box.inset != inset { box.inset = inset; box.host?.rootView = map }
-        box.host?.view.transform = CGAffineTransform(rotationAngle: lean * .pi / 180)
-    }
-
-    private var map: FlyoverMap { FlyoverMap(player: player, line: player.path.coordinates, inset: inset) }
 }
 
 /// Night, low sun, fog, rain and snow, drawn over the 3D map.

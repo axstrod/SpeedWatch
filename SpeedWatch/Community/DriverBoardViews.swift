@@ -415,7 +415,6 @@ struct DriverBoardDebug: View {
         case "drivereplay": DriveReplayScreen(trip: HistoryStore.replayDemo).toolbar(.hidden, for: .navigationBar, .tabBar)
         case "replaynight": DriveReplayScreen(trip: HistoryStore.replayDemo(hour: 21, sky: "Clear"), first: .driver).toolbar(.hidden, for: .navigationBar, .tabBar)
         case "replayrain": DriveReplayScreen(trip: HistoryStore.replayDemo(hour: 13, sky: "Rain")).toolbar(.hidden, for: .navigationBar, .tabBar)
-        case "roadvideo": RoadVideoPreview()
         case "replayroute": DriveReplayScreen(trip: HistoryStore.replayDemo, first: .route)
         case "drivemoments": List { DrivingDetailSections(trip: HistoryStore.boardDemo.trips[0]) { _ in } }.appBackground()
         case "recap": WeeklyRecapScreen(history: .recapDemo, week: HistoryStore.recapDemoWeek, roads: HistoryStore.recapDemoRoads)

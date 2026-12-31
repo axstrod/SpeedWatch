@@ -31,8 +31,8 @@ final class ReplayFeelTests: XCTestCase {
         let r = try forces(corner(right: true), mid), l = try forces(corner(right: false), mid)
         XCTAssertEqual(r.side, 15 * 15 / 100 / 9.81, accuracy: 0.03)
         XCTAssertEqual(l.side, -r.side, accuracy: 0.01)
-        XCTAssertLessThan(r.lean, 0); XCTAssertGreaterThan(l.lean, 0)
-        XCTAssertLessThanOrEqual(abs(r.lean), ReplayForces.maxLean)
+        XCTAssertGreaterThan(r.swing, 0); XCTAssertLessThan(l.swing, 0)
+        XCTAssertLessThanOrEqual(r.swing, ReplayForces.maxSwing)
         XCTAssertEqual(try forces(corner(right: true), 10).side, 0, accuracy: 0.005)
         XCTAssertEqual(try forces(corner(right: true), 10).forward, 0, accuracy: 0.01)
     }
@@ -48,31 +48,17 @@ final class ReplayFeelTests: XCTestCase {
         XCTAssertEqual(try forces(p, 10, events: [hard]).forward, -0.38, accuracy: 0.001)
     }
 
-    func testALeaningMapStillCoversTheScreen() {
-        for s in [CGSize(width: 402, height: 874), CGSize(width: 874, height: 402)] {
-            let big = ReplayForces.cover(s)
-            for deg in [-ReplayForces.maxLean, 1, ReplayForces.maxLean] {
-                let a = deg * .pi / 180
-                for (sx, sy) in [(1.0, 1.0), (1, -1), (-1, 1), (-1, -1)] {      // each screen corner, seen from the map
-                    let x = sx * s.width / 2, y = sy * s.height / 2
-                    XCTAssertLessThanOrEqual(abs(x * cos(a) + y * sin(a)), big.width / 2 + 0.001)
-                    XCTAssertLessThanOrEqual(abs(y * cos(a) - x * sin(a)), big.height / 2 + 0.001)
-                }
-            }
-        }
-    }
-
     @MainActor func testTheCameraOnlyMovesWhenAskedTo() throws {
         let player = try XCTUnwrap(FlyoverPlayer.replay(trip(corner(right: true))))
         player.seek(toFraction: 0.5)
         let plain = player.camera
-        XCTAssertEqual(player.lean, 0)
+        XCTAssertEqual(player.felt, ReplayForces())
         player.motion = true
-        XCTAssertLessThan(player.lean, -0.5)
+        XCTAssertGreaterThan(player.felt.swing, 1)
         player.setMode(.bird)
-        XCTAssertEqual(player.lean, 0, accuracy: 0.01)
+        XCTAssertEqual(player.felt.swing, 0, accuracy: 0.01)
         player.setMode(.chase); player.motion = false
-        XCTAssertEqual(player.lean, 0, accuracy: 0.01)
+        XCTAssertEqual(player.felt.swing, 0, accuracy: 0.01)
         XCTAssertEqual(player.camera.pitch, plain.pitch, accuracy: 0.01)
     }
 

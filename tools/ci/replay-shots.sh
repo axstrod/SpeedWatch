@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pictures and short clips of the drive replay and the road video try-out.
+# Pictures and short clips of the drive replay.
 # This log is public, so they are encrypted for the project's key (tools/ops/report-cert.pem).
 set -uo pipefail
 UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -18,7 +18,7 @@ xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWat
 xcrun simctl privacy "$UDID" grant location-always $ID || true
 xcrun simctl location "$UDID" set 37.3352,-121.8890 || true
 mkdir -p shots; fail=0
-for p in ${SHOTS:-drivereplay replayrain replaynight roadvideo}; do
+for p in ${SHOTS:-drivereplay replayrain replaynight}; do
   xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
   xcrun simctl launch --stdout="$PWD/$p.out" --stderr="$PWD/$p.out" "$UDID" $ID -SWTab garage -SWGarage $p >/dev/null
   sleep 25
@@ -29,7 +29,7 @@ for p in ${SHOTS:-drivereplay replayrain replaynight roadvideo}; do
   kill -0 $R 2>/dev/null && { echo "$p: the recorder didn't stop"; kill -TERM $R; sleep 2; kill -9 $R 2>/dev/null; }
   sips -s format jpeg -s formatOptions 70 -Z 1400 "$p.png" --out "shots/$p.jpg" >/dev/null
   perl -e 'alarm 60; exec @ARGV' avconvert --preset Preset1280x720 --source "$p.mov" --output "shots/$p.mp4" --replace >/dev/null 2>&1 || echo "$p: no clip"
-  grep -E "REPLAY|ROADVIDEO|Fatal" "$p.out" | head -5
+  grep -E "REPLAY|Fatal" "$p.out" | head -5
   up=$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null || true)
   [[ $up == *"$ID"* ]] || { echo "::error::$p: the app isn't running"; fail=1; }
 done
