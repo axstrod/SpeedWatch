@@ -9,6 +9,7 @@
 | `asc-listing docs/app-store/listing.json` | Saves the page's text, categories, age answers and reviewer notes |
 | `asc-screenshots docs/app-store/screenshots` | Replaces the large iPhone pictures. Location-check them first; the repository is public. |
 | `asc-lifetime-codes` | Shows (or makes once) John's two free single-use Lifetime codes, in the encrypted report only |
+| `asc-lifetime-codes-off` | Expires the unused codes of that batch. Redeemed ones stay valid |
 | `asc-new-version 1.2` | Starts the next version, set to go on sale on approval. Sends nothing. |
 | `asc-select-build 20261226.245` | Puts a build on the version being prepared |
 | `asc-review-draft` | Puts the new version, and any product Apple hasn't approved, in one draft submission. Sends nothing. |

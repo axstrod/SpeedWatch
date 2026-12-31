@@ -8,6 +8,7 @@
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
   asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
+  asc.py lifetime-codes-off           expire the unused codes of that batch; redeemed ones stay valid
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
   asc.py auto-release                 put the version on sale as soon as Apple approves it
@@ -395,6 +396,24 @@ def lifetime_codes():
     raise ApiError("the codes aren't ready yet; run this again")
 
 
+def lifetime_codes_off():
+    """Expire the unused codes of that batch. Apple: people who already redeemed one aren't affected."""
+    app = app_id()
+    [life] = [i for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"] if i["attributes"]["productId"].endswith(".lifetime")]
+    [offer] = [o for o in get(f"/v2/inAppPurchases/{life['id']}/offerCodes", limit=50)["data"]
+               if o["attributes"]["name"] == "Lifetime free, two single uses"]
+    where = f"/v1/inAppPurchaseOfferCodes/{offer['id']}/oneTimeUseCodes"
+    [batch] = get(where)["data"]
+    if batch["attributes"]["active"]:
+        update("inAppPurchaseOfferCodeOneTimeUseCodes", batch["id"], {"active": False})
+    [batch] = get(where)["data"]
+    print("batch now:", json.dumps(batch["attributes"]))
+    if batch["attributes"]["active"]:
+        raise ApiError("Apple still lists the batch as active")
+    [life] = [i for i in get(f"/v1/apps/{app}/inAppPurchasesV2", limit=50)["data"] if i["id"] == life["id"]]
+    print("Lifetime product:", life["attributes"]["state"])
+
+
 def us_only():
     app = app_id()
     usa = {"type": "territories", "id": "USA"}
@@ -711,7 +730,7 @@ def screenshots(folder):
 
 
 COMMANDS = {"review-draft": review_draft, "review-submit": review_submit,
-            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes,
+            "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes, "lifetime-codes-off": lifetime_codes_off,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
 
