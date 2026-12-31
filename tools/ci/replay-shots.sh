@@ -11,7 +11,7 @@ print(next(dev["udid"] for k in reversed(ios) for dev in d[k] if dev["name"].sta
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcodebuild build -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build > replay.log 2>&1 || {
   grep -E "error:" replay.log | sort -u | head -20 | sed 's/^/::error title=Compile::/'; tail -20 replay.log; exit 1; }
-grep -E "(Replay[A-Za-z]*|RoadVideoPreview|Flyover)\.swift.*warning:" replay.log | sort -u
+grep -E "(Replay[A-Za-z]*|Flyover)\.swift.*warning:" replay.log | sort -u
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 ID=com.axstrod.SpeedWatch
 xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpeedWatch.app
