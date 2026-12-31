@@ -47,6 +47,8 @@ struct MapScreen: View {
     @AppStorage("layerCameras") private var showCameraLayer = true
     @AppStorage("layerRedLights") private var showRedLights = true
     @State private var signs = TrafficSignLayer()
+    @AppStorage("layerTolls") private var showTolls = false
+    @State private var selectedToll: TollFacility?
     private let extras = ExtrasStore.shared
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 37.3382, longitude: -121.8863),
@@ -102,6 +104,12 @@ struct MapScreen: View {
                 .annotationTitles(.hidden)
             }
         }
+        if showTolls {
+            TollLayer(facilities: TollMap.shared.facilities, showBadges: isGuiding || tollBadgesFit) { t in
+                selectedPlace = nil
+                selectedToll = t
+            }
+        }
         TrafficSignPins(pins: signs.pins)
         DriveReportPins(hazards: HazardStore.shared.hazards)
         ForEach(bookmarks.records) { b in
@@ -120,6 +128,9 @@ struct MapScreen: View {
 
     /// Neighbourhood scale: close enough for school pins and place names.
     private var isZoomedIn: Bool { (mapRegion?.span.latitudeDelta ?? .infinity) < 0.08 }
+
+    /// Wider than about 80 miles the price badges would cover each other; the lines stay.
+    private var tollBadgesFit: Bool { (mapRegion?.span.latitudeDelta ?? 0) < 1.2 }
 
     /// Schools inside the current view (with margin), so only a few dozen views exist at once.
     private var schoolsInView: [School] {
@@ -278,6 +289,7 @@ struct MapScreen: View {
             if isGuiding && position.positionedByUser { following = false }
         }
         .sheet(item: selectedCamera) { CameraDetailSheet(camera: $0) }
+        .sheet(item: $selectedToll) { TollDetailSheet(facility: $0) }
         .sheet(isPresented: $showHistory) { HistoryScreen(history: trip.history) }
         .sheet(isPresented: $showBackroads) {
             LocalRoadsScreen { c, name in AppRouter.shared.drive(to: c, name: name) }
@@ -287,7 +299,7 @@ struct MapScreen: View {
         #endif
         .sheet(isPresented: $showLayers) {
             LayerSheet(baseMap: $baseMap, cameras: $showCameraLayer, redLights: $showRedLights,
-                       schools: $showSchools, heatmap: $showHeatmap, signs: signs,
+                       schools: $showSchools, heatmap: $showHeatmap, tolls: $showTolls, signs: signs,
                        cameraCount: store.cameras.count, hasSchools: !extras.schools.isEmpty,
                        openCameras: { showLayers = false; showCameras = true })
                 .presentationDetents([.medium, .large])
@@ -742,6 +754,7 @@ struct LayerSheet: View {
     @Binding var redLights: Bool
     @Binding var schools: Bool
     @Binding var heatmap: Bool
+    @Binding var tolls: Bool
     @Bindable var signs: TrafficSignLayer
     let cameraCount: Int
     let hasSchools: Bool
@@ -764,6 +777,8 @@ struct LayerSheet: View {
                     if hasSchools {
                         Toggle(isOn: $schools) { Label("School zones", systemImage: "figure.and.child.holdinghands") }
                     }
+                    Toggle(isOn: $tolls) { Label("FasTrak tolls", systemImage: "dollarsign.circle") }
+                        .accessibilityIdentifier("tollLayerToggle")
                     Toggle(isOn: $signs.isOn) { Label("Traffic signs and lights", systemImage: "octagon.fill") }
                         .accessibilityIdentifier("signLayerToggle")
                     if signs.isOn {

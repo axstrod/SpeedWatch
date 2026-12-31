@@ -101,6 +101,11 @@ enum DataCredits {
             Source(name: "California Department of Transportation (Caltrans)", what: "Traffic lights, beacons and stops on state highways. CC BY 4.0, adapted.",
                    link: ("CC BY 4.0", ccBy)),
         ]),
+        Group(title: "FasTrak tolls", sources: [
+            Source(name: "California Department of Transportation (Caltrans)", what: "Where the toll bridges, express lanes and toll roads run. CC BY 4.0, adapted.",
+                   link: ("CC BY 4.0", ccBy)),
+            Source(name: "Metropolitan Transportation Commission and the toll operators", what: "Prices, hours and carpool rules, from their public pages. CurveCrew is not affiliated with FasTrak."),
+        ]),
         Group(title: "Backroads across the US", sources: [
             Source(name: "US Census Bureau", what: "Road lines and names, from TIGER/Line® Shapefiles, 2026 and 2025."),
             Source(name: "Federal Highway Administration", what: "Road surface, traffic counts, posted limits and who owns the road (HPMS, 2024)."),
