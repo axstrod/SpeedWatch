@@ -8,6 +8,8 @@
 | `asc-crashes` | TestFlight crash reports with logs (read only). Only crashes a tester chose to share are there. |
 | `asc-listing docs/app-store/listing.json` | Saves the page's text, categories, age answers and reviewer notes |
 | `asc-screenshots docs/app-store/screenshots` | Replaces the large iPhone pictures. Location-check them first; the repository is public. |
+| `asc-year-code` | Shows (or makes once) one free year code for one person that ends without charging, in the encrypted report only |
+| `asc-year-code-off` | Expires the unused codes of that batch. Redeemed ones stay valid |
 | `asc-lifetime-codes` | Shows (or makes once) John's two free single-use Lifetime codes, in the encrypted report only |
 | `asc-lifetime-codes-off` | Expires the unused codes of that batch. Redeemed ones stay valid |
 | `asc-new-version 1.2` | Starts the next version, set to go on sale on approval. Sends nothing. |

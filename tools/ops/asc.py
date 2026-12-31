@@ -8,6 +8,8 @@
   asc.py listing <listing.json>       fill in the page's text, categories and age answers
   asc.py free-download                make the app free to download; product prices don't change
   asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
+  asc.py year-code                    one free year code for one person, ends without charging; shows it if it exists
+  asc.py year-code-off                expire the unused codes of that batch; redeemed ones stay valid
   asc.py lifetime-codes-off           expire the unused codes of that batch; redeemed ones stay valid
   asc.py us-only                      sell the app and its products in the United States only
   asc.py manual-release               make the version wait for a person after approval
@@ -396,6 +398,77 @@ def lifetime_codes():
     raise ApiError("the codes aren't ready yet; run this again")
 
 
+def yearly():
+    for g in get(f"/v1/apps/{app_id()}/subscriptionGroups", limit=20)["data"]:
+        for x in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
+            if x["attributes"]["subscriptionPeriod"] == "ONE_YEAR":
+                return x
+    raise ApiError("no yearly plan")
+
+
+YEAR_OFFER = "Free year, one person"
+
+
+def year_offer(plan):
+    return next((o for o in get(f"/v1/subscriptions/{plan['id']}/offerCodes", limit=50)["data"] if o["attributes"]["name"] == YEAR_OFFER), None)
+
+
+def year_code():
+    """John asked for one on 2026-12-30: a free year for one person that ends without charging.
+    Apple makes at least 500 codes at a time, so this makes one batch and shows one."""
+    plan = yearly()
+    print("plan:", plan["attributes"]["productId"], plan["attributes"]["state"])
+    offer = year_offer(plan)
+    if not offer:
+        offer = call("POST", "/v1/subscriptionOfferCodes", {
+            "data": {"type": "subscriptionOfferCodes",
+                     "attributes": {"name": YEAR_OFFER, "customerEligibilities": ["NEW", "EXISTING", "EXPIRED"],
+                                    "offerEligibility": "REPLACE_INTRO_OFFERS", "duration": "ONE_YEAR", "offerMode": "FREE_TRIAL",
+                                    "numberOfPeriods": 1, "autoRenewEnabled": False},
+                     "relationships": {"subscription": {"data": {"type": "subscriptions", "id": plan["id"]}},
+                                       "prices": {"data": [{"type": "subscriptionOfferCodePrices", "id": "${usa}"}]}}},
+            "included": [{"type": "subscriptionOfferCodePrices", "id": "${usa}",
+                          "relationships": {"territory": {"data": {"type": "territories", "id": "USA"}}}}]})["data"]
+    where = f"/v1/subscriptionOfferCodes/{offer['id']}"
+    settings = get(where)["data"]["attributes"]
+    print("offer settings:", json.dumps(settings))
+    if settings.get("autoRenewEnabled") is not False or settings["offerMode"] != "FREE_TRIAL" or settings["duration"] != "ONE_YEAR":
+        raise ApiError("the offer isn't a free year that ends by itself; no code made")
+    batches = get(where + "/oneTimeUseCodes")["data"]
+    if not batches:
+        batches = [call("POST", "/v1/subscriptionOfferCodeOneTimeUseCodes", {"data": {
+            "type": "subscriptionOfferCodeOneTimeUseCodes",
+            "attributes": {"numberOfCodes": 500, "expirationDate": "2027-01-31"},
+            "relationships": {"offerCode": {"data": {"type": "subscriptionOfferCodes", "id": offer["id"]}}}}})["data"]]
+    [batch] = batches
+    print("batch:", json.dumps(batch["attributes"]))
+    for _ in range(4):      # Apple takes a moment to make them
+        req = urllib.request.Request(f"{API}/v1/subscriptionOfferCodeOneTimeUseCodes/{batch['id']}/values")
+        req.add_header("Authorization", "Bearer " + token())
+        req.add_header("Accept", "text/csv")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                lines = [x for x in r.read().decode().splitlines() if x.strip()]
+            if lines:
+                return print(f"{len(lines)} lines; the first code is John's:\n" + "\n".join(lines[:2]))
+        except urllib.error.HTTPError as e:
+            print("not ready:", e.code, e.read().decode(errors="replace")[:300])
+        time.sleep(10)
+    raise ApiError("the code isn't ready yet; run this again")
+
+
+def year_code_off():
+    """Expire the unused codes of that batch. Apple: people who already redeemed one aren't affected."""
+    where = f"/v1/subscriptionOfferCodes/{year_offer(yearly())['id']}/oneTimeUseCodes"
+    [batch] = get(where)["data"]
+    if batch["attributes"]["active"]:
+        update("subscriptionOfferCodeOneTimeUseCodes", batch["id"], {"active": False})
+    [batch] = get(where)["data"]
+    print("batch now:", json.dumps(batch["attributes"]))
+    if batch["attributes"]["active"]:
+        raise ApiError("Apple still lists the batch as active")
+
+
 def lifetime_codes_off():
     """Expire the unused codes of that batch. Apple: people who already redeemed one aren't affected."""
     app = app_id()
@@ -729,7 +802,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"review-draft": review_draft, "review-submit": review_submit,
+COMMANDS = {"year-code": year_code, "year-code-off": year_code_off, "review-draft": review_draft, "review-submit": review_submit,
             "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes, "lifetime-codes-off": lifetime_codes_off,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
