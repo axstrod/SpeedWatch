@@ -13,7 +13,9 @@ struct YouScreen: View {
     @AppStorage(DriveLiveActivity.defaultsKey) private var liveActivity = true
     @AppStorage(Leaderboards.postKey) private var postScores = true
     @AppStorage(AIConsent.defaultsKey) private var aiConsent = ""
+    @AppStorage(PhotoCheckChoice.key) private var photoCheck = ""
     var community: Community = .shared
+    @State private var review = ReviewStore.shared
 
     var body: some View {
         let _ = crashCount("You")
@@ -71,6 +73,12 @@ struct YouScreen: View {
                     }
                     .accessibilityIdentifier("youAccount")
                     .crashNote("You row youAccount")
+                    if review.isAdmin {
+                        NavigationLink { ReviewScreen() } label: {
+                            Label("Review", systemImage: "flag").badge(review.waiting)
+                        }
+                        .accessibilityIdentifier("youReview")
+                    }
                 }
 
                 Section("Driving") {
@@ -174,8 +182,19 @@ struct YouScreen: View {
                     }
                     .accessibilityIdentifier("aiConsent")
                     .crashNote("You row aiConsent")
+                    Picker(selection: $photoCheck) {
+                        if photoCheck.isEmpty { Text("Ask when I post").tag("") }
+                        Text("AI").tag(PhotoCheckChoice.ai.rawValue)
+                        Text("A person").tag(PhotoCheckChoice.person.rawValue)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Who checks your feed photos").foregroundStyle(.primary)
+                            Text(PhotoCheckChoice.explanation)
+                        }
+                    }
+                    .accessibilityIdentifier("photoCheck")
                     Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one. Your private driving stats (speed, hard braking, launches and corners, possible missed stops, traffic lights) and replays are worked out here and never sent. To show the weather during a drive, the phone sends the National Weather Service the time and one to three places along it, each rounded to within about 2 miles, without your account.")
-                    Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
+                    Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions, car, road and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
                     Text("Your account is created the first time you need the server: posting, checking in, asking for an AI answer or loading roads near you. It has no name or email until you add them. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
                     Text("Buying Premium doesn't need an account. If you have one, the server keeps which plan you bought and when it ends, so AI answers work. Payment details stay with Apple.")
                     Text("Location is used while you record or navigate, for automatic drive detection if you turn it on, and to confirm you're at a meet when you check in. Meet check-ins share only that you're there, never your live position.")

@@ -137,12 +137,14 @@ struct MeetsScreen: View {
             }
             .appBackground()
             .navigationTitle("Meets")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Meet.self) { m in MeetDetailView(meet: m, model: model) }
             .navigationDestination(for: UUID.self) { id in EventDetailView(eventID: id, model: model) }
             .navigationDestination(isPresented: $showShows) { ShowCalendarScreen() }
             .sheet(isPresented: $newEvent) { NewEventSheet(model: model) }
             .fullScreenCover(isPresented: $showMap) { MeetsMapScreen(model: model, kindRaw: $kindRaw) }
             .toolbar {
+                ToolbarItem(placement: .principal) { SocialPicker() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
                 }

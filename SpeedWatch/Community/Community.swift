@@ -128,28 +128,6 @@ final class Community {
         try Self.decoder.decode([Post].self, from: try await api.rest("posts?select=\(Self.postSelect)&id=eq.\(id)")).first
     }
 
-    /// Prepares the photo on the phone (resize, strip metadata, blur plates),
-    /// uploads it to your folder, then creates the post.
-    func createPost(image: UIImage, caption: String, spotID: String?, roadID: String?) async throws {
-        try await ensureSignedIn()
-        guard let uid = api.session?.userID else { throw SupabaseError.notSignedIn }
-        guard let jpeg = await PhotoPrep.prepare(image) else { throw SupabaseError.badResponse }
-        let key = "\(uid.lowercased())/\(UUID().uuidString.lowercased()).jpg"
-        try await api.uploadPhoto(jpeg, key: key)
-        var row: [String: Any] = ["photo_key": key]
-        if !caption.isEmpty { row["caption"] = String(caption.prefix(500)) }
-        if let spotID { row["spot_id"] = spotID }
-        if let roadID { row["road_id"] = roadID }
-        do {
-            _ = try await api.rest("posts", method: "POST", json: row)
-        } catch {
-            // Refused (the word filter, a limit): don't leave the photo behind.
-            if error is SupabaseError { try? await api.deletePhotos([key]) }
-            throw error
-        }
-        print("SpeedWatch COMMUNITY posted \(key)"); fflush(stdout)
-    }
-
     func deletePost(_ p: Post) async throws {
         _ = try await api.rest("posts?id=eq.\(p.id)", method: "DELETE")
     }
@@ -165,13 +143,17 @@ final class Community {
 
     // MARK: Threads
 
-    func comments(on p: Post) async throws -> [Comment] {
-        let data = try await api.rest("comments?select=id,author,body,created_at,profiles(handle,car)&post_id=eq.\(p.id)&order=created_at.asc")
+    func comments(on p: Post) async throws -> [Comment] { try await comments(postID: p.id) }
+
+    func comments(postID: UUID) async throws -> [Comment] {
+        let data = try await api.rest("comments?select=id,author,body,created_at,profiles(handle,car)&post_id=eq.\(postID)&order=created_at.asc&limit=300")
         return try Self.decoder.decode([Comment].self, from: data)
     }
 
-    func addComment(_ body: String, to p: Post) async throws {
-        _ = try await api.rest("comments", method: "POST", json: ["post_id": p.id.uuidString, "body": String(body.prefix(1000))])
+    func addComment(_ body: String, to p: Post) async throws { try await addComment(body, postID: p.id) }
+
+    func addComment(_ body: String, postID: UUID) async throws {
+        _ = try await api.rest("comments", method: "POST", json: ["post_id": postID.uuidString, "body": String(body.prefix(1000))])
     }
 
     func deleteComment(_ c: Comment) async throws {
@@ -183,6 +165,7 @@ final class Community {
     func report(type: String, id: UUID, reason: String) async throws {
         _ = try await api.rest("reports", method: "POST", json: ["target_type": type, "target_id": id.uuidString, "reason": reason],
                                prefer: "resolution=ignore-duplicates")
+        Task { _ = try? await api.function("photo-check", json: ["notify": true]) }   // tells the moderator
     }
 
     func block(_ user: UUID) async throws {
@@ -249,7 +232,7 @@ enum PhotoPrep {
         return blurred.jpegData(compressionQuality: 0.8)
     }
 
-    static func resize(_ image: UIImage) -> UIImage {
+    static func resize(_ image: UIImage, maxSide: CGFloat = maxSide) -> UIImage {
         let s = image.size
         let scale = min(1, maxSide / max(s.width, s.height))
         let size = CGSize(width: (s.width * scale).rounded(), height: (s.height * scale).rounded())
@@ -267,18 +250,26 @@ enum PhotoPrep {
     }
 
     static func blurPlates(_ image: UIImage) async -> UIImage? {
+        guard let boxes = await plateBoxes(image) else { return nil }
+        return blur(boxes, in: image)
+    }
+
+    /// Where the plate-like text is. nil when the phone couldn't look.
+    static func plateBoxes(_ image: UIImage) async -> [CGRect]? {
         guard let cg = image.cgImage else { return nil }
-        let boxes: [CGRect] = await withCheckedContinuation { cont in
-            let req = VNRecognizeTextRequest { req, _ in
-                let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
-                cont.resume(returning: obs.filter { o in
-                    o.topCandidates(1).first.map { looksLikePlate($0.string) } ?? false
-                }.map(\.boundingBox))
-            }
+        return await Task.detached(priority: .userInitiated) {
+            let req = VNRecognizeTextRequest()
             req.recognitionLevel = .accurate
             req.usesLanguageCorrection = false
-            do { try VNImageRequestHandler(cgImage: cg).perform([req]) } catch { cont.resume(returning: []) }
-        }
+            do { try VNImageRequestHandler(cgImage: cg).perform([req]) } catch { return nil }
+            return (req.results ?? []).filter { o in
+                o.topCandidates(1).first.map { looksLikePlate($0.string) } ?? false
+            }.map(\.boundingBox)
+        }.value
+    }
+
+    static func blur(_ boxes: [CGRect], in image: UIImage) -> UIImage? {
+        guard let cg = image.cgImage else { return nil }
         guard !boxes.isEmpty else { return image }
         let w = CGFloat(cg.width), h = CGFloat(cg.height)
         let base = CIImage(cgImage: cg)

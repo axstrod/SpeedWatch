@@ -31,7 +31,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>Detects when you start driving so trips are recorded automatically.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a car you spotted so CurveCrew can name it.</string>
+	<string>Take photos to post in the feed, or of a car you spotted so CurveCrew can name it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Saves your edited car photos from the Photo studio to your library.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

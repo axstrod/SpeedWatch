@@ -42,7 +42,8 @@ struct PhotoWallView: View {
         .refreshable { await load() }
         .task { await load() }
         .sheet(isPresented: $composing) {
-            NewPostSheet(spotID: spotID, roadID: roadID, community: community) { reload() }
+            FeedPostSheet(spotID: spotID, fixedRoad: roadID.map { (id: $0, name: title) }, placeName: spotID == nil ? nil : title,
+                          community: community) { reload() }
         }
     }
 
@@ -214,76 +215,6 @@ struct PostThreadView: View {
             await refresh()
             changed()
         } catch { self.error = error.localizedDescription }
-    }
-}
-
-/// Pick a photo, add a caption, post.
-struct NewPostSheet: View {
-    var spotID: String?
-    var roadID: String?
-    let community: Community
-    var posted: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var item: PhotosPickerItem?
-    @State private var image: UIImage?
-    @State private var caption = ""
-    @State private var posting = false
-    @State private var error: String?
-    @State private var needsProfile = false
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    PhotosPicker(selection: $item, matching: .images) {
-                        if let image {
-                            Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 260)
-                                .frame(maxWidth: .infinity)
-                        } else {
-                            Label("Choose a photo", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity, minHeight: 120)
-                        }
-                    }
-                    TextField("Caption (optional)", text: $caption, axis: .vertical).lineLimit(1...4)
-                }
-                Section {
-                    Label("Location and camera details are removed from the photo before upload.", systemImage: "location.slash")
-                    Label("Licence plates the phone can read are blurred.", systemImage: "eye.slash")
-                    Label("No street racing, no people's faces or addresses without consent.", systemImage: "hand.raised")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                if let error { Text(error).foregroundStyle(.orange) }
-            }
-            .navigationTitle("New photo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if posting { ProgressView() } else {
-                        Button("Post") { Task { await post() } }.disabled(image == nil)
-                    }
-                }
-            }
-            .onChange(of: item) { _, new in
-                Task {
-                    if let data = try? await new?.loadTransferable(type: Data.self) { image = UIImage(data: data) }
-                }
-            }
-            .sheet(isPresented: $needsProfile) { ProfileSetupSheet(community: community) { Task { await post() } } }
-        }
-    }
-
-    private func post() async {
-        guard let image else { return }
-        posting = true
-        defer { posting = false }
-        do {
-            try await community.ensureSignedIn()
-            guard community.profile != nil else { needsProfile = true; return }
-            try await community.createPost(image: image, caption: caption, spotID: spotID, roadID: roadID)
-            posted()
-            dismiss()
-        } catch { self.error = "Couldn't post: \(error.localizedDescription)" }
     }
 }
 

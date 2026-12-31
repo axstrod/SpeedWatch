@@ -2,7 +2,7 @@ import MapKit
 import StoreKit
 import SwiftUI
 
-/// Five tabs: Meets, Twisties (roads and runs), Drive, Bike (UCSC trails), Garage.
+/// Five tabs: Social (photo feed and meets), Twisties (roads and runs), Drive, Bike (UCSC trails), Garage.
 /// You (profile and settings) opens from the person button in Garage.
 /// Opens on Drive so the first thing on a cold start is a usable map.
 struct RootView: View {
@@ -25,8 +25,8 @@ struct RootView: View {
     var body: some View {
         let _ = crashCount("root")
         TabView(selection: $router.tab) {
-            MeetsScreen()
-                .tabItem { Label("Meets", systemImage: "person.3") }
+            SocialScreen()
+                .tabItem { Label("Social", systemImage: "person.3") }
                 .tag(Tab.meets)
             RoadsScreen()
                 .tabItem { Label(SectionName.navLabel, systemImage: SectionName.icon) }
@@ -122,6 +122,8 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showCameras) {
             NavigationStack { CamerasScreen(onClose: { showCameras = false }) }
         }
+        // John only: is anything waiting for his review?
+        .task { await ReviewStore.shared.check() }
         // Club friends who started driving (while the app is open).
         .task {
             while !Task.isCancelled {
@@ -150,7 +152,7 @@ struct RootView: View {
     private func applyDebugLaunchArguments() {
         let d = UserDefaults.standard
         switch d.string(forKey: "SWTab") {
-        case "meets": router.tab = .meets
+        case "meets", "feed": router.tab = .meets
         case "roads": router.tab = .roads
         case "garage": router.tab = .garage
         case "you": router.tab = .garage; router.showYou = true
