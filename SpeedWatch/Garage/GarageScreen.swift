@@ -145,6 +145,7 @@ struct GarageScreen: View {
                 case "spotting": SpottingScreen()
                 case "studio": PhotoStudioScreen()
                 case "parking": ParkingScreen()
+                case "model3d": CarModelScreen(vehicleID: UUID(uuidString: "3D3D3D3D-0000-4000-8000-000000000001")!, title: "2023 Honda Civic Type R", search: "Honda Civic")
                 case "carroads": CarRoadsScreen(vehicle: .demoTuned, fromEditor: true)
                 default: EmptyView()
                 }

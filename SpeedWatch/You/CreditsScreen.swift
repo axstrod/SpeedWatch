@@ -115,5 +115,12 @@ enum DataCredits {
             Source(name: "Caltrans", what: "Road closures and chain controls."),
             Source(name: "Open-Meteo (Copernicus DEM) and USGS", what: "Elevation."),
         ]),
+        Group(title: "3D cars", sources: [
+            Source(name: "\u{201C}Car Concept\u{201D} by Eric Chadwick, Darmstadt Graphics Group GmbH",
+                   what: "The sample car, from a public domain model by Unity Fan. We removed the logos and extra colors and made the pictures smaller. CC BY 4.0.",
+                   link: ("CC BY 4.0", ccBy)),
+            Source(name: "Poly Haven", what: "The real places around the car: photos by its artists, public domain (CC0)."),
+            Source(name: "three.js and meshoptimizer", what: "The 3D drawing. MIT License, © three.js authors and Arseny Kapoulkine."),
+        ]),
     ]
 }
