@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the app, runs the age rules' unit tests, then the age screens in the
-# simulator. ALL=1 runs every unit test. Pictures go to uishots/, the log to age.log.
+# simulator. ALL=1 runs every unit test, QUICK=1 only the question and notification taps. Pictures go to uishots/, the log to age.log.
 set -uo pipefail
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -28,8 +28,8 @@ run() {
     -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 240 \
     >> age.log 2>&1 || status=$?
 }
-if [ -n "${ALL:-}" ]; then run SpeedWatchTests; else run SpeedWatchTests/AgeCheckTests; run SpeedWatchTests/NotificationTapTests; fi
-run SpeedWatchUITests/AgeCheckUITests
+if [ -n "${QUICK:-}" ]; then run SpeedWatchTests/NotificationTapTests/testTapsFinishOnMainThread; elif [ -n "${ALL:-}" ]; then run SpeedWatchTests; else run SpeedWatchTests/AgeCheckTests; run SpeedWatchTests/NotificationTapTests; fi
+run SpeedWatchUITests/AgeCheckUITests${QUICK:+/test1_Question}
 grep -E "Test Case .*(AgeCheck.*passed|failed)|Executed [0-9]+ test" age.log | sort -u
 grep -E "error:" age.log | sort -u | head -12 | sed 's/^/::error title=Age::/'
 exit $status

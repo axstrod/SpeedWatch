@@ -34,6 +34,22 @@ workflows:
       - taps.log
       - uishots/*.png
 
+  age:
+    name: CurveCrew age check
+    instance_type: mac_mini_m2
+    max_build_duration: 12
+    environment:
+      xcode: 26.4
+      vars:
+        QUICK: 1
+    scripts:
+      - name: The birth year question and notification taps
+        script: set -o pipefail; tools/ci/age-tests.sh | tee report.txt
+    artifacts:
+      - report.txt
+      - age.log
+      - uishots/*.png
+
   roads:
     # Roads near you in 12 places, from the live server. roads.log has counts only,
     # and the pictures encrypted for the project's key.
