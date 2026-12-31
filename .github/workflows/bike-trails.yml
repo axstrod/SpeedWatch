@@ -19,14 +19,17 @@ permissions:
   contents: read
 
 jobs:
+  # Two jobs side by side, so slow Macs don't keep the pictures waiting for every test in the app.
   trails:
-    # Any kind of Mac can be out of stock for hours, so ask for all.
     strategy:
       fail-fast: false
       matrix:
+        # Any kind of Mac can be out of stock for hours, so ask for both.
         runner: [macos-15, macos-15-intel]
+        part: [trails and pictures, all unit tests]
+    name: ${{ matrix.part }} (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 16
@@ -34,10 +37,18 @@ jobs:
           XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
       - name: Unit tests
-        run: tools/ci/unit-tests.sh
+        env:
+          ONLY: ${{ matrix.part == 'all unit tests' && 'SpeedWatchTests' || 'SpeedWatchTests/CATrailsTests' }}
+        timeout-minutes: 75
+        run: |
+          # Say how far the build is every few minutes, so a stall shows where it happened.
+          touch unit.log
+          (while sleep 240; do echo "$(date -u +%H:%M) $(wc -l < unit.log) lines: $(tail -1 unit.log | cut -c1-160)"; done) &
+          tools/ci/unit-tests.sh; s=$?
+          kill %1 2>/dev/null; exit $s
       - name: Compile errors
-        if: ${{ failure() }}
-        run: grep -E "error:" unit.log | sort -u | head -30
+        if: ${{ failure() || cancelled() }}
+        run: grep -E "error:" unit.log | sort -u | head -30; tail -40 unit.log | cut -c1-300
       - name: Pictures
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'trails and pictures' }}
         run: tools/ci/trails-shots.sh
