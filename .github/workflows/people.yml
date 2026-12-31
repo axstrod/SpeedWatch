@@ -1,0 +1,45 @@
+name: People
+# run 1
+
+# Profiles, friends, messages, posted roads: database rules on Linux, the app on Macs.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-dwqr54']
+    paths: ['.github/workflows/people.yml']   # push the work with [skip ci], then raise the number below
+
+concurrency:
+  group: people-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [people.py, photo_feed.py, convoy_invites.py]
+    steps:
+      - uses: actions/checkout@v4
+      - run: supabase/tests/scratch.sh ${{ matrix.test }}
+  app:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: unit, only: '' }
+          - { part: shots, only: 'PeopleUITests' }
+          - { part: shots, only: 'FeedUITests ConvoyUITests YouPageUITests AgeCheckUITests' }
+    env:
+      PART: ${{ matrix.part }}
+      ONLY: ${{ matrix.only }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/people-tests.sh
