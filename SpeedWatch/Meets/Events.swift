@@ -156,7 +156,7 @@ struct EventDetailView: View {
                         Text(e.starts_at.formatted(date: .complete, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                         Text(e.place).font(.subheadline)
                         if let n = e.note { Text(n).font(.subheadline).foregroundStyle(.secondary) }
-                        Text("Posted by @\(e.author_handle)").font(.caption).foregroundStyle(.secondary)
+                        HandleMenu(handle: e.author_handle) { Text("Posted by @\(e.author_handle)").font(.caption).foregroundStyle(.secondary) }
                         SceneChips(tags: e.scenes, mine: MyScenes.parse(scenesRaw))
                     }
                 }
@@ -169,6 +169,7 @@ struct EventDetailView: View {
                     Text("\(e.going) going · \(e.maybe) maybe").font(.subheadline)
                     if let message { Text(message).font(.footnote).foregroundStyle(.orange) }
                 } header: { Text("Are you in?") } footer: { Text("Only the counts are shown, never who.") }
+                if e.status == "visible" { MeetTalkSection(ref: "event:\(e.id.uuidString.lowercased())", name: e.title) }
                 Section {
                     Button { AppRouter.shared.drive(to: e.coordinate, name: e.title) } label: {
                         Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")

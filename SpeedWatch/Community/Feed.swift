@@ -23,9 +23,15 @@ struct FeedPost: Codable, Identifiable, Hashable {
     var likes: Int
     var liked: Bool
     var comments: Int
+    // From migration 0025.
+    /// The meet it was posted from, as in MeetTalkSection.
+    var meetRef: String?
+    var meetName: String?
+    var avatar: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, author, handle, car, scene, caption, status, blocked, likes, liked, comments
+        case id, author, handle, car, scene, caption, status, blocked, likes, liked, comments, avatar
+        case meetRef = "meet_ref", meetName = "meet_name"
         case spotID = "spot_id", roadID = "road_id", roadName = "road_name"
         case photoKey = "photo_key", thumbKey = "thumb_key", createdAt = "created_at"
     }
@@ -67,15 +73,21 @@ final class FeedStore {
     var scene: CarScene?
     /// Set for one person's page; nil for everyone.
     let author: UUID?
+    /// Set for the photos of one meet.
+    let meet: String?
     private let community: Community
     private var generation = 0
     static let pageSize = 10
 
-    init(author: UUID? = nil, community: Community = .shared) {
+    init(author: UUID? = nil, meet: String? = nil, community: Community = .shared) {
         self.author = author
+        self.meet = meet
         self.community = community
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "SWFeedDemo") { posts = Self.demo; ended = true }
+        if UserDefaults.standard.bool(forKey: "SWFeedDemo") {
+            posts = Self.demo.filter { author == nil || $0.author == author }
+            ended = true
+        }
         #endif
     }
 
@@ -106,7 +118,7 @@ final class FeedStore {
         defer { if mine == generation { loading = false } }
         do {
             try await community.ensureSignedIn()
-            let data = try await community.api.rest("rpc/feed", method: "POST", json: Self.query(before: before, scene: scene, author: author))
+            let data = try await community.api.rest("rpc/feed", method: "POST", json: Self.query(before: before, scene: scene, author: author, meet: meet))
             let page = try Community.decoder.decode([FeedPost].self, from: data)
             guard mine == generation else { return }     // a newer filter or refresh took over
             posts = before == nil ? page : Self.merged(posts, page)
@@ -124,7 +136,7 @@ final class FeedStore {
         }
     }
 
-    nonisolated static func query(before: Date?, scene: CarScene?, author: UUID?) -> [String: Any] {
+    nonisolated static func query(before: Date?, scene: CarScene?, author: UUID?, meet: String? = nil) -> [String: Any] {
         var q: [String: Any] = [:]
         if let before {
             // One millisecond later than shown: dates here keep milliseconds, the
@@ -135,6 +147,7 @@ final class FeedStore {
         }
         if let scene { q["p_scene"] = scene.rawValue }
         if let author { q["p_author"] = author.uuidString.lowercased() }
+        if let meet { q["p_meet"] = meet }
         return q
     }
 
@@ -197,7 +210,7 @@ final class FeedStore {
     /// Uploads both sizes, creates the post, then has it checked. The post stays
     /// invisible to others until the check passes, whatever happens here.
     func post(_ photo: PhotoPrep.FeedPhoto, caption: String, car: String?, scene: CarScene?, spotID: String?,
-              road: (id: String, name: String)?, checkBy: PhotoCheckChoice) async throws -> PostResult {
+              road: (id: String, name: String)?, meetName: String? = nil, checkBy: PhotoCheckChoice) async throws -> PostResult {
         let api = community.api
         guard let uid = api.session?.userID.lowercased() else { throw SupabaseError.notSignedIn }
         let id = UUID().uuidString.lowercased()
@@ -212,6 +225,7 @@ final class FeedStore {
             if let scene { row["scene"] = scene.rawValue }
             if let spotID { row["spot_id"] = spotID }
             if let road { row["road_id"] = road.id; row["road_name"] = String(road.name.prefix(80)) }
+            if let meet { row["meet_ref"] = meet; if let meetName { row["meet_name"] = String(meetName.prefix(80)) } }
             _ = try await api.rest("posts", method: "POST", json: row)
         } catch {
             // The word filter, a limit or no signal: don't leave the photos behind.

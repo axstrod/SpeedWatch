@@ -157,7 +157,7 @@ struct ClubDriveBoard: View {
                         Text("\(i + 1)").font(.headline.monospacedDigit()).frame(width: 26)
                             .foregroundStyle(i == 0 ? Theme.accent : .secondary)
                         VStack(alignment: .leading) {
-                            Text(r.handle).font(.headline)
+                            HandleMenu(handle: r.handle, user: r.userID) { Text(r.handle).font(.headline) }
                             Text("\(r.drives) drive\(r.drives == 1 ? "" : "s") · \(TripClusterStats.clock(Double(r.seconds))) behind the wheel"
                                  + (r.car.map { " · \($0)" } ?? ""))
                                 .font(.caption).foregroundStyle(.secondary)

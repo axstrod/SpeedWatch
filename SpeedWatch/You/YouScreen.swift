@@ -17,22 +17,33 @@ struct YouScreen: View {
     var community: Community = .shared
     @State private var review = ReviewStore.shared
 
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "person.crop.circle.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(community.profile.map { "@\($0.handle)" } ?? "Driver").font(.headline)
+                Text("Drives and cars stay on this phone unless you post them. Community posts use your account.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
     var body: some View {
         let _ = crashCount("You")
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 14) {
-                        Image(systemName: "person.crop.circle.fill")
-                            .font(.system(size: 44))
-                            .foregroundStyle(Theme.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(community.profile.map { "@\($0.handle)" } ?? "Driver").font(.headline)
-                            Text("Drives and cars stay on this phone. Community posts use your account.")
-                                .font(.footnote).foregroundStyle(.secondary)
+                    if let p = community.profile {
+                        NavigationLink { PersonProfile(user: p.id, handle: p.handle) } label: { header }
+                            .accessibilityIdentifier("youProfile")
+                        if !AgeCheck.shared.isUnder13 {
+                            NavigationLink { PeopleScreen() } label: { Label("Friends and messages", systemImage: "bubble.left.and.bubble.right") }
+                                .badge(PeopleStore.shared.badge)
                         }
-                    }
-                    .padding(.vertical, 4)
+                    } else { header }
                     NavigationLink { SceneSettingsView() } label: {
                         let mine = MyScenes.parse(scenesRaw)
                         if mine.isEmpty {
@@ -198,15 +209,17 @@ struct YouScreen: View {
                         }
                     }
                     .accessibilityIdentifier("photoCheck")
-                    Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one, and your own road preview videos. Your private driving stats (speed, hard braking, launches and corners, possible missed stops, traffic lights) and replays are worked out here and never sent. To show the weather during a drive, the phone sends the National Weather Service the time and one to three places along it, each rounded to within about 2 miles, without your account.")
+                    Text("Stays on this phone: drives, runs, cars, bookmarks and saved spots, unless you choose to share one, and your own road preview videos. Your private driving stats (speed, hard braking, launches and corners, possible missed stops, traffic lights) and replays are worked out here and not sent, unless you post a drive to your profile and leave its speed on. To show the weather during a drive, the phone sends the National Weather Service the time and one to three places along it, each rounded to within about 2 miles, without your account.")
                     Text("Sim drives: the app looks for your gaming PC on your own Wi-Fi only when you tap Connect. Sim sessions and gameplay videos stay on this phone.")
                     Text("Goes to CurveCrew's server only when you use community features: your handle, the photos, captions, car, road and comments you post, spots and builds you share, bike rides you upload, road hazards you report, your reactions, reports and blocks, and meet check-ins. Photos have location and camera details removed, and readable licence plates blurred, before upload.")
+                    Text("Your profile shows your handle, car, bio, picture, photos, posted roads, posted meets and how many friends you have to other CurveCrew users. Posting a drive sends its road shape, date, distance, car and smoothness. If you leave speed on, it also sends your speed along the road, top speed and drive time. A notice says so before every post. The phone first cuts out the start, the end and at least half a mile around places you often park. Delete a posted drive any time.")
+                    Text("Messages go through CurveCrew's server, and only friends or people in the same convoy can send them. They aren't end-to-end encrypted. We read a message only when someone reports it, or when the law requires it. Unsending or deleting your account deletes your messages, and a convoy's chat is cleared out once the convoy has been over for 30 days.")
                     Text("Your account is created the first time you need the server: posting, checking in, asking for an AI answer or loading roads near you. It has no name or email until you add them. Adding an email is optional and only used for sign-in codes. Delete your account any time in You > Account, and everything you posted goes with it.")
                     Text("Your age group (\(AgeCheck.shared.bracket?.title ?? "not known yet")) stays on this phone and is never sent to CurveCrew's server. Where the law calls for it, the app gets it from Apple. Otherwise it asks your birth year once, before you first post or join something. Under 13, community features are off. Under 18, you also can't tell clubs you started driving, post your own meet, or use public convoys.")
                     Text("Buying Premium doesn't need an account. If you have one, the server keeps which plan you bought and when it ends, so AI answers work. Payment details stay with Apple.")
                     Text("Location is used while you record or navigate, for automatic drive detection if you turn it on, and to confirm you're at a meet when you check in. Meet check-ins share only that you're there, never your live position.")
                     Text("To list roads near you, the app asks CurveCrew's server for the map squares around you, or around a place you search for. Each is about 60 miles across. The server keeps which squares your account asked for, and a scrambled form of your network address, for up to 30 days, to stop the list being copied. It doesn't get your exact position for this.")
-                    Text("Road leaderboards get your handle and smoothness score for built-in routes. The weekly Leaderboard is off until you join: then it gets your handle, car, and weekly miles, driving time, number of drives and average smoothness, and leaving deletes them. Neither gets speeds, routes or positions. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when you leave, pause or it ends. Anyone with a convoy's invite link can see its name, the leader's handle, how many people are in it and the area the leader typed. A public convoy shows the same, plus the leader's car, to every CurveCrew user. Neither shows where anyone is.")
+                    Text("Road leaderboards get your handle and smoothness score for built-in routes. The weekly Leaderboard is off until you join: then it gets your handle, car, and weekly miles, driving time, number of drives and average smoothness, and leaving deletes them. Neither gets speeds, routes or positions; CurveCrew never ranks speed. Crash SOS sends your location only to your emergency contact, only after a detected crash you didn't cancel. Convoy positions are shared only with the people in that convoy, only while it runs, and are deleted when you leave, pause or it ends. Anyone with a convoy's invite link can see its name, the leader's handle, how many people are in it and the area the leader typed. A public convoy shows the same, plus the leader's car, to every CurveCrew user. Neither shows where anyone is.")
                     Text("Custom drives stay on this phone until you publish one. Then the server stores its name, note, road, pins, length, corners and usual driving time, and other users see them with your handle. Opening Custom drives sends your position to find published drives nearby; it isn't saved.")
                     Text("Finishing a published drive puts your score on its leaderboard unless you switch that off first. The server keeps your best smoothness, how many runs you sent, and when your best and latest runs were. Others see your handle, car, best score and its date. Your speed and how long a run took are never sent. You can take your score off, and stopping publishing deletes the drive and its leaderboard. We keep a count of drives you've published, because the first 3 are free.")
                     Link("Manage or cancel subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)

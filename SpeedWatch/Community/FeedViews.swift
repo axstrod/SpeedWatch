@@ -1,15 +1,19 @@
 import PhotosUI
 import SwiftUI
 
-/// First tab: the photo feed and the meets, side by side.
+/// First tab: the photo feed, posted roads and the meets, side by side.
 struct SocialScreen: View {
-    enum Page: String { case feed, meets }
+    enum Page: String { case feed, roads, meets }
     static let key = "socialPage"
     @AppStorage(SocialScreen.key) private var page: Page = .feed
 
     var body: some View {
         Group {
-            if page == .feed { FeedScreen() } else { MeetsScreen() }
+            switch page {
+            case .feed: FeedScreen()
+            case .roads: RoadsFeedScreen()
+            case .meets: MeetsScreen()
+            }
         }
         // Siri and Shortcuts open the meet map.
         .onChange(of: AppRouter.shared.openMeetsMap, initial: true) { _, open in if open { page = .meets } }
@@ -18,6 +22,7 @@ struct SocialScreen: View {
             switch UserDefaults.standard.string(forKey: "SWTab") {
             case "meets": page = .meets
             case "feed": page = .feed
+            case "roadfeed": page = .roads
             default: break
             }
         }
@@ -25,17 +30,18 @@ struct SocialScreen: View {
     }
 }
 
-/// Feed | Meets, in the middle of the navigation bar of both pages.
+/// Feed | Roads | Meets, in the middle of the navigation bar of both pages.
 struct SocialPicker: View {
     @AppStorage(SocialScreen.key) private var page: SocialScreen.Page = .feed
 
     var body: some View {
         Picker("Show", selection: $page) {
             Text("Feed").tag(SocialScreen.Page.feed)
+            Text("Roads").tag(SocialScreen.Page.roads)
             Text("Meets").tag(SocialScreen.Page.meets)
         }
         .pickerStyle(.segmented)
-        .frame(width: 190)
+        .frame(width: 205)
         .accessibilityIdentifier("socialPicker")
     }
 }
@@ -53,6 +59,7 @@ struct FeedScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { SocialPicker() }
+                if allowed { ToolbarItem(placement: .topBarLeading) { PeopleButton() } }
                 if allowed {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Post") { composing = true }
@@ -63,8 +70,7 @@ struct FeedScreen: View {
                 if review.isAdmin {
                     ToolbarItem(placement: .topBarLeading) {
                         NavigationLink { ReviewScreen() } label: {
-                            Label(review.waiting > 0 ? "\(review.waiting)" : "Review", systemImage: review.waiting > 0 ? "flag.fill" : "flag")
-                                .labelStyle(.titleAndIcon)
+                            Image(systemName: review.waiting > 0 ? "flag.badge.ellipsis.fill" : "flag")
                         }
                         .accessibilityLabel("Review, \(review.waiting) waiting")
                         .accessibilityIdentifier("feedReview")
@@ -255,16 +261,15 @@ struct FeedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                NavigationLink { PersonFeed(author: post.author, handle: post.handle) } label: {
+                HandleMenu(handle: post.handle, user: post.author, changed: { Task { await store.reload() } }) {
                     HStack(spacing: 10) {
-                        FeedAvatar(handle: post.handle)
+                        PersonAvatar(handle: post.handle, key: post.avatar, size: 36)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(post.handle).font(.subheadline.weight(.semibold))
                             if let car = post.car, !car.isEmpty { Text(car).font(.caption).foregroundStyle(.secondary) }
                         }
                     }
                 }
-                .buttonStyle(.plain)
                 Spacer()
                 Text(feedAge(post.createdAt)).font(.caption).foregroundStyle(.secondary)
                 Menu {
@@ -282,6 +287,7 @@ struct FeedCard: View {
 
             FeedImage(key: post.photoKey)
                 .overlay(alignment: .topLeading) { roadTag }
+                .overlay(alignment: .bottomLeading) { meetTag }
                 .onTapGesture(count: 2) { if !post.liked { like() } }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Photo by \(post.handle)\(post.caption.map { ": \($0)" } ?? "")")
@@ -302,6 +308,12 @@ struct FeedCard: View {
                 }
                 .accessibilityLabel("\(post.comments) comments")
                 .accessibilityIdentifier("feedComments")
+                Spacer()
+                if post.likes > 0 {
+                    NavigationLink { LikersView(ref: "post:\(post.id.uuidString.lowercased())") } label: {
+                        Text("Who liked it").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
             }
             .buttonStyle(.plain)
             .font(.body.weight(.semibold))
@@ -341,6 +353,19 @@ struct FeedCard: View {
         }
     }
 
+    /// The meet the photo was posted from, linked while it's still listed.
+    @ViewBuilder private var meetTag: some View {
+        if let name = post.meetName, let ref = post.meetRef, store.meet == nil {
+            let label = Label(name, systemImage: "person.3.fill").font(Theme.label(.footnote)).foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 6).background(.black.opacity(0.65), in: .capsule).padding(12)
+            if ref.hasPrefix("event:"), let id = UUID(uuidString: String(ref.dropFirst(6))) {
+                NavigationLink { EventLoader(id: id) } label: { label }.buttonStyle(.plain)
+            } else if let m = MeetsModel.shared.meets.first(where: { "meet:\($0.id)" == ref }) {
+                NavigationLink { MeetDetailView(meet: m, model: .shared) } label: { label }.buttonStyle(.plain)
+            } else { label }
+        }
+    }
+
     private func like() { act { try await store.toggleLike(post) } }
 
     private func act(_ f: @escaping () async throws -> Void) {
@@ -350,20 +375,18 @@ struct FeedCard: View {
     }
 }
 
-/// One person's photos, as a grid.
-struct PersonFeed: View {
-    let author: UUID
+/// One person's photos, as a grid. Goes inside a ScrollView (PersonProfile).
+struct PersonPhotos: View {
     let handle: String
     @State private var store: FeedStore
 
     init(author: UUID, handle: String) {
-        self.author = author
         self.handle = handle
         _store = State(initialValue: FeedStore(author: author))
     }
 
     var body: some View {
-        ScrollView {
+        VStack {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3), spacing: 2) {
                 ForEach(store.posts) { p in
                     NavigationLink {
@@ -376,13 +399,10 @@ struct PersonFeed: View {
                 }
             }
             if store.loading { ProgressView().padding() }
-            if let p = store.problem { Text(p).font(.subheadline).foregroundStyle(.secondary).padding() }
+            else if let p = store.problem { Text(p).font(.subheadline).foregroundStyle(.secondary).padding() }
+            else if store.posts.isEmpty { Text("No photos yet.").font(.subheadline).foregroundStyle(.secondary).padding(40) }
         }
-        .appBackground()
-        .navigationTitle(handle)
-        .navigationBarTitleDisplayMode(.inline)
         .task { if store.posts.isEmpty { await store.reload() } }
-        .refreshable { await store.reload() }
     }
 }
 
@@ -436,10 +456,10 @@ struct FeedComments: View {
     private func row(_ c: Comment) -> some View {
         let handle = c.profiles?.handle ?? "driver"
         return HStack(alignment: .top, spacing: 11) {
-            FeedAvatar(handle: handle, size: 32)
+            PersonAvatar(handle: handle, size: 32)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Text(handle).font(.subheadline.weight(.semibold))
+                    HandleMenu(handle: handle, user: c.author, changed: { Task { await load() } }) { Text(handle).font(.subheadline.weight(.semibold)) }
                     Text([c.profiles?.car, feedAge(c.createdAt)].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -523,6 +543,7 @@ struct FeedPostSheet: View {
     var spotID: String?
     var fixedRoad: (id: String, name: String)?
     var placeName: String?
+    var meetRef: String?
     var community: Community = .shared
     var posted: () -> Void = {}
 
@@ -666,7 +687,8 @@ struct FeedPostSheet: View {
             try await community.ensureSignedIn()
             guard community.profile != nil else { posting = false; needsProfile = true; return }
             let r = try await store.post(photo, caption: caption, car: car, scene: scene, spotID: spotID,
-                                         road: fixedRoad ?? road.map { (id: $0.id, name: $0.name) }, checkBy: checkBy)
+                                         road: fixedRoad ?? road.map { (id: $0.id, name: $0.name) },
+                                         meetName: meetRef == nil ? nil : placeName, checkBy: checkBy)
             posting = false
             posted()
             if r == .live { dismiss() } else { result = r }

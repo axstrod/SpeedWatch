@@ -148,6 +148,7 @@ struct MeetsScreen: View {
             .fullScreenCover(isPresented: $showMap) { MeetsMapScreen(model: model, kindRaw: $kindRaw) }
             .toolbar {
                 ToolbarItem(placement: .principal) { SocialPicker() }
+                ToolbarItem(placement: .topBarLeading) { PeopleButton() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newEvent = true } label: { Label("Post a meet", systemImage: "plus") }
                         .disabled(AgeCheck.shared.isMinor)
@@ -332,6 +333,8 @@ struct MeetDetailView: View {
             } footer: {
                 Text("Only works when you're there. We check the distance, then throw your location away. Nobody sees who reported.")
             }
+
+            MeetTalkSection(ref: "meet:\(meet.id)", name: meet.name)
 
             Section {
                 Button {

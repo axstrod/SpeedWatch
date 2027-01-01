@@ -767,7 +767,7 @@ struct BuildSheetView: View {
                     Text(sheet.carName.uppercased()).font(Theme.label(.caption)).tracking(1.2).foregroundStyle(Theme.accent)
                 }
                 Text(sheet.displayTitle).font(.title2.weight(.heavy))
-                if let handle { Text("@\(handle)").font(.subheadline).foregroundStyle(.secondary) }
+                if let handle { HandleMenu(handle: handle) { Text("@\(handle)").font(.subheadline).foregroundStyle(.secondary) } }
             }
             .padding(.horizontal)
 

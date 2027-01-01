@@ -474,7 +474,9 @@ struct CourseDetailView: View {
             if let p = published {
                 VStack(alignment: .leading, spacing: 4) {
                     if let b = p.blurb { Text(b).font(.subheadline) }
-                    Text(isMine ? "Published by you" : "Published by @\(p.handle)").font(.caption).foregroundStyle(.secondary)
+                    HandleMenu(handle: p.handle) {
+                        Text(isMine ? "Published by you" : "Published by @\(p.handle)").font(.caption).foregroundStyle(.secondary)
+                    }
                     if p.status == "pending" {
                         Label("Waiting for review. Only you can see it.", systemImage: "hourglass").font(.caption).foregroundStyle(.orange)
                     } else if p.status == "hidden" {
@@ -661,14 +663,14 @@ struct CourseBoardRowView: View {
             }
             .frame(width: 34)
             VStack(alignment: .leading, spacing: 1) {
-                Text("@\(row.handle)" + (row.isMe ? " (you)" : "")).font(.subheadline.weight(row.isMe ? .bold : .regular))
+                HandleMenu(handle: row.handle) { Text("@\(row.handle)" + (row.isMe ? " (you)" : "")).font(.subheadline.weight(row.isMe ? .bold : .regular)) }
                 Text([row.car, date].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             Text(String(format: "%.1f", row.best)).font(Theme.instrument(18, weight: .bold)).foregroundStyle(SmoothnessPanel.color(Int(row.best)))
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("\(row.place == 1 ? "Course record" : "Place \(row.place)"), \(row.handle)\(row.isMe ? ", you" : ""), smoothness \(String(format: "%.1f", row.best))")
     }
 

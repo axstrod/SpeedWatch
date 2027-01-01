@@ -22,10 +22,10 @@ final class FeedUITests: XCTestCase {
 
     func testFeedCommentsReportAndReview() {
         open(30)
-        let name = app.staticTexts["e30_andre"].firstMatch
+        let name = app.descendants(matching: .any)["handle-e30_andre"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 60))
         XCTAssertTrue(app.tabBars.buttons["Social"].isSelected)
-        XCTAssertTrue(app.staticTexts["1991 BMW 318is"].exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '1991 BMW 318is'")).firstMatch.exists)
         save("feed")
         app.swipeUp()
         save("feed-2")
@@ -71,7 +71,7 @@ final class FeedUITests: XCTestCase {
     func testAgeIsAskedFirst() {
         open(nil)
         XCTAssertTrue(app.buttons["feedAge"].waitForExistence(timeout: 60))
-        XCTAssertFalse(app.staticTexts["e30_andre"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["handle-e30_andre"].exists)
         XCTAssertFalse(app.buttons["feedPost"].exists)
         app.buttons["feedAge"].tap()
         XCTAssertTrue(app.buttons["birthYearContinue"].waitForExistence(timeout: 15))

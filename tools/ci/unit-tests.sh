@@ -14,6 +14,6 @@ xcodebuild test -project SpeedWatch.xcodeproj -scheme SpeedWatch \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
   > unit.log 2>&1
 status=$?
-grep -E "error:|Test Case .*failed|exceeded execution time|Restarting after" unit.log | sort -u | head -30
+grep -E "error:|Test Case .*failed|exceeded execution time|Restarting after|Fatal error|crashed" unit.log | sort -u | head -60
 grep -E "Executed [0-9]+ tests|TEST (EXECUTE )?(SUCCEEDED|FAILED)" unit.log | tail -4
 exit $status

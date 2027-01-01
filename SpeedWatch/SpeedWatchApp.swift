@@ -45,15 +45,16 @@ struct SpeedWatchApp: App {
                 RecapReminder.refresh(trips: AppModel.shared.trip.history.trips, driving: AppModel.shared.trip.isActive)
                 // iOS doesn't let a drive that started in the background put its card up; do it now.
                 if AppModel.shared.trip.isActive { DriveLiveActivity.shared.start(title: DriveLiveActivity.shared.title) }
-                Task { await CrewDrives.shared.poll() }
+                Task { await CrewDrives.shared.poll(); await PeopleStore.shared.poll() }
             }
-            if p == .background, !RoadWatch.shared.roads.isEmpty || CrewDrives.shared.friendAlerts { RoadWatch.schedule() }
+            if p == .background, !RoadWatch.shared.roads.isEmpty || CrewDrives.shared.friendAlerts || PeopleStore.shared.friends.contains(where: { $0.state == .friends }) { RoadWatch.schedule() }
         }
         // Watched roads: closures and chain controls, checked in the background.
         .backgroundTask(.appRefresh(RoadWatch.taskID)) {
             RoadWatch.schedule()
             await RoadWatch.shared.check()
             await CrewDrives.shared.poll()   // "<handle> started driving" while the app is closed
+            await PeopleStore.shared.poll()  // new messages and friend requests
         }
     }
 }

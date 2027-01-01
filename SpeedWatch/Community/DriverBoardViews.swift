@@ -228,14 +228,14 @@ struct DriverBoardRow: View {
         HStack(spacing: 12) {
             PlaceNumber(place: row.place)
             VStack(alignment: .leading, spacing: 1) {
-                Text("@\(row.handle)" + (row.isMe ? " (you)" : "")).font(.subheadline.weight(row.isMe ? .bold : .regular))
+                HandleMenu(handle: row.handle) { Text("@\(row.handle)" + (row.isMe ? " (you)" : "")).font(.subheadline.weight(row.isMe ? .bold : .regular)) }
                 Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             Text(value).font(Theme.instrument(18, weight: .bold))
                 .foregroundStyle(board == .smooth ? SmoothnessPanel.color(Int(row.score)) : .primary)
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Place \(row.place), \(row.handle)\(row.isMe ? ", you" : ""), \(board == .smooth ? "smoothness " : "")\(value), \(detail)")
     }
 

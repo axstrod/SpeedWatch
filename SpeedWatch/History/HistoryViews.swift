@@ -140,6 +140,7 @@ struct TripDetailView: View {
                     }
                 }
                 DriveReplaySection(trip: t)
+                PostDriveSection(trip: t)
                 DriveWeatherSection(trip: t, history: history)
                 SpeedRatingCard(trip: t)
                 DriveSmoothnessCard(trip: t)
