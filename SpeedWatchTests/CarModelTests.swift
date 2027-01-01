@@ -127,4 +127,81 @@ final class CarModelTests: XCTestCase {
         XCTAssertEqual(CarModelScreen.searchURL(" Honda Civic ")?.absoluteString, "https://sketchfab.com/search?features=downloadable&q=Honda%20Civic&type=models")
         XCTAssertTrue(CarModelScreen.searchURL(" ")!.absoluteString.contains("q=car"))
     }
+
+    // MARK: Sketchfab
+
+    private func found(_ change: (inout [String: Any]) -> Void = { _ in }) -> [String: Any] {
+        var m: [String: Any] = [
+            "uid": "abc123", "name": "Honda Civic", "viewerUrl": "https://sketchfab.com/3d-models/none-abc123",
+            "user": ["username": "maker", "displayName": "The Maker"], "license": ["uid": "x", "label": "CC Attribution"],
+            "thumbnails": ["images": [["url": "https://media.sketchfab.com/a.jpeg", "width": 64], ["url": "https://media.sketchfab.com/b.jpeg", "width": 720], ["url": "https://media.sketchfab.com/c.jpeg", "width": 1920]]],
+            "archives": ["glb": ["size": 18_473_368, "faceCount": 663_667], "source": ["size": NSNull()]],
+            "tags": [["name": "honda"]], "isAgeRestricted": false]
+        change(&m); return m
+    }
+    private func page(_ results: [Any], next: Any = "24") throws -> Sketchfab.Page {
+        try Sketchfab.page(from: JSONSerialization.data(withJSONObject: ["results": results, "cursors": ["next": next, "previous": NSNull()]]))
+    }
+
+    func testSketchfabListKeepsOnlyUsableCars() throws {
+        let p = try page([
+            found(), ["uid": "broken"],
+            found { $0["license"] = ["label": "CC Attribution-NonCommercial"] }, found { $0["license"] = NSNull() },
+            found { $0["archives"] = ["glb": ["size": 130_000_000, "faceCount": 5]] }, found { $0["archives"] = [String: Any]() },
+            found { $0["archives"] = ["glb": ["size": 5000, "faceCount": 2_000_000]] },
+            found { $0["isAgeRestricted"] = true }, found { $0["viewerUrl"] = "https://example.com/x" },
+            found { $0["name"] = "BMW M3 GTR - NFS MW" }, found { $0["tags"] = [["name": "forza-horizon"], ["name": "ripped"]] },
+        ])
+        XCTAssertEqual(p.models.count, 1); XCTAssertEqual(p.next, "24")
+        let m = try XCTUnwrap(p.models.first)
+        XCTAssertEqual(m.author, "The Maker"); XCTAssertEqual(m.megabytes, 18)
+        XCTAssertEqual(m.picture?.lastPathComponent, "b.jpeg")
+        XCTAssertNil(try page([], next: NSNull()).next)
+        XCTAssertThrowsError(try Sketchfab.page(from: Data("<html>".utf8)))
+    }
+
+    func testSketchfabSearchAddress() {
+        let u = Sketchfab.searchURL(" Mazda MX-5 & friends ", cursor: "24")
+        let q = Dictionary(uniqueKeysWithValues: URLComponents(url: u, resolvingAgainstBaseURL: false)!.queryItems!.map { ($0.name, $0.value) })
+        XCTAssertEqual(q["q"], "Mazda MX-5 & friends"); XCTAssertEqual(q["license"], "by"); XCTAssertEqual(q["cursor"], "24"); XCTAssertEqual(q["downloadable"], "true")
+    }
+
+    func testSketchfabLoginOnlyTakesItsOwnAnswer() throws {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func read(_ s: String) throws -> Sketchfab.Login { try Sketchfab.login(from: URL(string: s)!, state: "S1", now: now) }
+        XCTAssertEqual(try read("curvecrew-sketchfab://login#access_token=a%2Bb&token_type=Bearer&state=S1&expires_in=2592000"),
+                       .init(token: "a+b", ends: now.addingTimeInterval(2_592_000)))
+        XCTAssertThrowsError(try read("curvecrew-sketchfab://login#access_token=abc&state=S2"), "an answer to someone else's request")
+        XCTAssertThrowsError(try read("curvecrew-sketchfab://login#access_token=abc"))
+        XCTAssertThrowsError(try read("curvecrew-sketchfab://login#error=access_denied&state=S1"))
+        XCTAssertThrowsError(try read("https://curvecrew.com/sketchfab#access_token=abc&state=S1"))
+        let u = Sketchfab.loginURL(state: "S1").absoluteString
+        XCTAssertTrue(u.hasPrefix("https://sketchfab.com/oauth2/authorize/?response_type=token"))
+        XCTAssertTrue(u.contains("state=S1"))
+    }
+
+    func testSketchfabDownloadAddress() throws {
+        let r = Sketchfab.downloadRequest("abc123", token: "T")
+        XCTAssertEqual(r.url?.absoluteString, "https://api.sketchfab.com/v3/models/abc123/download")
+        XCTAssertEqual(r.value(forHTTPHeaderField: "Authorization"), "Bearer T")
+        func file(_ s: String) -> Result<URL, Error> { Result { try Sketchfab.fileURL(from: Data(s.utf8)) } }
+        XCTAssertEqual(try file(#"{"gltf":{"url":"https://a.b/c.zip"},"glb":{"url":"https://a.b/c.glb?x=1","size":5,"expires":300}}"#).get().absoluteString, "https://a.b/c.glb?x=1")
+        for (text, want) in [(#"{"gltf":{"url":"https://a.b/c.zip"}}"#, Sketchfab.Problem.gone), (#"{"glb":{"url":"http://a.b/c.glb"}}"#, .gone),
+                             (#"{"glb":{"url":"https://a.b/c.glb","size":130000000}}"#, .tooBig), ("no", .other)] {
+            XCTAssertThrowsError(try file(text).get()) { XCTAssertEqual($0 as? Sketchfab.Problem, want) }
+        }
+        XCTAssertThrowsError(try Sketchfab.check(401)) { XCTAssertEqual($0 as? Sketchfab.Problem, .loggedOut) }
+        XCTAssertNoThrow(try Sketchfab.check(200))
+    }
+
+    @MainActor func testSketchfabCreatorIsNamedOnPictures() {
+        var i = CarModels.Info(length: 4, width: 2, height: 1, triangles: 3)
+        i.title = "Honda Civic"; i.author = "The Maker"; i.license = "CC BY 4.0"; i.source = "https://sketchfab.com/3d-models/none-abc123"
+        XCTAssertEqual(CarModelScreen.signature(i), "3D model: \u{201C}Honda Civic\u{201D} by The Maker, CC BY 4.0, Sketchfab")
+        let blank = UIGraphicsImageRenderer(size: .init(width: 1024, height: 768)).image { UIColor.gray.setFill(); $0.fill(.init(x: 0, y: 0, width: 1024, height: 768)) }
+        let signed = CarModelScreen.signed(blank, i)
+        XCTAssertEqual(signed.size, blank.size); XCTAssertNotEqual(signed.pngData(), blank.pngData())
+        i.source = nil
+        XCTAssertNil(CarModelScreen.signature(i), "the person's own file")
+    }
 }

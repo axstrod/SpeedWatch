@@ -58,4 +58,30 @@ final class CarModelUITests: XCTestCase {
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(app.staticTexts["Sample car"].waitForExistence(timeout: 120))
     }
+
+    /// Real Sketchfab search. The login and the download are skipped, and the sample car stands in for the file.
+    func testSketchfabCarGoesIntoTheGarage() {
+        let app = launch("find")
+        let find = app.descendants(matching: .any)["carModelFind"].firstMatch
+        XCTAssertTrue(find.waitForExistence(timeout: 120)); find.tap()
+        let first = app.buttons["sketchfabModel"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 90), "Sketchfab answered with cars")
+        sleep(10)   // pictures
+        save("sketchfab-search")
+        first.tap()
+        let add = app.buttons["sketchfabAdd"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        sleep(5)
+        save("sketchfab-model")
+        add.tap()
+        let source = app.descendants(matching: .any)["carModelSource"].firstMatch
+        for _ in 0..<40 where !source.exists { app.swipeUp(velocity: .slow); sleep(3) }
+        XCTAssertTrue(source.exists, "the car came in with its creator and link")
+        sleep(20)
+        let shoot = app.descendants(matching: .any)["carModelPicture"].firstMatch
+        shoot.tap()
+        XCTAssertTrue(app.buttons["Use as this car's photo"].waitForExistence(timeout: 90))
+        save("sketchfab-credit")
+        app.buttons["Use as this car's photo"].tap()
+    }
 }

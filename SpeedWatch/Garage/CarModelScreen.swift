@@ -23,6 +23,7 @@ struct CarModelScreen: View {
     @State private var hasModel = false
     @State private var place: CarModelPlace = .mountain
     @State private var picking = false
+    @State private var finding = false
     @State private var working = false
     @State private var problem: String?
     @State private var paintIndex: Int?
@@ -72,6 +73,12 @@ struct CarModelScreen: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [UTType(filenameExtension: "glb") ?? .data, .data]) { r in
             if case .success(let url) = r { Task { await bring(url) } }
         }
+        .sheet(isPresented: $finding) {
+            CarModelFindScreen(words: search.trimmingCharacters(in: .whitespaces)) { file, model in
+                // Let the search close first, so a message about the file can show.
+                Task { try? await Task.sleep(for: .milliseconds(700)); await bring(file, from: model); try? FileManager.default.removeItem(at: file) }
+            }
+        }
         .alert("Can't use that file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
@@ -80,7 +87,7 @@ struct CarModelScreen: View {
             switch UserDefaults.standard.string(forKey: "SWModelDemo") {
             case "own": if let u = Bundle.main.url(forResource: "car3d.sample", withExtension: "glb") { await bring(u); return }
             case "bad": if let u = Bundle.main.url(forResource: "car3d.scenes", withExtension: "json") { await bring(u) }
-            case "none": CarModels.delete(vehicleID)
+            case "none", "find": CarModels.delete(vehicleID)
             default: break
             }
             #endif
@@ -103,15 +110,22 @@ struct CarModelScreen: View {
         Section {
             Button { picking = true } label: { Label("Pick a 3D file (.glb)", systemImage: "square.and.arrow.down") }
                 .accessibilityIdentifier("carModelImport")
-            Button { if let u = Self.searchURL(search) { openURL(u) } } label: {
-                Label("Find a free model on Sketchfab", systemImage: "magnifyingglass")
-            }
-            .accessibilityIdentifier("carModelFind")
+            findButton
         } header: {
             Text("Add your car")
         } footer: {
-            Text("On Sketchfab, sign in, tap Download 3D Model and choose GLB. Then come back and pick the file from Downloads. Only use models you're allowed to use, and skip ones copied from video games. The file stays on this phone.")
+            if Sketchfab.isOn {
+                Text("Search Sketchfab's free cars and add one with a tap. Your search words go to Sketchfab. Only use files you're allowed to use, and skip ones copied from video games. The file stays on this phone.")
+            } else {
+                Text("On Sketchfab, sign in, tap Download 3D Model and choose GLB. Then come back and pick the file from Downloads. Only use models you're allowed to use, and skip ones copied from video games. The file stays on this phone.")
+            }
         }
+    }
+    private var findButton: some View {
+        Button { if Sketchfab.isOn { finding = true } else if let u = Self.searchURL(search) { openURL(u) } } label: {
+            Label("Find a free model on Sketchfab", systemImage: "magnifyingglass")
+        }
+        .accessibilityIdentifier("carModelFind")
     }
 
     @ViewBuilder private var ownModel: some View {
@@ -143,17 +157,21 @@ struct CarModelScreen: View {
                 }
                 .disabled(usedPhoto)
             }
-            Button { Task { working = true; usedPhoto = false; picture = await stage.photo(); working = false } } label: {
+            Button { Task { working = true; usedPhoto = false; picture = await stage.photo().map { Self.signed($0, info) }; working = false } } label: {
                 Label(picture == nil ? "Take a picture" : "Take another picture", systemImage: "camera")
             }
             .disabled(working || stage.phase != .ready)
             .accessibilityIdentifier("carModelPicture")
+            if let page = Self.sketchfabPage(info) {
+                Link(destination: page) { Label("See this model on Sketchfab", systemImage: "arrow.up.right.square") }
+                    .accessibilityIdentifier("carModelSource")
+            }
         } footer: {
             if let c = Self.credit(info) { Text(c) }
         }
         Section {
             Button { picking = true } label: { Label("Pick a different file", systemImage: "arrow.triangle.2.circlepath") }
-            Button { if let u = Self.searchURL(search) { openURL(u) } } label: { Label("Find a free model on Sketchfab", systemImage: "magnifyingglass") }
+            findButton
             Button("Remove 3D model", role: .destructive) { askRemove = true }
                 .confirmationDialog("Remove this car's 3D model from this phone?", isPresented: $askRemove, titleVisibility: .visible) {
                     Button("Remove", role: .destructive) { save?.cancel(); painted = nil; CarModels.delete(vehicleID); Task { await open() } }
@@ -181,7 +199,7 @@ struct CarModelScreen: View {
         if let c = r.paintColor.flatMap({ Color(hex: $0) }) { color = c }
     }
 
-    private func bring(_ url: URL) async {
+    private func bring(_ url: URL, from model: Sketchfab.Model? = nil) async {
         flush(); working = true
         defer { working = false }
         let id = vehicleID
@@ -195,6 +213,9 @@ struct CarModelScreen: View {
             return
         }
         var i = r.info; i.place = place.rawValue
+        if let model {
+            i.title = model.name; i.author = model.author; i.license = "CC BY 4.0"; i.source = model.viewerUrl
+        }
         let kept = i, m = r.matrix
         do { try await Task.detached { try CarModels.accept(id, matrix: m, info: kept) }.value }
         catch { problem = GLBFile.Problem.unreadable.message; await open(); return }
@@ -241,7 +262,30 @@ struct CarModelScreen: View {
     static func credit(_ i: CarModels.Info?) -> String? {
         guard let i, i.title != nil || i.author != nil else { return nil }
         let name = [i.title.map { "\u{201C}\($0)\u{201D}" }, i.author.map { "by \($0)" }].compactMap { $0 }.joined(separator: " ")
-        return "3D model: " + name + (i.license.map { ". License: \($0)" } ?? "") + (i.source.map { ". \($0)" } ?? "")
+        return "3D model: " + name + (i.license.map { ". License: \($0)" } ?? "") + (sketchfabPage(i) != nil ? ". From Sketchfab. CurveCrew may have resized or repainted it." : i.source.map { ". \($0)" } ?? "")
+    }
+    static func sketchfabPage(_ i: CarModels.Info?) -> URL? {
+        i?.source.flatMap { URL(string: $0) }.flatMap { Sketchfab.isPage($0) ? $0 : nil }
+    }
+    /// The line that goes on a picture, so the creator is named wherever it's shared.
+    static func signature(_ i: CarModels.Info?) -> String? {
+        guard let i, sketchfabPage(i) != nil, let author = i.author else { return nil }
+        let title = i.title.map { $0.count > 60 ? $0.prefix(59) + "\u{2026}" : $0 }
+        return "3D model: " + (title.map { "\u{201C}\($0)\u{201D} " } ?? "") + "by \(author)" + (i.license.map { ", \($0)" } ?? "") + ", Sketchfab"
+    }
+    /// The picture with the creator's credit in the corner, when the model came from Sketchfab.
+    static func signed(_ p: UIImage, _ i: CarModels.Info?) -> UIImage {
+        guard let words = signature(i) else { return p }
+        let f = UIGraphicsImageRendererFormat(); f.scale = p.scale; f.opaque = true
+        return UIGraphicsImageRenderer(size: p.size, format: f).image { _ in
+            p.draw(at: .zero)
+            let size = p.size.width / 62, pad = size * 0.9
+            let shadow = NSShadow(); shadow.shadowColor = UIColor.black.withAlphaComponent(0.8); shadow.shadowBlurRadius = size / 4
+            let style = NSMutableParagraphStyle(); style.alignment = .right; style.lineBreakMode = .byTruncatingTail
+            NSAttributedString(string: words, attributes: [.font: UIFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: UIColor.white.withAlphaComponent(0.9),
+                                                           .shadow: shadow, .paragraphStyle: style])
+                .draw(in: CGRect(x: pad, y: p.size.height - size * 1.3 - pad, width: p.size.width - pad * 2, height: size * 1.4))
+        }
     }
 }
 
