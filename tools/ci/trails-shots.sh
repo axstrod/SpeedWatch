@@ -25,16 +25,16 @@ shot() {   # name, seconds to wait, app launch args
   sips -s format jpeg -s formatOptions 60 -Z 1100 "uishots/$name.png" --out "uishots/$name.jpg" >/dev/null
   echo "::group::SCREENSHOT $name (base64 jpeg)"; base64 -i "uishots/$name.jpg"; echo "::endgroup::"
 }
-shot warmup 60
-shot chico 15 -SWTrailTown Chico
+shot warmup 90
+shot chico 45 -SWTrailTown Chico
 shot chico-map 30 -SWTrailTown Chico -SWTrailMode Map
-shot chico-twisty 15 -SWTrailTown Chico -SWTrailStyle twisty -SWTrailSort twistiest
-shot chico-trail 15 -SWTrailTown Chico -SWTrail "Humboldt Drop"
-shot b-trail 15 -SWTrailTown Chico -SWTrail "B Trail"
-shot parks 15 -SWTrailTown Chico -SWTrailMode "Bike parks"
-shot dirt-chico 15 -SWTrailTown Chico -SWTrailKind dirt
-shot dirt-hard 15 -SWTrailTown Auburn -SWTrailKind dirt -SWTrailStyle hard
+shot chico-twisty 45 -SWTrailTown Chico -SWTrailStyle twisty -SWTrailSort twistiest
+shot chico-trail 45 -SWTrailTown Chico -SWTrail "Humboldt Drop"
+shot b-trail 45 -SWTrailTown Chico -SWTrail "B Trail"
+shot parks 45 -SWTrailTown Chico -SWTrailMode "Bike parks"
+shot dirt-chico 45 -SWTrailTown Chico -SWTrailKind dirt
+shot dirt-hard 45 -SWTrailTown Auburn -SWTrailKind dirt -SWTrailStyle hard
 shot dirt-map 30 -SWTrailTown Chico -SWTrailKind dirt -SWTrailMode Map
-shot dirt-jumps 15 -SWTrailTown Chico -SWTrailKind dirt -SWTrailStyle jumps
-shot tahoe-enduro 15 -SWTrailTown "Truckee and Tahoe" -SWTrailKind mtb -SWTrailStyle enduro -SWTrailSort descent
+shot dirt-jumps 45 -SWTrailTown Chico -SWTrailKind dirt -SWTrailStyle jumps
+shot tahoe-enduro 45 -SWTrailTown "Truckee and Tahoe" -SWTrailKind mtb -SWTrailStyle enduro -SWTrailSort descent
 exit $fail

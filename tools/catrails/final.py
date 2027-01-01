@@ -83,7 +83,54 @@ for t in T:
     if park and 'Bidwell Park' in park: o['status']=N['bidwellStatus']
     rows.append({k:v for k,v in o.items() if v is not None})
 print(len(rows),st,C.Counter(x for r in rows for x in r['styles']))
+# --- the same trail from two agencies: keep the longer line
+def tidy(n):
+    n=re.sub(r'\bMc([a-z])(?=[a-z]{2})',lambda m:'Mc'+m[1].upper(),n)
+    n=re.sub(r'(?i)\bohv\b','OHV',n);n=re.sub(r'(?i)(?<=OHV-)atv\b','ATV',n);n=re.sub(r'(?i)\bm/c\b','M/C',n)
+    n=re.sub(r'\s+Usgs .*','',n);n=re.sub(r'^\d{4,5} (?=[A-Z])','',n)
+    n=n.replace('Sisson-callahan','Sisson-Callahan').replace('Cal-ida','Cal-Ida').replace('Keyesville/blk ','Keyesville/Black ')
+    return 'Unnamed trail' if n in('Unknown','Unknown Trail') else n
+rows=[r for r in rows if not re.search(r'NOT VISIBLE|\(proposed\)|^Decommis',r['name'])]
+from shapely.geometry import MultiLineString
+from shapely.strtree import STRtree
+fw=Transformer.from_crs(4326,3310,always_xy=True)
+def dec(s):
+    o=[];la=lo=i=0
+    while i<len(s):
+        q=[]
+        for _ in 0,1:
+            sh=v=0
+            while 1:
+                b=ord(s[i])-63;i+=1;v|=(b&31)<<sh;sh+=5
+                if b<32: break
+            q.append(~(v>>1) if v&1 else v>>1)
+        la+=q[0];lo+=q[1];o.append((la/1e5,lo/1e5))
+    return o
+def geo(r):
+    g=[]
+    for l in r['lines']:
+        c=dec(l)
+        if len(c)>1: x,y=fw.transform([q[1] for q in c],[q[0] for q in c]);g.append(LineString(list(zip(x,y))))
+    return MultiLineString(g)
+norm=lambda n:re.sub(r'[^a-z0-9]','',re.sub(r'\b(trail|tr|trl|road|rd|mc|atv|the)\b|\(.*?\)','',n.lower()))
+G=[geo(r) for r in rows];B=[g.buffer(45) for g in G];S=STRtree(G);gone={};keep=C.Counter()
+for i in sorted(range(len(rows)),key=lambda i:G[i].length):
+    a=rows[i]
+    for j in map(int,S.query(B[i])):
+        b=rows[j]
+        if i==j or j in gone or (G[j].length,j)<(G[i].length,i) or not norm(a['name']) or norm(a['name'])!=norm(b['name']): continue
+        if G[i].intersection(B[j]).length/G[i].length<=.6: continue
+        # Never let a merge change who may ride, and never lose a hand-checked note.
+        if (a.get('bike'),a.get('moto'))!=(b.get('bike'),b.get('moto')) or (a.get('note') and not b.get('note')): keep['kept, rules differ']+=1;continue
+        gone[i]=j
+        if G[i].length>.7*G[j].length:
+            for k in('tech','oneWay','surface'):
+                if k in a and k not in b: b[k]=a[k]
+        break
+print('merged',len(gone),keep)
+rows=[r for i,r in enumerate(rows) if i not in gone]
 used={r['name'] for r in rows};print('notes not matched:',[k for k,v in N['trails'].items() if not v.get('drop') and k not in used])
+for r in rows: r['name']=tidy(r['name'])
 parks=json.load(open(W+'out/parks.json'))
 json.dump(dict(version=1,built='December 30, 2026',trails=rows,parks=parks),open(W+'out/trails.california.json','w'),separators=(',',':'),ensure_ascii=False)
 import os,gzip;b=open(W+'out/trails.california.json','rb').read();print(len(b)/1e6,'MB',len(gzip.compress(b))/1e6,'zipped')

@@ -121,6 +121,7 @@ struct CATrailsScreen: View {
             #endif
             await store.load()
             refresh()
+            frame()
             #if DEBUG
             if let id = UserDefaults.standard.string(forKey: "SWTrail"), path.isEmpty,
                let e = store.entries.first(where: { $0.id == id || $0.trail.name == id }) { path.append(e.trail) }
@@ -130,6 +131,7 @@ struct CATrailsScreen: View {
             if let s = query.style, !TrailStyle.all(for: k).contains(s) { query.style = nil }
             selected = nil
             refresh()
+            frame()
         }
         .onChange(of: query.style) { refresh() }
         .onChange(of: query.sort) { refresh() }
@@ -144,11 +146,18 @@ struct CATrailsScreen: View {
         shown = 60
     }
 
+    /// Opens the map wide enough to show the nearest few trails: dirt bike trails can start 20 miles out of town.
+    private func frame() {
+        let far = results.map { $0.miles(from: origin.coordinate) }.sorted().prefix(8).last ?? 0
+        let meters = min(120, max(20, far * 2.4)) * 1609.344
+        camera = .region(MKCoordinateRegion(center: origin.coordinate, latitudinalMeters: meters, longitudinalMeters: meters))
+    }
+
     private func go(_ o: TrailOrigin) {
         origin = o
         selected = nil
-        camera = .region(MKCoordinateRegion(center: o.coordinate, latitudinalMeters: 40_000, longitudinalMeters: 40_000))
         refresh()
+        frame()
     }
 
     // MARK: Controls
@@ -322,7 +331,6 @@ struct CATrailsScreen: View {
         if let s = d.string(forKey: "SWTrailSort").flatMap(TrailSort.init(rawValue:)) { query.sort = s }
         if let t = d.string(forKey: "SWTrailTown"), let o = TrailOrigin.towns.first(where: { $0.name == t }) { origin = o }
         if let m = d.string(forKey: "SWTrailMode"), let x = Mode.allCases.first(where: { $0.rawValue == m }) { mode = x }
-        camera = .region(MKCoordinateRegion(center: origin.coordinate, latitudinalMeters: 40_000, longitudinalMeters: 40_000))
     }
     #endif
 }
@@ -341,7 +349,7 @@ struct CATrailRow: View {
                 Spacer()
                 Text(value).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(.secondary)
             }
-            Text("\(t.place) · \(String(format: "%.1f mi", t.miles))" + (t.drop.map { " · \(max($0, t.climb ?? 0)) ft drop" } ?? ""))
+            Text("\(t.place) · \(String(format: "%.1f mi", t.miles))" + (t.drop.map { " · \(max($0, t.climb ?? 0).formatted()) ft drop" } ?? ""))
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 if !TrailSeason.isOpen(t.dates(kind)) { tag("Closed for the season", .red) }
@@ -500,8 +508,8 @@ struct CATrailDetail: View {
             }
             Section {
                 LabeledContent("Length", value: String(format: "%.1f mi", trail.miles))
-                if let d = trail.drop { LabeledContent("Drops", value: "\(d) ft") }
-                if let c = trail.climb { LabeledContent("Climbs", value: "\(c) ft") }
+                if let d = trail.drop { LabeledContent("Drops", value: "\(d.formatted()) ft") }
+                if let c = trail.climb { LabeledContent("Climbs", value: "\(c.formatted()) ft") }
                 if let s = trail.steep { LabeledContent("Steepest stretch", value: String(format: "%.0f%%", s)) }
                 LabeledContent("Hairpin turns", value: "\(trail.hairpins)")
                 LabeledContent("Difficulty", value: shape.techText)
