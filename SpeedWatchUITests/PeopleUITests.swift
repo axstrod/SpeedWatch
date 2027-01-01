@@ -21,8 +21,18 @@ final class PeopleUITests: XCTestCase {
 
     private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
-    func testHandleMenuAndProfile() {
+    /// What 1.3 ships: a phone that last showed the feed opens on Meets, with no way to the feed.
+    func testFeedIsHidden() {
         open("feed")
+        XCTAssertTrue(app.buttons["Post a meet"].firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["Roads"].exists)
+        XCTAssertFalse(app.buttons["Feed"].exists)
+        XCTAssertFalse(app.buttons["feedPost"].exists)
+        save("social-no-feed")
+    }
+
+    func testHandleMenuAndProfile() {
+        open("roadfeed")
         XCTAssertTrue(any("handle-e30_andre").waitForExistence(timeout: 60))
         any("handle-e30_andre").tap()
         XCTAssertTrue(app.buttons["View profile"].waitForExistence(timeout: 10))
@@ -31,17 +41,15 @@ final class PeopleUITests: XCTestCase {
         app.buttons["View profile"].tap()
         XCTAssertTrue(app.staticTexts["Two E30s, one that runs. South Bay, up early on Sundays."].waitForExistence(timeout: 15))
         save("people-profile")
-        app.buttons["Roads"].firstMatch.tap()
-        save("people-profile-roads")
+        XCTAssertFalse(any("profileTabs").exists, "no Photos tab while the feed is hidden")
     }
 
     func testAddFriendOfAStranger() {
-        open("feed")
+        open("roadfeed")
         XCTAssertTrue(any("handle-e30_andre").waitForExistence(timeout: 60))
-        app.swipeUp()
         let z = any("handle-z06_dana")
-        XCTAssertTrue(z.waitForExistence(timeout: 10))
-        for _ in 0..<3 where !z.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !(z.exists && z.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(z.exists)
         z.tap()
         XCTAssertTrue(app.buttons["Add friend"].waitForExistence(timeout: 10))
         app.buttons["Message"].tap()
@@ -63,7 +71,7 @@ final class PeopleUITests: XCTestCase {
     }
 
     func testMessages() {
-        open("feed")
+        open("roadfeed")
         XCTAssertTrue(app.buttons["peopleButton"].waitForExistence(timeout: 60))
         app.buttons["peopleButton"].tap()
         XCTAssertTrue(app.buttons["accept-miata_mel"].waitForExistence(timeout: 15))
@@ -102,12 +110,13 @@ final class PeopleUITests: XCTestCase {
         save("post-drive-notice-off")
     }
 
-    func testMeetPageHasLikesCommentsAndPhotos() {
+    func testMeetPageHasLikesAndComments() {
         open("meets", ["-SWMeet", "santana-row"])
         // The list only builds rows near the screen, so scroll before looking.
         XCTAssertTrue(app.navigationBars["Santana Row"].waitForExistence(timeout: 60) || app.staticTexts["Report from the meet"].exists || app.buttons["checkin-on"].exists)
         for _ in 0..<6 where !(app.buttons["meetLike"].exists && app.buttons["meetLike"].isHittable) { app.swipeUp() }
         XCTAssertTrue(app.buttons["meetLike"].exists)
+        XCTAssertFalse(app.buttons["meetPhoto"].exists, "no meet photos while the feed is hidden")
         save("meet-talk")
         app.descendants(matching: .any)["meetComments"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Any gravel after the reservoir?"].waitForExistence(timeout: 15))

@@ -10,6 +10,7 @@ on:
       - 'SpeedWatch/Community/Community*.swift'
       - 'SpeedWatchTests/FeedTests.swift'
       - 'SpeedWatchUITests/FeedUITests.swift'
+      - 'SpeedWatchUITests/PeopleUITests.swift'
       - 'SpeedWatchUITests/FeedPhotos/**'
       - 'SpeedWatch/App/AgeCheck.swift'
       - 'supabase/migrations/0024_photo_feed.sql'
@@ -38,10 +39,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [unit, shots]
+        part: [unit, shots, people]   # people: the app as it ships, with the feed hidden
     env:
       PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_26.4.app
-      - run: tools/ci/feed-tests.sh
+      - run: ${{ matrix.part == 'people' && 'PART=shots tools/ci/people-tests.sh' || 'tools/ci/feed-tests.sh' }}

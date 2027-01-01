@@ -154,7 +154,7 @@ struct PersonProfile: View {
     @State private var page: PersonPage?
     @State private var loaded = false
     @State private var problem: String?
-    @State private var tab: Tab = .photos
+    @State private var tab: Tab = FeedSwitch.on ? .photos : .roads
     @State private var editing = false
     @State private var busy = false
     @State private var chatting = false
@@ -196,7 +196,8 @@ struct PersonProfile: View {
             HStack(spacing: 16) {
                 PersonAvatar(handle: p.handle, key: p.avatar, size: 78)
                 HStack {
-                    count(p.photos, "photos"); count(p.roads, "roads"); count(p.friends, "friends")
+                    if FeedSwitch.on { count(p.photos, "photos") }
+                    count(p.roads, "roads"); count(p.friends, "friends")
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -211,12 +212,16 @@ struct PersonProfile: View {
 
         if p.state != .blocked {
             if let m = p.meets, !m.isEmpty { meets(m) }
-            Picker("Show", selection: $tab) {
-                Text("Photos").tag(Tab.photos)
-                Text("Roads").tag(Tab.roads)
+            if FeedSwitch.on {
+                Picker("Show", selection: $tab) {
+                    Text("Photos").tag(Tab.photos)
+                    Text("Roads").tag(Tab.roads)
+                }
+                .pickerStyle(.segmented).padding(16)
+                .accessibilityIdentifier("profileTabs")
+            } else {
+                Text("Roads").font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(16)
             }
-            .pickerStyle(.segmented).padding(16)
-            .accessibilityIdentifier("profileTabs")
             switch tab {
             case .photos: PersonPhotos(author: p.id, handle: p.handle)
             case .roads:
@@ -361,7 +366,8 @@ struct EditProfileSheet: View {
                 } header: { Text("Bio") } footer: { Text("Everyone in the app can see your profile. Leave out your address, phone number and plate.") }
                 Section {
                     if mine.isEmpty {
-                        Text("Post a photo to the feed first, then pick it here.").foregroundStyle(.secondary)
+                        Text(FeedSwitch.on ? "Post a photo to the feed first, then pick it here."
+                             : "Post a photo on a road's page or a photo spot first, then pick it here.").foregroundStyle(.secondary)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 10) {
