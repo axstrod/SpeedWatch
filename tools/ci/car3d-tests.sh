@@ -28,11 +28,21 @@ fi
 [ "$PART" != tests ] || exit $status
 xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
 mkdir -p uishots
-TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
-  -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
-  -parallel-testing-enabled NO -only-testing:SpeedWatchUITests/CarModelUITests \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
-  > ui.log 2>&1 || status=$?
+run_ui() {
+  ui=0
+  TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
+    -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
+    -parallel-testing-enabled NO -only-testing:SpeedWatchUITests/CarModelUITests \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
+    > ui.log 2>&1 || ui=$?
+}
+run_ui
+if ! grep -q "Test Case .*started" ui.log; then   # the test app itself didn't start: a slow Mac, not a failed test
+  echo "No UI test started, trying once more:"; grep -vE "^\s*$" ui.log | tail -15 | cut -c1-400
+  xcrun simctl shutdown "$UDID" || true; xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b >/dev/null
+  run_ui
+fi
+[ "$ui" = 0 ] || { status=$ui; grep -q "Test Case .*started" ui.log || tail -15 ui.log | cut -c1-400; }
 grep -E "error:|Test Case .*(passed|failed)|Executed [0-9]+ test" ui.log | sort -u | head -30
 for f in uishots/*.png; do
   [ -f "$f" ] || continue
