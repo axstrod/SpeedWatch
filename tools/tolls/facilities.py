@@ -28,7 +28,7 @@ FLEX = "Every car needs a FasTrak tag during toll hours. Carpools need a FasTrak
 
 
 def bridge(id, name, road, way, parts, page):
-    return dict(id=id, kind="bridge", name=name, road=road, where=f"Toll {way} only", hours="All day, every day",
+    return dict(id=id, kind="bridge", name=name, road=road, where=f"Toll only {way}", hours="All day, every day",
                 schedule="bayBridges", rules=[BATA_CARPOOL], tag="No cash. Without FasTrak or a license plate account, a bill comes by mail.",
                 source=BAY + page, parts=parts)
 
