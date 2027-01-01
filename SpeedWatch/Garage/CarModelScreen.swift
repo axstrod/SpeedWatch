@@ -149,6 +149,9 @@ struct CarModelScreen: View {
         }
         Section {
             if let picture {
+                Image(uiImage: picture).resizable().scaledToFit()
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityLabel("The picture you took")
                 ShareLink(item: Image(uiImage: picture), preview: SharePreview("My car", image: Image(uiImage: picture))) {
                     Label("Share or save this picture", systemImage: "square.and.arrow.up")
                 }
