@@ -80,14 +80,15 @@ final class RoadVideoTests: XCTestCase {
         XCTAssertEqual(RoadVideo.key(copy), "route:" + copy.id.uuidString)
     }
 
+    /// A short cut: the slow test Macs need about 10 s per second of video, and a test may take 2 minutes.
     func testCutsAndShrinksARealClip() async throws {
         let url = try await RoadVideoImport.adoptFromFiles(clip)
         let picked = try await PickedClip(url: url)
         XCTAssertEqual(picked.seconds, 8, accuracy: 0.2)
         XCTAssertFalse(picked.plan(0...8).keepsOriginal)
-        let out = try await RoadVideoImport.export(picked, range: 2...6) { _ in }
+        let out = try await RoadVideoImport.export(picked, range: 2...4) { _ in }
         let small = try await PickedClip(url: out)
-        XCTAssertEqual(small.seconds, 4, accuracy: 0.2)
+        XCTAssertEqual(small.seconds, 2, accuracy: 0.2)
         XCTAssertLessThanOrEqual(small.size.width, 1920)
         XCTAssertLessThanOrEqual(small.size.height, 1080)
         XCTAssertLessThanOrEqual(small.bitsPerSecond, RoadVideoPlan.savedBitsPerSecond * 1.2, "bigger than the cutting screen said")
@@ -95,10 +96,10 @@ final class RoadVideoTests: XCTestCase {
         XCTAssertNotNil(picture.flatMap(UIImage.init(data:)))
 
         // Small enough now, so the next cut keeps its quality.
-        if small.plan(0...4).keepsOriginal {
-            let cut = try await RoadVideoImport.export(small, range: 1...3) { _ in }
+        if small.plan(0...2).keepsOriginal {
+            let cut = try await RoadVideoImport.export(small, range: 0.5...1.5) { _ in }
             let again = try await PickedClip(url: cut)
-            XCTAssertEqual(again.seconds, 2, accuracy: 0.3)
+            XCTAssertEqual(again.seconds, 1, accuracy: 0.3)
             XCTAssertEqual(again.size, small.size)
         }
     }
