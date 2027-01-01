@@ -52,7 +52,7 @@ section{padding-block:clamp(48px,7vw,92px)}
 article h2{margin:48px 0 12px;font-size:28px}article h2:first-child{margin-top:0}
 article h3{margin:26px 0 6px}
 article p+p,article ul+p{margin-top:14px}
-article ul{padding-left:1.2em;margin:12px 0}article li{margin:9px 0}
+article ul,article ol{padding-left:1.2em;margin:12px 0}article li{margin:9px 0}
 .note{background:#ffd9c7;color:#33163a;padding:20px 24px;border-radius:12px;margin:0 0 40px}
 .note a{color:#8c2411}
 details{border-bottom:1px solid var(--line)}
@@ -89,6 +89,9 @@ footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px
 @media(max-width:640px){.tip{position:static}.lead:has(.tip){position:relative}.tip>a{left:0;translate:0;bottom:auto;top:calc(100% + 8px);width:min(300px,100%)}}
 .four{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:640px){.four{grid-template-columns:1fr}}
+.invite{padding-block:clamp(28px,4vw,52px) 88px}.invite p{max-width:36em;margin-top:14px}.invite h2{margin-top:36px;font-size:26px}.invite .mail{margin-top:0;background:var(--sun);border-color:var(--sun);color:#21163b}.invite .fine{margin-top:36px}
+.code{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}.code b{font:700 34px/1.2 "Barlow Semi Condensed",Barlow,sans-serif;letter-spacing:.08em;user-select:all}.code button{font:inherit;font-weight:600;min-height:44px;padding:6px 20px;border-radius:99px;border:1px solid var(--line);background:var(--tint);color:var(--ink);cursor:pointer}.code button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#after[hidden],#code[hidden]{display:none}
 .more{display:inline-flex;align-items:center;min-height:48px;margin:26px 0 0 22px;color:#fff;font-weight:600}
 .night .get{display:inline-flex}.night a:focus-visible,.hero a:focus-visible{outline-color:#fff}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:36px}
@@ -98,3 +101,4 @@ footer nav{margin-bottom:14px}footer p{max-width:62em}footer p+p{margin-top:10px
 .split .plans{grid-template-columns:1fr 1fr;margin-top:22px}.split .plans li{border-color:#33163a}.split .tip>a{font-weight:400}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr);gap:28px}}
 @media(max-width:640px){.more{margin:10px 0 0}.split .prem{padding:24px 20px}.split .tip>a{top:calc(100% - 30px)}}
+.since{border:1px solid var(--line);background:var(--tint);padding:14px 20px;border-radius:12px;margin:0 0 36px}.note+.since{margin-top:-20px}.since+h2{margin-top:0}

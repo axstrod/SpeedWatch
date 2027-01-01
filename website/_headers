@@ -1,0 +1,5 @@
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+/join
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer

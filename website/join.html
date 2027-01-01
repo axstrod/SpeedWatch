@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join a convoy | CurveCrew</title>
+<meta name="description" content="A friend invited you to drive in their convoy on CurveCrew for iPhone.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Join my convoy on CurveCrew"><meta property="og:description" content="Drive together and see each other on the map. Free on iPhone.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CurveCrew"><meta property="og:url" content="https://curvecrew.com/join">
+<meta property="og:image" content="https://curvecrew.com/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CurveCrew, the driving app for people who take the long way home, with a route past speed cameras and the live meet map">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-48.png"><link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="index.html"><img src="img/icon-180.png" alt="" width="36" height="36">CurveCrew</a><nav aria-label="Main"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="safety.html">Safety</a><a href="support.html">Support</a></nav></div></header>
+<main>
+<div class="top"><div class="wrap"><h1 id="title">Join a convoy</h1><p id="about" aria-live="polite">A friend invited you to drive with them on CurveCrew, a free app for iPhone.</p></div></div>
+<div class="wrap invite">
+<div id="open">
+<a class="mail" href="https://apps.apple.com/us/app/id6850791895">Get CurveCrew on the App Store</a>
+<p id="after">Once it’s installed, tap your friend’s link again and it opens the convoy.</p>
+<div id="code" hidden>
+<p><a id="app" href="#">I already have the app: open the convoy</a></p>
+<h2>Or type the code</h2>
+<p>In CurveCrew, go to Garage &gt; Clubs and enter this under Convoy.</p>
+<p class="code"><b id="digits"></b><button type="button" id="copy">Copy</button></p>
+</div>
+</div>
+<p class="fine">Everyone in a convoy sees each other’s live position while they’re in it. Nothing is shared until you tap Join in the app, and leaving stops it. Speeds are never shown.</p>
+<noscript><p>Turn on JavaScript to see the invite code, or tap the link on an iPhone that has CurveCrew.</p></noscript>
+</div>
+</main>
+<footer><div class="wrap"><nav aria-label="Main"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="safety.html">Safety</a><a href="support.html">Support</a><a href="takedown.html">Remove an intimate image</a></nav>
+<p>Obey posted limits and traffic laws. © 2026 CurveCrew. Contact: <a style="color:#ffb799" href="mailto:support@curvecrew.com">support@curvecrew.com</a></p></div></footer>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id) };
+  function show() {
+    var m = location.hash.match(/^#([A-Za-z0-9]{6,12})$/);
+    if (!m) { $('code').hidden = true; $('about').textContent = 'This link is missing its invite code. Ask your friend to send it again.'; return }
+    var code = m[1].toUpperCase();
+    $('digits').textContent = code;
+    $('app').href = 'speedwatch://join#' + code;
+    $('code').hidden = false;
+    // The publishable key is made to be public. The answer has no locations.
+    fetch('https://fmfqddazhjuqrdtvhekk.supabase.co/rest/v1/rpc/convoy_invite', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_mc_jotBOlj0aae381DHx-A_bb4qsLjZ' },
+      body: JSON.stringify({ p_code: code })
+    }).then(function (r) { if (!r.ok) throw 0; return r.json() }).then(function (v) {
+      if (!v) {
+        $('title').textContent = 'This invite doesn’t work any more';
+        $('about').textContent = 'It expired, was turned off, or the convoy ended. Ask your friend for a new link.';
+        $('code').hidden = true; $('after').hidden = true;
+        return;
+      }
+      var end = new Date(v.expires_at), today = end.toDateString() === new Date().toDateString();
+      var until = end.toLocaleString([], today ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      $('title').textContent = 'Join ' + v.name;
+      $('about').textContent = '@' + v.leader + ' is leading' + (v.area ? ' near ' + v.area : '') + ', with ' + v.drivers + (v.drivers === 1 ? ' person' : ' people') + ' in it so far. ' +
+        (v.ask_first ? 'They let each person in. ' : '') + 'This invite works until ' + until + '.';
+    }).catch(function () { /* the button and the code still work */ });
+  }
+  $('copy').onclick = function () {
+    var b = this;
+    navigator.clipboard.writeText($('digits').textContent).then(function () { b.textContent = 'Copied' }, function () { getSelection().selectAllChildren($('digits')) });
+  };
+  addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>
