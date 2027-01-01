@@ -24,18 +24,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Any kind of Mac can be out of stock for hours, so ask for both.
-        runner: [macos-15, macos-15-intel]
+        runner: [macos-26-intel]   # the one kind that starts right away
         part: [trails and pictures, all unit tests]
     name: ${{ matrix.part }} (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 16
+      - name: Select Xcode
         run: |
-          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          XC=$(ls -d /Applications/Xcode_26.4*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "${XC:-$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)}"
+          xcodebuild -version
       - name: Unit tests
         env:
           ONLY: ${{ matrix.part == 'all unit tests' && 'SpeedWatchTests' || 'SpeedWatchTests/CATrailsTests' }}
