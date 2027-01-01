@@ -58,8 +58,23 @@ final class RoadVideoUITests: XCTestCase {
         app.buttons["Remove video"].tap()
         let remove = app.buttons["Remove"].firstMatch
         if !remove.waitForExistence(timeout: 30) { snapshot(shots + "-noremove"); print(app.debugDescription); XCTFail("no Remove button"); return }
-        remove.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "addRoadVideo").firstMatch.waitForExistence(timeout: 30))
+        // A slow Mac can miss a tap while the alert is still sliding in. Tap again only if it's still open.
+        let alert = app.alerts["Remove this video?"]
+        var taps = 0
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            guard remove.exists else { break }
+            remove.tap()
+            taps += 1
+        } while !alert.waitForNonExistence(timeout: 15) && taps < 3
+        print("ROADVIDEO \(shots): Remove tapped \(taps) time(s), alert open: \(alert.exists)")
+        // The alert closed, so the video must be gone: this part gets no second try.
+        let gone = app.descendants(matching: .any).matching(identifier: "watchRoadVideo").firstMatch.waitForNonExistence(timeout: 60)
+        let back = app.descendants(matching: .any).matching(identifier: "addRoadVideo").firstMatch.waitForExistence(timeout: 60)
+        snapshot(shots + "-removed")
+        if !gone || !back { print(app.debugDescription) }
+        XCTAssertTrue(gone, "the video is still on the road page after Remove (\(taps) taps, alert open: \(alert.exists))")
+        XCTAssertTrue(back, "the add button didn't come back after Remove")
     }
 
     /// 2560x1440, so it gets shrunk. Only 2 seconds, since these Macs can need a minute per second of video.
