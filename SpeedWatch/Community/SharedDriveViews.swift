@@ -71,7 +71,7 @@ struct DriveNumbers: View {
     }
 }
 
-struct DriveCard: View {
+struct PostedDriveCard: View {
     let drive: SharedDrive
     let store: DriveStore
     @State private var reporting = false
@@ -106,7 +106,7 @@ struct DriveCard: View {
             }
             .padding(.leading, 14).padding(.trailing, 6)
 
-            NavigationLink { DriveDetailView(drive: drive, store: store) } label: {
+            NavigationLink { PostedDriveDetail(drive: drive, store: store) } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     RouteTrace(line: drive.line, speeds: drive.speeds)
                         .frame(height: 210).background(Theme.panel)
@@ -169,7 +169,7 @@ struct DriveCard: View {
 }
 
 /// Cards of posted roads. Goes inside a ScrollView.
-struct DriveList: View {
+struct PostedDriveList: View {
     let author: UUID?
     @State private var store: DriveStore
 
@@ -182,7 +182,7 @@ struct DriveList: View {
         LazyVStack(spacing: 26) {
             if let p = store.problem { Text(p).font(.subheadline).foregroundStyle(.secondary).padding() }
             ForEach(store.drives) { d in
-                DriveCard(drive: d, store: store).task { await store.loadMore(after: d) }
+                PostedDriveCard(drive: d, store: store).task { await store.loadMore(after: d) }
             }
             if store.loading { ProgressView().padding() }
             else if store.loaded && store.drives.isEmpty && store.problem == nil {
@@ -207,7 +207,7 @@ struct RoadsFeedScreen: View {
     var body: some View {
         NavigationStack {
             FeedAgeGate {
-                ScrollView { DriveList(author: nil) }.refreshable { await DriveStore.shared.reload() }
+                ScrollView { PostedDriveList(author: nil) }.refreshable { await DriveStore.shared.reload() }
             }
             .appBackground()
             .navigationBarTitleDisplayMode(.inline)
@@ -227,7 +227,7 @@ struct RoadsFeedScreen: View {
     }
 }
 
-struct DriveDetailView: View {
+struct PostedDriveDetail: View {
     let drive: SharedDrive
     let store: DriveStore
     @State private var at: Double?

@@ -224,7 +224,7 @@ struct PersonProfile: View {
                     Button { sharing = true } label: { Label("Post a drive", systemImage: "plus") }
                         .buttonStyle(.bordered).padding(.bottom, 8).accessibilityIdentifier("postDrive")
                 }
-                DriveList(author: p.id)
+                PostedDriveList(author: p.id)
             }
         }
     }

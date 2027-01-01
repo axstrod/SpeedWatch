@@ -110,7 +110,7 @@ final class PeopleTests: XCTestCase {
         """.utf8))[0]
         XCTAssertEqual(d.when, "Dec 27, 2026")
         XCTAssertEqual(d.profile.last!.mile, 1.38, accuracy: 0.02)
-        XCTAssertEqual(DriveDetailView.runs(d).reduce(0) { $0 + $1.line.count - 1 }, 2, "every stretch is drawn once")
+        XCTAssertEqual(PostedDriveDetail.runs(d).reduce(0) { $0 + $1.line.count - 1 }, 2, "every stretch is drawn once")
         let me: FriendState = try JSONDecoder().decode([FriendState].self, from: Data(#"["friends"]"#.utf8))[0]
         XCTAssertEqual(me, .friends)
     }
