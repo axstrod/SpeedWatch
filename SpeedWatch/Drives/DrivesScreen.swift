@@ -296,6 +296,7 @@ struct VehicleEditor: View {
             if vehicle.kind != .aircraft {
                 VehiclePhotoAndLinkSection(vehicleID: vehicle.id)
             }
+            if vehicle.kind == .car { CarModelSection(vehicle: vehicle) }
             if vehicle.kind == .car || vehicle.kind == .motorcycle {
                 CarSpecsFields(specs: Binding(get: { vehicle.specs ?? CarSpecs() }, set: { vehicle.specs = $0.isEmpty ? nil : $0 }),
                                kind: vehicle.kind, buildSheet: BuildStore.shared.builds.first { $0.vehicleID == vehicle.id })

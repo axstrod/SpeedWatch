@@ -1,0 +1,29 @@
+name: 3D car
+
+# Checks the 3D car screen on one Mac: unit tests, then screenshots.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Garage/CarModel*'
+      - 'SpeedWatch/Resources/Car3D/**'
+      - 'SpeedWatchTests/CarModelTests.swift'
+      - 'SpeedWatchUITests/CarModelUITests.swift'
+      - 'tools/ci/car3d-tests.sh'
+      - '.github/workflows/car3d.yml'
+
+concurrency:
+  group: car3d-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  car3d:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/car3d-tests.sh

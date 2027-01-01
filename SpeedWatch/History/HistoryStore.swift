@@ -112,6 +112,7 @@ final class HistoryStore {
         vehicles.removeAll { $0.id == id }
         CarLink.shared.unpair(id)
         VehiclePhotos.delete(id)
+        CarModels.delete(id)
         for i in trips.indices where trips[i].vehicleID == id { trips[i].vehicleID = nil }
         if defaultVehicleID == id { setDefaultVehicle(vehicles.first?.id) }
         save()
