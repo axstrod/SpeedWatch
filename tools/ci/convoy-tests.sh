@@ -26,9 +26,9 @@ xcodebuild test-without-building -project SpeedWatch.xcodeproj -scheme SpeedWatc
 grep -E "error:|Test Case .*Convoy.*(passed|failed)|Test Case .*failed|Executed [0-9]+ test|TEST .*(SUCCEEDED|FAILED)" convoy.log | sort -u | head -90
 fi
 [ "$PART" != tests ] || exit $status
-# PART=link: opens the app from an invite link again and again, after the age tests like the long run does.
+# PART=link: opens the closed app from an invite link and from a "Drive saved" notification, again and again.
 ONLY=(-only-testing:SpeedWatchUITests/ConvoyUITests)
-[ "$PART" != link ] || ONLY=(-only-testing:SpeedWatchUITests/AgeCheckUITests -only-testing:SpeedWatchUITests/ConvoyUITests/testLinkOpensTheInvite -test-iterations 4)
+[ "$PART" != link ] || ONLY=(-only-testing:SpeedWatchUITests/DriveSummaryUITests/test2_AppClosed -only-testing:SpeedWatchUITests/ConvoyUITests/testLinkOpensTheInvite -test-iterations 8)
 xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
 mkdir -p uishots
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \

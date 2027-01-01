@@ -25,7 +25,11 @@ final class DriveSummaryPresenter {
     /// Page waiting to be shown. RootView shows it once the load-in is over.
     private(set) var pending: Page?
     private(set) var isShowing = false
+    /// Something is open or about to be: nothing else should ask for the screen.
+    var isBusy: Bool { isShowing || pending != nil }
     @ObservationIgnored private var window: UIWindow?
+    @ObservationIgnored private var blocked = true
+    @ObservationIgnored private var retry: Task<Void, Never>?
 
     func open(_ id: UUID) { pending = .drive(id) }
     func openRecap(_ week: String) { pending = .recap(week) }
@@ -33,13 +37,31 @@ final class DriveSummaryPresenter {
 
     /// Shows the waiting drive, or closes the popup when something urgent (the crash countdown) needs the screen.
     func update(splash: Bool, crashAlert: Bool) {
+        blocked = splash || crashAlert
         if crashAlert { close(); return }
-        guard !splash, let page = pending, let scene = Self.scene() else { return }
+        showPending()
+    }
+
+    private func showPending() {
+        retry?.cancel()
+        guard !blocked, let page = pending else { return }
+        // A tap or link that launches the app can get here before its screen is
+        // active, and a popup asked for then may never open. Wait for it.
+        guard let scene = Self.scene() else {
+            retry = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(200))
+                if !Task.isCancelled { self?.showPending() }
+            }
+            return
+        }
         close()
         pending = nil
-        let host = UIHostingController(rootView: DriveSummaryWindowRoot(page: page) { [weak self] in self?.close() })
-        host.view.backgroundColor = .clear
         let w = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: DriveSummaryWindowRoot(
+            page: page,
+            isUp: { [weak w] in w?.rootViewController?.presentedViewController != nil },
+            onClose: { [weak self] in self?.close() }))
+        host.view.backgroundColor = .clear
         w.windowLevel = .normal + 1
         w.backgroundColor = .clear
         w.rootViewController = host
@@ -57,10 +79,8 @@ final class DriveSummaryPresenter {
     }
 
     private static func scene() -> UIWindowScene? {
-        let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return all.first { $0.activationState == .foregroundActive }
-            ?? all.first { $0.activationState == .foregroundInactive }
-            ?? all.first
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive && $0.session.role == .windowApplication }
     }
 }
 
@@ -82,8 +102,10 @@ struct DriveSummaryHost: ViewModifier {
 /// Clear window content that slides the sheet up, with the app's own look.
 private struct DriveSummaryWindowRoot: View {
     let page: DriveSummaryPresenter.Page
+    let isUp: () -> Bool
     let onClose: () -> Void
     @State private var open = false
+    @State private var opened = false
     @State private var look = Appearance.shared
     @State private var night = NightDrive.shared
     @AppStorage("displayMode") private var displayMode: DisplayMode = .dark
@@ -91,8 +113,8 @@ private struct DriveSummaryWindowRoot: View {
     var body: some View {
         Color.clear
             .ignoresSafeArea()
-            .onAppear { open = true }
-            .sheet(isPresented: $open, onDismiss: onClose) {
+            .task { await openSheet() }
+            .sheet(isPresented: $open, onDismiss: { if opened { onClose() } }) {
                 content
                     .tint(look.accent)
                     .fontDesign(look.font.design)
@@ -101,6 +123,23 @@ private struct DriveSummaryWindowRoot: View {
                     .preferredColorScheme(night.isActive ? .dark : look.scheme(for: displayMode))
                     .colorMultiply(night.isActive ? night.multiply : .white)
             }
+    }
+
+    /// SwiftUI can drop a sheet that's asked for while the app is still starting. Ask
+    /// again, and never leave this clear window covering the app with nothing on it.
+    private func openSheet() async {
+        for _ in 0..<8 {
+            open = true
+            for _ in 0..<10 {
+                try? await Task.sleep(for: .milliseconds(100))
+                if isUp() { opened = true; return }
+                if Task.isCancelled { return }
+            }
+            open = false
+            try? await Task.sleep(for: .milliseconds(200))
+            if Task.isCancelled { return }
+        }
+        onClose()
     }
 
     @ViewBuilder

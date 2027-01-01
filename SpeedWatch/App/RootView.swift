@@ -79,8 +79,8 @@ struct RootView: View {
         }
         .sheet(isPresented: $showWelcome) { WelcomeSheet() }
         // Apple's age range: on launch, once nothing else is on screen, never during a drive.
-        .task(id: phase == .active && !showSplash && !showWelcome) {
-            guard phase == .active, !showSplash, !showWelcome else { return }
+        .task(id: phase == .active && !showSplash && !showWelcome && !DriveSummaryPresenter.shared.isBusy) {
+            guard phase == .active, !showSplash, !showWelcome, !DriveSummaryPresenter.shared.isBusy else { return }
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, !AppModel.shared.trip.isActive, AppModel.shared.nav.phase != .navigating else { return }
             await age.requestFromApple()
