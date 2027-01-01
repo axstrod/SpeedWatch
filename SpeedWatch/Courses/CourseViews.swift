@@ -580,7 +580,7 @@ struct CourseDetailView: View {
                     .accessibilityElement(children: .combine)
                 }
             } header: { Text("Your runs") } footer: {
-                Text("Time and top speed stay on this phone. They're never sent or ranked.")
+                Text("This page's time and top speed aren't sent, and CurveCrew never ranks them. Others see speed only if you post the drive with speed on.")
             }
         }
     }

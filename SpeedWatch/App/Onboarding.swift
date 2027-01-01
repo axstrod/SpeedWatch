@@ -96,7 +96,7 @@ struct WelcomeSheet: View {
             row("location.fill", "Location", "Used on your phone to warn about cameras ahead and record drives. \"While Using\" is all it needs: drives keep recording and alerts keep talking with the screen off. \"Always\" is asked for only if you turn on automatic drive detection.")
             row("figure.walk.motion", "Motion", "Optional. Lets drives start recording on their own.")
             row("person.crop.circle.badge.checkmark", "Reports are anonymous", "Meet check-ins and road reports never show who sent them. For check-ins the server checks you're there, then throws your position away.")
-            row("iphone", "Drives stay on your phone", "Drive history, garage and photos are stored on this phone. Delete your account any time in You.")
+            row("iphone", "Drives stay on your phone", "Drive history, garage and photos are stored on this phone unless you post them. Delete your account any time in You.")
             Text("Record drives automatically?").font(.headline).padding(.top, 4)
             ForEach(AutoRecordMode.allCases) { m in
                 Button {

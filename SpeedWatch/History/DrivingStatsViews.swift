@@ -30,7 +30,7 @@ extension DriveDetail.Kind {
 }
 
 enum DrivingText {
-    static let privacy = "Only you see this. It's worked out on this phone and never sent."
+    static let privacy = "Worked out on this phone. Only you see this page. Posting a drive shares its smoothness, and its speed and time if you leave speed on."
 
     static func g(_ v: Double) -> String { String(format: "%.2f g", v) }
     /// 0.35 g is about 8 mph lost or gained every second.

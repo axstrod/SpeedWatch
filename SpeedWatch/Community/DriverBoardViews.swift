@@ -397,7 +397,7 @@ struct MyTopDrivesSection: View {
             }
         } header: { Text("Your top drives") } footer: {
             Text("Tap a drive for its weather, replay and stats. " + (sort == .topSpeed
-                 ? "Only on this phone, never ranked or shared. A record, not a target: drive within the limit and the conditions."
+                 ? "Only on this phone unless you post the drive with speed on, and never ranked. A record, not a target: drive within the limit and the conditions."
                  : "Only on this phone. Nobody else sees this list."))
         }
     }
