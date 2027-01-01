@@ -58,7 +58,12 @@ final class ConvoyUITests: XCTestCase {
             let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
             if ask.exists { ask.tap() }
         }
-        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        let shown = title.waitForExistence(timeout: 20)
+        if !shown {   // what's on screen instead
+            save("convoy-join-missing")
+            print("ON SCREEN\n\(app.debugDescription.prefix(6000))\nON SCREEN END")
+        }
+        XCTAssertTrue(shown)
         XCTAssertTrue(app.buttons["joinConvoy"].exists)
         save("convoy-join")
     }

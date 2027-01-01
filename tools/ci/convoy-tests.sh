@@ -34,6 +34,7 @@ TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
   > ui.log 2>&1 || status=$?
 grep -E "error:|Test Case .*(passed|failed)|Executed [0-9]+ test" ui.log | sort -u | head -30
+sed -n '/^ON SCREEN$/,/^ON SCREEN END$/p' ui.log | head -120
 for f in uishots/*.png; do
   [ -f "$f" ] || continue
   n=$(basename "$f" .png)
