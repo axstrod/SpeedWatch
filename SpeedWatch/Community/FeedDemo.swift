@@ -10,19 +10,19 @@ extension FeedStore {
     static var demo: [FeedPost] {
         [FeedPost(id: id(1), author: id(101), handle: "e30_andre", car: "1991 BMW 318is", scene: "euro",
                   caption: "New coilovers settled in. Road was empty until 7.", photoKey: "demo-e30",
-                  status: "visible", blocked: false, createdAt: ago(125), likes: 48, liked: true, comments: 4),
+                  status: "visible", blocked: false, createdAt: ago(125), likes: 48, liked: true, comments: 4, avatar: "demo-e30"),
          FeedPost(id: id(2), author: id(102), handle: "z06_dana", car: "2008 Chevrolet Corvette Z06", scene: "muscle",
                   roadName: "Tioga Pass Road", caption: "Worth every mile of the drive up.", photoKey: "demo-corvette",
-                  status: "visible", blocked: false, createdAt: ago(300), likes: 112, liked: false, comments: 9),
+                  status: "visible", blocked: false, createdAt: ago(300), likes: 112, liked: false, comments: 9, avatar: "demo-corvette"),
          FeedPost(id: id(3), author: id(103), handle: "mk4_marcus", car: "1994 Toyota Supra", scene: "jdm",
                   caption: "Finally on the new wheels.", photoKey: "demo-supra",
-                  status: "visible", blocked: false, createdAt: ago(900), likes: 86, liked: false, comments: 7),
+                  status: "visible", blocked: false, createdAt: ago(900), likes: 86, liked: false, comments: 7, avatar: "demo-supra"),
          FeedPost(id: id(4), author: id(104), handle: "hatch_wrx", car: "2011 Subaru WRX", scene: "jdm",
                   caption: "Dusty, but the light was right.", photoKey: "demo-wrx",
-                  status: "visible", blocked: false, createdAt: ago(1500), likes: 31, liked: false, comments: 2),
+                  status: "visible", blocked: false, createdAt: ago(1500), likes: 31, liked: false, comments: 2, avatar: "demo-wrx"),
          FeedPost(id: id(5), author: id(105), handle: "miata_mel", car: "2002 Mazda Miata", scene: "jdm",
                   caption: "Shot on film.", photoKey: "demo-miata",
-                  status: "visible", blocked: false, createdAt: ago(2900), likes: 54, liked: false, comments: 3)]
+                  status: "visible", blocked: false, createdAt: ago(2900), likes: 54, liked: false, comments: 3, avatar: "demo-miata")]
     }
 
     static var demoComments: [Comment] {

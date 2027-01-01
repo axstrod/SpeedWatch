@@ -159,7 +159,9 @@ final class PeopleTests: XCTestCase {
     func testFindsTheRoadADriveCovered() throws {
         let s = BayAreaRoads.shared
         let r = try XCTUnwrap(s.roads.filter { s.line($0).count > 60 }.max { $0.lengthMi < $1.lengthMi })
-        let line = s.line(r).map { [$0.latitude, $0.longitude] }
+        // As posted: at most 600 points. The raw line has thousands.
+        let all = s.line(r).map { [$0.latitude, $0.longitude] }
+        let line = DriveCut.thin(all).map { all[$0] }
         XCTAssertEqual(DriveCut.road(line)?.line, r.line)
         XCTAssertNil(DriveCut.road(trip(lat: 40, lng: -100).path))
     }

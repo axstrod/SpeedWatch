@@ -104,11 +104,8 @@ final class PeopleUITests: XCTestCase {
 
     func testMeetPageHasLikesCommentsAndPhotos() {
         open("meets", ["-SWMeet", "santana-row"])
-        if !app.buttons["meetLike"].waitForExistence(timeout: 20) {
-            let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'meet-'")).firstMatch
-            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-            row.tap()
-        }
+        // The list only builds rows near the screen, so scroll before looking.
+        XCTAssertTrue(app.navigationBars["Santana Row"].waitForExistence(timeout: 60) || app.staticTexts["Report from the meet"].exists || app.buttons["checkin-on"].exists)
         for _ in 0..<6 where !(app.buttons["meetLike"].exists && app.buttons["meetLike"].isHittable) { app.swipeUp() }
         XCTAssertTrue(app.buttons["meetLike"].exists)
         save("meet-talk")

@@ -190,8 +190,8 @@ enum DriveCut {
             var inside = 0      // quick check before the slow one
             for q in some where lats.contains(q[0]) && lngs.contains(q[1]) { inside += 1 }
             let longest: Double = best?.lengthMi ?? 0
-            guard inside * 10 >= some.count * 7, r.lengthMi > longest,
-                  CourseMath.share(of: some, near: line, reach: 90) >= 0.7 else { continue }
+            guard inside * 10 >= some.count * 6, r.lengthMi > longest,
+                  CourseMath.share(of: some, near: line, reach: 90) >= 0.6 else { continue }
             best = r
         }
         return best

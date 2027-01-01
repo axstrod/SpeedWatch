@@ -51,6 +51,20 @@ struct RouteTrace: View {
     }
 }
 
+/// What the colours of a road mean.
+struct SpeedKey: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Slower")
+            LinearGradient(colors: stride(from: 0.0, through: 1, by: 0.25).map { SpeedColor.color($0, top: 1) }, startPoint: .leading, endPoint: .trailing)
+                .frame(width: 44, height: 5).clipShape(.capsule)
+            Text("Faster")
+        }
+        .font(.caption2).foregroundStyle(.secondary)
+        .accessibilityElement(children: .ignore).accessibilityLabel("Blue is slower, red is faster")
+    }
+}
+
 /// Distance, top speed, time.
 struct DriveNumbers: View {
     let drive: SharedDrive
@@ -118,6 +132,7 @@ struct PostedDriveCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     RouteTrace(line: drive.line, speeds: drive.speeds)
                         .frame(height: 210).background(Theme.panel)
+                        .overlay(alignment: .bottomTrailing) { if drive.speeds != nil { SpeedKey().padding(10) } }
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(verbatim: drive.title).font(.headline)
