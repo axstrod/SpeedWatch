@@ -1,0 +1,35 @@
+name: FasTrak tolls
+
+# Unit tests and pictures of the FasTrak tolls layer.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Map/TollLayer.swift'
+      - 'SpeedWatch/Resources/tolls.california.json'
+      - 'SpeedWatchTests/TollTests.swift'
+      - 'SpeedWatchUITests/TollUITests.swift'
+      - 'tools/ci/toll-tests.sh'
+      - '.github/workflows/tolls.yml'
+
+concurrency:
+  group: tolls-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tolls:
+    runs-on: macos-26-intel   # the Macs that are usually free
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, shots]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.4.app
+      - run: tools/ci/toll-tests.sh
