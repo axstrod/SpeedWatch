@@ -91,6 +91,16 @@ struct GarageScreen: View {
                         }
                     }
                     .accessibilityIdentifier("garageOBD")
+                    NavigationLink { SimScreen() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sim drives").font(.headline)
+                                Text("Your racing game live on your phone, lap replays and gameplay videos.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("garageSim")
                     NavigationLink { ApexScreen() } label: { ApexCard() }
                         .accessibilityIdentifier("garageApex")
                     NavigationLink { PremiumGate(.coach) { CornerCoachIntro() } } label: { CoachGarageCard() }
@@ -134,6 +144,10 @@ struct GarageScreen: View {
             .navigationDestination(isPresented: Binding(get: { showDebug != nil }, set: { if !$0 { showDebug = nil } })) {
                 switch showDebug {
                 case "obd": PremiumGate(.obd) { OBDScreen() }
+                #if DEBUG
+                case "simreplay": SimDebugReplay()
+                #endif
+                case "sim": SimScreen()
                 case "badges": ChallengesScreen()
                 case "leaderboard", "mydrives", "rankcard", "drivedetail", "drivereplay", "replaynight", "replayrain", "replayroute", "topdrives", "drivemoments", "stopsigns", "recap", "recapend": DriverBoardDebug(which: showDebug ?? "")
                 case "clubs": ClubsScreen()
