@@ -2,8 +2,19 @@ import XCTest
 
 /// The 3D car screen: the sample car, a car of your own, and a file that isn't a model.
 final class CarModelUITests: XCTestCase {
+    private static var answered = false
+
+    /// Answers the location question once, so it doesn't cover the 3D view.
     private func launch(_ demo: String) -> XCUIApplication {
         let app = XCUIApplication()
+        if !Self.answered {
+            app.launchArguments = ["-SWTab", "drive"]
+            app.launch()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+            if allow.waitForExistence(timeout: 120) { allow.tap(); sleep(3) }
+            app.terminate()
+            Self.answered = true
+        }
         app.launchArguments = ["-SWTab", "garage", "-SWGarage", "model3d", "-SWModelDemo", demo]
         app.launch()
         return app
@@ -42,7 +53,7 @@ final class CarModelUITests: XCTestCase {
 
     func testOtherFilesAreExplained() {
         let app = launch("bad")
-        XCTAssertTrue(app.alerts["Can't use that file"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.alerts["Can't use that file"].waitForExistence(timeout: 90))
         save("model3d-bad")
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(app.staticTexts["Sample car"].waitForExistence(timeout: 120))

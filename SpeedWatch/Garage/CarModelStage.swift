@@ -21,6 +21,11 @@ final class CarModelStage: NSObject {
     @ObservationIgnored private var isUp = false
     /// Goes up when the web view is replaced, so SwiftUI shows the new one.
     private(set) var generation = 0
+    /// Goes up when the view closed by itself (often just iOS taking memory back in the background)
+    /// and the car should be opened again.
+    private(set) var reopen = 0
+    @ObservationIgnored private var crashes: [Date] = []
+    @ObservationIgnored private var showing = false
 
     func makeWeb() -> WKWebView {
         if let web { return web }
@@ -56,11 +61,24 @@ final class CarModelStage: NSObject {
     private func waitUntilUp() async -> Bool {
         if isUp { return true }
         _ = makeWeb()
+        let giveUp = Task { try? await Task.sleep(for: .seconds(60)); if !Task.isCancelled { wake(false) } }
+        defer { giveUp.cancel() }
         return await withCheckedContinuation { started.append($0) }
     }
 
     /// Shows a model file. Returns what the view learned about it, or nil with `phase` saying why.
+    /// If the view closes while it opens the file, it tries once more before blaming the file.
     func show(_ file: URL, place: String, adjust: CarModels.Adjust?) async -> Report? {
+        showing = true
+        defer { showing = false }
+        let before = generation
+        if let r = await attempt(file, place: place, adjust: adjust) { return r }
+        try? await Task.sleep(for: .milliseconds(400))   // the news that the view closed can come a moment later
+        guard generation != before, !Task.isCancelled else { return nil }
+        return await attempt(file, place: place, adjust: adjust)
+    }
+
+    private func attempt(_ file: URL, place: String, adjust: CarModels.Adjust?) async -> Report? {
         phase = .loading; tapped = nil
         guard await waitUntilUp() else { fail(nil); return nil }
         files.model = file
@@ -134,9 +152,17 @@ final class CarModelStage: NSObject {
 
     /// The view ran out of memory. Start a fresh one, without the file that did it.
     fileprivate func crashed() {
+        guard web != nil else { return }
         close()
-        phase = .failed("That model needs more memory than this phone has. Pick a simpler one, or the version with 1K textures.")
         generation += 1
+        crashes = crashes.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+        if crashes.count > 1 {
+            phase = .failed("That model needs more memory than this phone has. Pick a simpler one, or the version with 1K textures.")
+        } else if !showing {
+            phase = .starting; reopen += 1
+        } else {
+            phase = .loading
+        }
     }
 
     /// Breaks the loop between the web view and this object.

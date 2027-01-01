@@ -95,6 +95,7 @@ struct CarModelScreen: View {
             guard hasModel, let t = stage.tapped else { return }
             flush(); paintIndex = t.index; color = Color(hex: t.color) ?? color
         }
+        .onChange(of: stage.reopen) { _, _ in Task { await open() } }
         .onDisappear { flush(); stage.close() }
     }
 
