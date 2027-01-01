@@ -10,6 +10,7 @@ on:
       - 'SpeedWatchTests/CarModelTests.swift'
       - 'SpeedWatchUITests/CarModelUITests.swift'
       - 'tools/ci/car3d-tests.sh'
+      - 'tools/car3d/sketchfab.html'
       - '.github/workflows/car3d.yml'
 
 concurrency:

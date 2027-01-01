@@ -5,7 +5,7 @@ final class CarModelUITests: XCTestCase {
     private static var answered = false
 
     /// Answers the location question once, so it doesn't cover the 3D view.
-    private func launch(_ demo: String) -> XCUIApplication {
+    private func launch(_ demo: String, _ more: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         if !Self.answered {
             app.launchArguments = ["-SWTab", "drive"]
@@ -15,7 +15,7 @@ final class CarModelUITests: XCTestCase {
             app.terminate()
             Self.answered = true
         }
-        app.launchArguments = ["-SWTab", "garage", "-SWGarage", "model3d", "-SWModelDemo", demo]
+        app.launchArguments = ["-SWTab", "garage", "-SWGarage", "model3d", "-SWModelDemo", demo] + more
         app.launch()
         return app
     }
@@ -89,5 +89,29 @@ final class CarModelUITests: XCTestCase {
         sleep(30)   // drawing a big picture keeps a slow Mac busy
         save("sketchfab-credit")
         app.buttons["Use as this car's photo"].tap()
+    }
+
+    /// Apple's sign-in window, our return page (served by the test Mac) and the way back into the app.
+    /// The login is made up, so Sketchfab itself then turns it down, and the app has to say so.
+    func testSketchfabLoginComesBackToTheApp() throws {
+        guard let page = ProcessInfo.processInfo.environment["SKETCHFAB_PAGE"] else { throw XCTSkip("no page to log in on") }
+        let app = launch("none", ["-SWSketchfabPage", page])
+        let find = app.descendants(matching: .any)["carModelFind"].firstMatch
+        XCTAssertTrue(find.waitForExistence(timeout: 120)); find.tap()
+        let first = app.buttons["sketchfabModel"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 90)); first.tap()
+        let add = app.buttons["sketchfabAdd"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        XCTAssertEqual(add.label, "Log in to Sketchfab and add")
+        add.tap()
+        let go = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
+        XCTAssertTrue(go.waitForExistence(timeout: 60), "Apple asks before the login window opens")
+        go.tap()
+        let alert = app.alerts["That didn't work"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 120), "the login came back and Sketchfab was asked for the file")
+        XCTAssertTrue(alert.staticTexts["Your Sketchfab login ran out. Log in again to download."].exists)
+        save("sketchfab-login-refused")
+        alert.buttons["OK"].tap()
+        XCTAssertEqual(add.label, "Log in to Sketchfab and add", "the refused login is forgotten")
     }
 }

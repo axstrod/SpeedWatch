@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+// Sketchfab sends the login back in the part after "#", which never reaches our server.
+// Take it out of the address bar at once, then hand it to the app.
+var back = location.hash || (location.search ? '#' + location.search.slice(1) : '');
+history.replaceState(null, '', '/sketchfab');
+var app = back.length > 1 ? 'curvecrew-sketchfab://login' + back : '';
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Sketchfab login | CurveCrew</title>
+<link rel="icon" href="/img/icon-48.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<div class="top"><div class="wrap"><h1>Back to CurveCrew</h1>
+<p id="say">This page finishes the Sketchfab login for the CurveCrew app. To use it, open your car in the app's Garage and tap Find a free model on Sketchfab.</p>
+<p><a id="go" style="color:#ffb799;display:none" href="#">Go back to the app</a></p></div></div>
+</main>
+<script>
+if (app) {
+  document.getElementById('say').textContent = 'If the app didn’t open by itself, tap the link below.';
+  var go = document.getElementById('go'); go.href = app; go.style.display = 'inline';
+  location.replace(app);
+}
+</script>
+</body>
+</html>

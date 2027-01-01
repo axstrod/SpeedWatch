@@ -28,9 +28,12 @@ fi
 [ "$PART" != tests ] || exit $status
 xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
 mkdir -p uishots
+# Our return page for the Sketchfab login, as curvecrew.com will serve it.
+python3 tools/car3d/return-page.py 8123 & PAGE=$!
+trap 'kill $PAGE 2>/dev/null' EXIT
 run_ui() {
   ui=0
-  TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
+  TEST_RUNNER_SKETCHFAB_PAGE="http://localhost:8123/sketchfab" TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
     -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
     -parallel-testing-enabled NO -only-testing:SpeedWatchUITests/CarModelUITests \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \

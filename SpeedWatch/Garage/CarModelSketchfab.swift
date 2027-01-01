@@ -12,7 +12,15 @@ enum Sketchfab {
     static let returnPage = "https://curvecrew.com/sketchfab"
     static let returnScheme = "curvecrew-sketchfab"
 
-    static var isOn: Bool { !clientID.isEmpty || isDemo }
+    static var isOn: Bool { !clientID.isEmpty || isDemo || testPage != nil }
+    /// Screen tests: a page on the Mac that answers like our return page does after a login.
+    static var testPage: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "SWSketchfabPage")
+        #else
+        nil
+        #endif
+    }
     /// Screen tests: real search, but no login, and the sample car instead of the download.
     static var isDemo: Bool {
         #if DEBUG
@@ -136,6 +144,7 @@ enum Sketchfab {
     }
 
     static func loginURL(state: String) -> URL {
+        if let testPage, let u = URL(string: testPage + "#access_token=not-a-real-login&token_type=Bearer&expires_in=2592000&state=" + state) { return u }
         var c = URLComponents(string: "https://sketchfab.com/oauth2/authorize/")!
         c.queryItems = [.init(name: "response_type", value: "token"), .init(name: "client_id", value: clientID),
                         .init(name: "redirect_uri", value: returnPage), .init(name: "state", value: state),
