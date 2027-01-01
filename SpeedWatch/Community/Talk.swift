@@ -150,8 +150,10 @@ struct MeetTalkSection: View {
                     .buttonStyle(.borderless)
                     .accessibilityLabel("\(count?.likes ?? 0) likes\(count?.liked == true ? ", you like this" : "")").accessibilityIdentifier("meetLike")
                     Spacer()
-                    Button { posting = true } label: { Label("Post a photo", systemImage: "camera") }
-                        .buttonStyle(.borderless).accessibilityIdentifier("meetPhoto")
+                    if FeedSwitch.on {
+                        Button { posting = true } label: { Label("Post a photo", systemImage: "camera") }
+                            .buttonStyle(.borderless).accessibilityIdentifier("meetPhoto")
+                    }
                 }
                 // On this row, not the Section, which would hand them to every row.
                 .task { await load() }
@@ -161,7 +163,7 @@ struct MeetTalkSection: View {
                     Label("\(count?.comments ?? 0) comments", systemImage: "bubble.left")
                 }
                 .accessibilityIdentifier("meetComments")
-                if !photos.posts.isEmpty {
+                if FeedSwitch.on && !photos.posts.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(photos.posts) { p in
@@ -186,7 +188,7 @@ struct MeetTalkSection: View {
         // Loading must not ask for an age: this shows on every meet.
         guard AgeCheck.shared.bracket != nil else { return }
         if let c: [TalkCount] = try? await people.get("talk_counts", ["p_refs": [ref]]) { count = c.first }
-        if (count?.photos ?? 0) > 0 { await photos.reload() }
+        if FeedSwitch.on, (count?.photos ?? 0) > 0 { await photos.reload() }
     }
 
     private func like() {

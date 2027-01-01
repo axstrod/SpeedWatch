@@ -1,6 +1,6 @@
 import XCTest
 
-/// Feed, comments, posting and review with made-up photos (no server).
+/// The feed is hidden in the app; -SWFeed YES shows it here. Feed, comments, posting and review with made-up photos (no server).
 final class FeedUITests: XCTestCase {
     private let app = XCUIApplication()
     override func setUp() { continueAfterFailure = false }
@@ -12,7 +12,7 @@ final class FeedUITests: XCTestCase {
     }
 
     private func open(_ age: Int?) {
-        app.launchArguments = ["-SWTab", "feed", "-SWFeedDemo", "YES", "-myScenes", "jdm"] + (age.map { ["-SWAge", String($0)] } ?? [])
+        app.launchArguments = ["-SWTab", "feed", "-SWFeed", "YES", "-SWFeedDemo", "YES", "-myScenes", "jdm"] + (age.map { ["-SWAge", String($0)] } ?? [])
         // The simulator can read the test bundle, so the app shows real photos without carrying them.
         app.launchEnvironment["SWFeedPhotos"] = Bundle(for: FeedUITests.self).resourcePath ?? ""
         app.launch()

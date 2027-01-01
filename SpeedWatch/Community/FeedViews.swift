@@ -1,15 +1,31 @@
 import PhotosUI
 import SwiftUI
 
-/// First tab: the photo feed, posted roads and the meets, side by side.
+/// The photo feed is hidden in 1.3 (John, January 1, 2027). Turning it on again also
+/// needs the website, App Store and privacy texts and the paid Supabase plan.
+/// Photos on roads and photo spots, there since 1.0, don't depend on this.
+enum FeedSwitch {
+    static var on: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "SWFeed")      // -SWFeed YES, for the feed's own tests
+        #else
+        return false
+        #endif
+    }
+}
+
+/// First tab: the photo feed (when it's on), posted roads and the meets, side by side.
 struct SocialScreen: View {
     enum Page: String { case feed, roads, meets }
     static let key = "socialPage"
-    @AppStorage(SocialScreen.key) private var page: Page = .feed
+    @AppStorage(SocialScreen.key) private var page: Page = FeedSwitch.on ? .feed : .meets
+
+    /// Phones that had the feed remember it as the open page.
+    static func shown(_ p: Page, feedOn: Bool = FeedSwitch.on) -> Page { p == .feed && !feedOn ? .meets : p }
 
     var body: some View {
         Group {
-            switch page {
+            switch Self.shown(page) {
             case .feed: FeedScreen()
             case .roads: RoadsFeedScreen()
             case .meets: MeetsScreen()
@@ -30,18 +46,18 @@ struct SocialScreen: View {
     }
 }
 
-/// Feed | Roads | Meets, in the middle of the navigation bar of both pages.
+/// Feed | Roads | Meets, in the middle of the navigation bar of every page.
 struct SocialPicker: View {
-    @AppStorage(SocialScreen.key) private var page: SocialScreen.Page = .feed
+    @AppStorage(SocialScreen.key) private var page: SocialScreen.Page = FeedSwitch.on ? .feed : .meets
 
     var body: some View {
-        Picker("Show", selection: $page) {
-            Text("Feed").tag(SocialScreen.Page.feed)
+        Picker("Show", selection: Binding(get: { SocialScreen.shown(page) }, set: { page = $0 })) {
+            if FeedSwitch.on { Text("Feed").tag(SocialScreen.Page.feed) }
             Text("Roads").tag(SocialScreen.Page.roads)
             Text("Meets").tag(SocialScreen.Page.meets)
         }
         .pickerStyle(.segmented)
-        .frame(width: 205)
+        .frame(width: FeedSwitch.on ? 205 : 150)
         .accessibilityIdentifier("socialPicker")
     }
 }
@@ -92,7 +108,7 @@ struct FeedAgeGate<Content: View>: View {
             if age == .under13 { UnderThirteenNotice() } else { content() }
         } else {
             ContentUnavailableView {
-                Label("The feed is for people 13 and older", systemImage: "person.3")
+                Label("This is for people 13 and older", systemImage: "person.3")
             } description: {
                 Text("Tell us your birth year to see it. We only ask once.")
             } actions: {
@@ -554,7 +570,7 @@ struct FeedPostSheet: View {
     @State private var preparing = false
     @State private var caption = ""
     @State private var car = HistoryStore.shared.vehicles.first { $0.id == HistoryStore.shared.defaultVehicleID }?.feedName ?? ""
-    @State private var scene = MyScenes.current.first
+    @State private var scene = FeedSwitch.on ? MyScenes.current.first : nil
     @State private var road: AreaRoad?
     @State private var posting = false
     @State private var problem: String?
@@ -619,10 +635,12 @@ struct FeedPostSheet: View {
                             LabeledContent { Text(road?.name ?? "None") } label: { Label("Road", systemImage: "road.lanes.curved.right") }
                         }
                     }
-                    Picker(selection: $scene) {
-                        Text("None").tag(CarScene?.none)
-                        ForEach(CarScene.allCases) { Text($0.title).tag(Optional($0)) }
-                    } label: { Label("Scene", systemImage: "person.2") }
+                    if FeedSwitch.on {
+                        Picker(selection: $scene) {
+                            Text("None").tag(CarScene?.none)
+                            ForEach(CarScene.allCases) { Text($0.title).tag(Optional($0)) }
+                        } label: { Label("Scene", systemImage: "person.2") }
+                    }
                 } footer: {
                     Text("Everyone in the app can see your handle, photo and whatever you add here. Leave the road off if it's near home.")
                 }

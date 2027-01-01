@@ -38,6 +38,14 @@ final class FeedTests: XCTestCase {
         XCTAssertEqual(FeedStore.merged([p], [p]).count, 1)
     }
 
+    /// Hidden in 1.3: a phone that remembers the feed gets Meets instead.
+    @MainActor func testHiddenFeedOpensMeets() {
+        XCTAssertFalse(FeedSwitch.on)
+        XCTAssertEqual(SocialScreen.shown(.feed, feedOn: false), .meets)
+        XCTAssertEqual(SocialScreen.shown(.roads, feedOn: false), .roads)
+        XCTAssertEqual(SocialScreen.shown(.feed, feedOn: true), .feed)
+    }
+
     /// Reading needs an age; reporting, John's reviews and the photo check never wait for one.
     func testFeedCallsFollowTheAgeRules() {
         XCTAssertEqual(AgeNeed.of("rest/v1/rpc/feed", method: "POST").verdict(nil), .ask)
