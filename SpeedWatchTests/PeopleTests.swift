@@ -7,7 +7,7 @@ final class PeopleTests: XCTestCase {
 
     /// A drive straight north from `lat`, one point every 0.00027 degrees (30 m).
     private func trip(lat: Double = 37.0, lng: Double = -121.9, points: Int = 600, step: Double = 2, top: Double = 60, start: Date? = nil) -> TripRecord {
-        let path = (0..<points).map { [lat + Double($0) * 0.00027, lng, Double($0) * step] }
+        let path = (0..<points).map { (i: Int) -> [Double] in [lat + Double(i) * 0.00027, lng, Double(i) * step] }
         return TripRecord(start: start ?? t0, end: t0.addingTimeInterval(Double(points) * step), miles: Double(points) * 30 / 1609.344,
                           startLat: lat, startLng: lng, endLat: path.last![0], endLng: lng, maxSpeedMph: top, path: path)
     }

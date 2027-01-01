@@ -40,10 +40,14 @@ struct RouteTrace: View {
         guard let la = line.map({ $0[0] }).min(), let lb = line.map({ $0[0] }).max(),
               let na = line.map({ $0[1] }).min(), let nb = line.map({ $0[1] }).max() else { return [] }
         let k = cos((la + lb) / 2 * .pi / 180)
-        let w = max((nb - na) * k, 1e-6), h = max(lb - la, 1e-6)
+        let w = CGFloat(max((nb - na) * k, 1e-6)), h = CGFloat(max(lb - la, 1e-6))
         let s = min((size.width - inset * 2) / w, (size.height - inset * 2) / h)
         let ox = (size.width - w * s) / 2, oy = (size.height - h * s) / 2
-        return line.map { CGPoint(x: ox + ($0[1] - na) * k * s, y: oy + (lb - $0[0]) * s) }
+        return line.map { (p: [Double]) -> CGPoint in
+            let x: CGFloat = ox + CGFloat((p[1] - na) * k) * s
+            let y: CGFloat = oy + CGFloat(lb - p[0]) * s
+            return CGPoint(x: x, y: y)
+        }
     }
 }
 
@@ -55,12 +59,16 @@ struct DriveNumbers: View {
             stat(String(format: "%.1f", drive.miles), "miles")
             if let t = drive.topMph { stat("\(t)", "top mph") }
             if let s = drive.seconds {
-                stat("\(Int((drive.miles / max(Double(s), 1) * 3600).rounded()))", "average mph")
+                stat(Self.average(drive.miles, s), "average mph")
                 stat(formatDuration(Double(s)), "time")
             }
             if drive.topMph == nil { Text("Speed not shared").font(.caption).foregroundStyle(.secondary).padding(.top, 8) }
             Spacer(minLength: 0)
         }
+    }
+    static func average(_ miles: Double, _ seconds: Int) -> String {
+        let hours = Double(max(seconds, 1)) / 3600
+        return String(format: "%.0f", miles / hours)
     }
     private func stat(_ v: String, _ l: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -312,7 +320,8 @@ struct PostedDriveDetail: View {
         func band(_ i: Int) -> Int { min(5, Int(s[i] / top * 6)) }
         var out: [(line: [CLLocationCoordinate2D], color: Color)] = [], from = 0
         for i in c.indices.dropFirst() where i == c.count - 1 || band(i) != band(from) {
-            out.append((Array(c[from...i]), SpeedColor.color((Double(band(from)) + 0.5) / 6 * top, top: top)))
+            let mph: Double = (Double(band(from)) + 0.5) / 6 * top
+            out.append((line: Array(c[from...i]), color: SpeedColor.color(mph, top: top)))
             from = i
         }
         return out

@@ -126,8 +126,10 @@ enum DriveCut {
         let timed = piece.allSatisfy { $0.count > 2 } && piece.last![2] > piece.first![2]
         let speeds = timed ? Self.speeds(piece, cap: t.maxSpeedMph) : nil
         let keep = thin(piece)
-        return Result(line: keep.map { [(piece[$0][0] * 1e5).rounded() / 1e5, (piece[$0][1] * 1e5).rounded() / 1e5] },
-                      speeds: speeds.map { s in keep.map { s[$0].rounded() } },
+        func round5(_ v: Double) -> Double { (v * 1e5).rounded() / 1e5 }
+        let line: [[Double]] = keep.map { (i: Int) -> [Double] in [round5(piece[i][0]), round5(piece[i][1])] }
+        let shown: [Double]? = speeds.map { s in keep.map { (i: Int) -> Double in s[i].rounded() } }
+        return Result(line: line, speeds: shown,
                       miles: bestM / 1609.344,
                       seconds: timed ? Int(piece.last![2] - piece.first![2]) : nil)
     }
@@ -147,7 +149,9 @@ enum DriveCut {
     /// At most 600 points: some evenly spaced (for speed), the rest where the road bends.
     static func thin(_ p: [[Double]], to limit: Int = maxPoints) -> [Int] {
         guard p.count > limit else { return Array(p.indices) }
-        let even = stride(from: 0.0, to: Double(p.count - 1), by: Double(p.count - 1) / Double(limit / 2 - 1)).map { Int($0) } + [p.count - 1]
+        let last = p.count - 1, step = Double(last) / Double(limit / 2 - 1)
+        var even = [last]
+        for x in stride(from: 0.0, to: Double(last), by: step) { even.append(Int(x)) }
         var reach = 4.0
         while true {
             let all = Set(even).union(bends(p, reach: reach))
@@ -176,14 +180,18 @@ enum DriveCut {
     static func road(_ line: [[Double]], store: BayAreaRoads = .shared) -> AreaRoad? {
         guard let s = line.map({ $0[0] }).min(), let n = line.map({ $0[0] }).max(),
               let w = line.map({ $0[1] }).min(), let e = line.map({ $0[1] }).max() else { return nil }
+        let lats = (s - 0.002)...(n + 0.002), lngs = (w - 0.002)...(e + 0.002)
         var best: AreaRoad?
         for r in store.roads {
             let c = store.line(r)
             guard c.count > 1 else { continue }
             let step = max(1, c.count / 24)
-            let some = stride(from: 0, to: c.count, by: step).map { [c[$0].latitude, c[$0].longitude] }
-            guard some.filter({ $0[0] >= s - 0.002 && $0[0] <= n + 0.002 && $0[1] >= w - 0.002 && $0[1] <= e + 0.002 }).count * 10 >= some.count * 7,
-                  r.lengthMi > best?.lengthMi ?? 0, CourseMath.share(of: some, near: line, reach: 90) >= 0.7 else { continue }
+            let some: [[Double]] = stride(from: 0, to: c.count, by: step).map { (i: Int) -> [Double] in [c[i].latitude, c[i].longitude] }
+            var inside = 0      // quick check before the slow one
+            for q in some where lats.contains(q[0]) && lngs.contains(q[1]) { inside += 1 }
+            let longest: Double = best?.lengthMi ?? 0
+            guard inside * 10 >= some.count * 7, r.lengthMi > longest,
+                  CourseMath.share(of: some, near: line, reach: 90) >= 0.7 else { continue }
             best = r
         }
         return best

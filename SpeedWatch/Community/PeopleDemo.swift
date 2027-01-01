@@ -65,15 +65,16 @@ extension DriveStore {
         let picks = store.roads.filter { store.line($0).count > 60 && $0.lengthMi > 5 }.sorted { $0.twisty > $1.twisty }.prefix(3)
         let who: [(Int, String, String, String)] = [(101, "e30_andre", "1991 BMW 318is", "demo-e30"), (103, "mk4_marcus", "1994 Toyota Supra", "demo-supra"),
                                                     (102, "z06_dana", "2008 Chevrolet Corvette Z06", "demo-corvette")]
-        return zip(picks, who).enumerated().map { n, p in
+        return zip(picks, who).enumerated().map { (n, p) -> SharedDrive in
             let c = store.line(p.0).map { [$0.latitude, $0.longitude] }
             let line = DriveCut.thin(c, to: 300).map { c[$0] }
             let speeds = demoSpeeds(line)
-            let top = Int(speeds.max() ?? 0) + 2
+            let top = Int(speeds.max() ?? 0) + 2, time = Int(p.0.lengthMi / 31 * 3600)
+            let posted = Date().addingTimeInterval(Double(-n * 9000 - 4000))
             return SharedDrive(id: PeopleStore.demoID(800 + n), author: PeopleStore.demoID(p.1.0), handle: p.1.1, avatar: p.1.3, title: p.0.name,
                                roadID: p.0.id, kind: "car", car: p.1.2, miles: p.0.lengthMi, drivenOn: "2026-12-2\(6 - n)", line: line,
-                               speeds: n == 2 ? nil : speeds, topMph: n == 2 ? nil : top, seconds: n == 2 ? nil : Int(p.0.lengthMi / 31 * 3600),
-                               smooth: 88, audience: "everyone", status: "visible", createdAt: Date().addingTimeInterval(Double(-n * 9000 - 4000)),
+                               speeds: n == 2 ? nil : speeds, topMph: n == 2 ? nil : top, seconds: n == 2 ? nil : time,
+                               smooth: 88, audience: "everyone", status: "visible", createdAt: posted,
                                likes: 41 - n * 12, liked: n == 1, comments: 3)
         }
     }
@@ -99,7 +100,13 @@ extension DriveStore {
             if turn > .pi { turn = 2 * .pi - turn }
             return max(17, 44 - turn * 40)
         }
-        for _ in 0..<3 { v = v.indices.map { i in (v[max(0, i - 1)] + v[i] * 2 + v[min(v.count - 1, i + 1)]) / 4 } }
+        for _ in 0..<3 {
+            let w = v
+            for i in w.indices {
+                let before: Double = w[max(0, i - 1)], after: Double = w[min(w.count - 1, i + 1)]
+                v[i] = (before + w[i] * 2 + after) / 4
+            }
+        }
         return v.map { $0.rounded() }
     }
 }
