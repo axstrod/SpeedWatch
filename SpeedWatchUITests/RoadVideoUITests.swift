@@ -62,9 +62,10 @@ final class RoadVideoUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "addRoadVideo").firstMatch.waitForExistence(timeout: 30))
     }
 
+    /// 2560x1440, so it gets shrunk. Only 2 seconds, since these Macs can need a minute per second of video.
     func test1_FromAFile() throws {
         let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("SpeedWatchTests/road-clip.mp4").path
+            .appendingPathComponent("SpeedWatchTests/road-clip-short.mp4").path
         app.launchArguments = ["-SWTab", "roads", "-SWRoad", "rd-h9", "-SWSlowControls", "YES", "-SWRoadVideoFile", clip]
         app.launch()
         if !app.buttons["saveRoadVideo"].waitForExistence(timeout: 60) { _ = find("addRoadVideo") }

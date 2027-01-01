@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [unit, ui]
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[ui]') && '["ui"]' || '["unit","ui"]') }}   # [ui] in the commit: the flow only
     env:
       PART: ${{ matrix.part }}
     steps:
