@@ -24,6 +24,7 @@ struct RoadDetailView: View {
                                isStateHighway: road.seed.ref?.hasPrefix("CA-") ?? false, watchID: "road:" + road.id, watchName: road.name)
             } header: { Text("Is it good right now?") }
             HazardSection(road: road)
+            RoadVideoSection(key: "road:" + road.id, name: road.name)
             Section {
                 NavigationLink { PhotoWallView(title: road.name, roadID: road.id) } label: {
                     Label("Photos and threads from this road", systemImage: "photo.stack")

@@ -30,6 +30,7 @@ struct BriefingView: View {
             } else {
                 HStack { ProgressView(); Text("Planning the route…").foregroundStyle(.secondary) }
             }
+            RoadVideoSection(key: RoadVideo.key(route), name: route.name)
             OfflinePackRow(route: route)
             LeaderboardSection(route: route)
             Section("Stops") {

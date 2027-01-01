@@ -366,6 +366,13 @@ struct CourseDetailView: View {
         if case .published(let p) = source { return p.id }
         return course?.serverID
     }
+    /// Your own drive keeps its video when you publish it.
+    private var videoKey: String {
+        switch source {
+        case .saved(let id): "course:" + id.uuidString
+        case .published(let p): "course:" + (store.records.first { $0.serverID == p.id }?.id ?? p.id).uuidString
+        }
+    }
     private var isMine: Bool {
         if case .saved = source { return true }
         return published?.author.uuidString.lowercased() == Community.shared.api.session?.userID.lowercased()
@@ -376,6 +383,7 @@ struct CourseDetailView: View {
             if let c = course {
                 overview(c)
                 driveSection(c)
+                RoadVideoSection(key: videoKey, name: c.name)
                 if let id = serverID { boardSection(id) } else { publishSection(c) }
                 runsSection(c)
             } else if failed {
@@ -410,7 +418,7 @@ struct CourseDetailView: View {
             Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog("Delete this drive?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { if let c = course { store.delete(id: c.id); dismiss() } }
+            Button("Delete", role: .destructive) { if let c = course { RoadVideoStore.shared.delete(videoKey); store.delete(id: c.id); dismiss() } }
         }
         .confirmationDialog("Stop publishing?", isPresented: $confirmUnpublish, titleVisibility: .visible) {
             Button("Stop publishing", role: .destructive) { Task { await unpublish() } }

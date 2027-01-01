@@ -21,6 +21,8 @@ struct RoadsScreen: View {
     @State private var path = NavigationPath()
     @State private var showPicker = false
     @State private var previewing: SavedRoute?
+    @State private var watching: RoadVideo?
+    @State private var videos = RoadVideoStore.shared
     @AppStorage("roadsMapStyle") private var mapStyle: BaseMap = .standard
     @AppStorage("roadsListCollapsed") private var listCollapsed = false
 
@@ -98,6 +100,7 @@ struct RoadsScreen: View {
             .fullScreenCover(item: $previewing) { r in
                 RoutePreviewScreen(route: r, initialMode: previewMode)
             }
+            .fullScreenCover(item: $watching) { RoadVideoScreen(video: $0) }
             .sheet(isPresented: $showPicker) {
                 if Premium.isActive {
                     DrivePickerView(origin: origin) { c, name in AppRouter.shared.drive(to: c, name: name) }
@@ -228,6 +231,12 @@ struct RoadsScreen: View {
         .accessibilityIdentifier("roadsPanelToggle")
     }
 
+    private var previewLabel: some View {
+        Label("Preview", systemImage: "play.circle.fill")
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity)
+    }
+
     private var list: some View {
         List {
             if store.isDeriving {
@@ -337,10 +346,15 @@ struct RoadsScreen: View {
                                 NavigationLink(value: t) { RouteTile(route: t, roads: store) }
                                     .buttonStyle(.plain)
                                     .accessibilityIdentifier("routeTemplate")
-                                Button { previewing = t } label: {
-                                    Label("Preview", systemImage: "play.circle.fill")
-                                        .font(.subheadline.weight(.semibold))
-                                        .frame(maxWidth: .infinity)
+                                Group {
+                                    if let v = videos.videos[RoadVideo.key(t)] {
+                                        Menu {
+                                            Button("Your video", systemImage: "video") { watching = v }
+                                            Button("3D preview", systemImage: "view.3d") { previewing = t }
+                                        } label: { previewLabel }
+                                    } else {
+                                        Button { previewing = t } label: { previewLabel }
+                                    }
                                 }
                                 .buttonStyle(.bordered)
                                 .accessibilityLabel("Preview \(t.name)")
