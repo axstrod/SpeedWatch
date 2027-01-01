@@ -40,7 +40,7 @@ USER CONTENT
 Rules allow no objectionable content or abusive users. A word filter checks text, messages included. Profiles, messages, drives, comments and photos can be reported, and people blocked. Content reported by several people is hidden automatically. We review reports within 24 hours. Contact: support@curvecrew.com
 
 AI
-Car spotting and Describe your drive send a photo or question to Claude by Anthropic, after asking permission. Off switch: Garage > person button > Privacy.
+Car spotting, Describe your drive and the check on photos posted to a road or photo spot send a photo, caption or question to Claude by Anthropic, after asking permission. For the photo check, the user can choose a person instead. Off switch: Garage > person button > Privacy.
 
 CRASH ALERT
 Off by default. After a detected crash the user has 30 seconds to cancel, then the app contacts the person they chose, or opens a ready-to-send message. It does not call 911. Garage > person button > Crash detection and SOS > "Test the alert" sends nothing.

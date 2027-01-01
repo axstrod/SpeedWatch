@@ -9,7 +9,7 @@ The App Store page showed eleven types on 2027-01-01: Precise Location, Coarse L
 - **Emails or Text Messages**, because friends and convoys can message each other through our server. Apple says to declare in-app private messaging under this type.
 - **Contacts**, because our server keeps who is friends with whom. Apple's definition includes a social graph. The app never reads the phone's address book.
 
-Already covered: posted drives with speed (Precise Location, Other User Content, Other Usage Data), bios and comments (Other User Content), likes (Other Usage Data). Not collected, because they stay on the phone: Sim drives, 3D car files, own road videos, tolls, trails, replays, age.
+Already covered: photos checked by AI before others see them (Photos or Videos, Other User Content), posted drives with speed (Precise Location, Other User Content, Other Usage Data), bios and comments (Other User Content), likes (Other Usage Data). Not collected, because they stay on the phone: Sim drives, 3D car files, own road videos, tolls, trails, replays, age.
 
 Definitions: https://developer.apple.com/app-store/app-privacy-details/
 
@@ -134,7 +134,7 @@ Privacy policy: https://curvecrew.com/privacy
 CurveCrew is independent. It is not affiliated with the City of San José, FasTrak, Sketchfab, any game maker or any agency.
 ```
 
-## Notes for Apple's reviewer (3,647 of 4,000 bytes)
+## Notes for Apple's reviewer (3,767 of 4,000 bytes)
 
 ```
 NEW IN 1.3
@@ -174,7 +174,7 @@ USER CONTENT
 Rules allow no objectionable content or abusive users. A word filter checks text, messages included. Profiles, messages, drives, comments and photos can be reported, and people blocked. Content reported by several people is hidden automatically. We review reports within 24 hours. Contact: support@curvecrew.com
 
 AI
-Car spotting and Describe your drive send a photo or question to Claude by Anthropic, after asking permission. Off switch: Garage > person button > Privacy.
+Car spotting, Describe your drive and the check on photos posted to a road or photo spot send a photo, caption or question to Claude by Anthropic, after asking permission. For the photo check, the user can choose a person instead. Off switch: Garage > person button > Privacy.
 
 CRASH ALERT
 Off by default. After a detected crash the user has 30 seconds to cancel, then the app contacts the person they chose, or opens a ready-to-send message. It does not call 911. Garage > person button > Crash detection and SOS > "Test the alert" sends nothing.
@@ -182,6 +182,6 @@ Off by default. After a detected crash the user has 30 seconds to cancel, then t
 
 ## Before 1.3 is sent
 
-- The build hides the photo feed, and meet comments and profiles still work. If a screen still opens it, change the reviewer note and the privacy text.
+- The build includes the hidden photo feed (claude/project-thread-netxlf dbc3b52 or later) and the two new types in PrivacyInfo.xcprivacy.
 - Sim drives hadn't been tried with the real game when this was written. If it fails, remove its three mentions (What's New, description, reviewer note 6).
 - The website's 1.3 privacy page and /join page must be live before 1.3 goes on sale.
