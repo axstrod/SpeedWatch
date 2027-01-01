@@ -3,6 +3,11 @@ name: Convoy gaps
 # Quick check of the convoy distances and heads-ups, with two screenshots.
 on:
   workflow_dispatch:
+    inputs:
+      link:
+        description: Only open an invite link again and again
+        type: boolean
+        default: false
   push:
     paths:
       - 'SpeedWatch/Community/Clubs.swift'
@@ -28,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests, shots]
+        part: ${{ fromJSON(inputs.link && '["link"]' || '["tests","shots"]') }}
     env:
       PART: ${{ matrix.part }}
     steps:
