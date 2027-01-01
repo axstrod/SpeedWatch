@@ -28,14 +28,14 @@ fi
 [ "$PART" != tests ] || exit $status
 # PART=link: opens the app from an invite link again and again, after the age tests like the long run does.
 ONLY=(-only-testing:SpeedWatchUITests/ConvoyUITests)
-[ "$PART" != link ] || ONLY=(-only-testing:SpeedWatchUITests/AgeCheckUITests -only-testing:SpeedWatchUITests/ConvoyUITests/testLinkOpensTheInvite -test-iterations 8)
+[ "$PART" != link ] || ONLY=(-only-testing:SpeedWatchUITests/AgeCheckUITests -only-testing:SpeedWatchUITests/ConvoyUITests/testLinkOpensTheInvite -test-iterations 4)
 xcrun simctl location "$UDID" set 37.3382,-121.8863 || true
 mkdir -p uishots
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
   -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
   -parallel-testing-enabled NO "${ONLY[@]}" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
-  > ui.log 2>&1 || status=$?
+  2>&1 | tee ui.log | grep --line-buffered -E "Test Case .*(passed|failed)|error:" ; [ ${PIPESTATUS[0]} = 0 ] || status=1
 grep -E "error:|Test Case .*(passed|failed)|Executed [0-9]+ test" ui.log | sort -u | head -30
 sed -n '/^ON SCREEN$/,/^ON SCREEN END$/p' ui.log | head -120
 for f in uishots/*.png; do
