@@ -1,5 +1,5 @@
 name: People
-# run 5
+# run 6
 
 # Profiles, friends, messages, posted roads: database rules on Linux, the app on Macs.
 on:
@@ -35,7 +35,7 @@ jobs:
         include:
           - { part: unit, only: '' }
           - { part: shots, only: 'PeopleUITests' }
-          # Last, once the rest passes: { part: shots, only: 'FeedUITests ConvoyUITests YouPageUITests AgeCheckUITests' }
+          - { part: shots, only: 'FeedUITests ConvoyUITests YouPageUITests AgeCheckUITests' }
     env:
       PART: ${{ matrix.part }}
       ONLY: ${{ matrix.only }}
