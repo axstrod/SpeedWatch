@@ -204,7 +204,6 @@ struct RideReviewSheet: View {
     let ride: BikeRide
     @Environment(\.dismiss) private var dismiss
     @State private var bc = BikeCommunity.shared
-    @State private var store = BikeStore.shared
     @State private var share = true
     @State private var ratings: [String: Int] = [:]
     @State private var condition: TrailCondition?
@@ -213,7 +212,9 @@ struct RideReviewSheet: View {
     @State private var error: String?
     @State private var needsProfile = false
 
-    private var trails: [BikeTrail] { ride.trailIDs.compactMap { store.trail($0) } }
+    private var trails: [BikeTrail] { ride.trailIDs.compactMap(RideTrails.find) }
+    /// Tracks can only be shared around UCSC for now; reviews work everywhere.
+    private var canShare: Bool { BikeRideMath.shareable(ride.points).count > 1 }
 
     var body: some View {
         NavigationStack {
@@ -238,10 +239,12 @@ struct RideReviewSheet: View {
                     Section("Anything riders should know?") {
                         TextField("Optional", text: $text, axis: .vertical).lineLimit(2...6)
                     }
-                    Section {
-                        Toggle("Share this ride with riders", isOn: $share)
-                    } footer: {
-                        Text("Only the part inside the trail area is shared, and the first and last 300 m are cut off so nobody can see where you started or parked.")
+                    if canShare {
+                        Section {
+                            Toggle("Share this ride with riders", isOn: $share)
+                        } footer: {
+                            Text("Only the part inside the trail area is shared, and the first and last 1,000 ft are cut off so nobody can see where you started or parked.")
+                        }
                     }
                 }
                 if let error { Text(error).foregroundStyle(.red).font(.caption) }
@@ -267,7 +270,7 @@ struct RideReviewSheet: View {
             try await bc.community.ensureSignedIn()
             guard bc.community.profile != nil else { needsProfile = true; return }
             var rideID = ride.uploadedID
-            if share, rideID == nil { rideID = try await bc.upload(ride) }
+            if share, canShare, rideID == nil { rideID = try await bc.upload(ride) }
             for t in trails {
                 let r = ratings[t.id] ?? 0
                 guard r > 0 || condition != nil || !text.trimmingCharacters(in: .whitespaces).isEmpty else { continue }

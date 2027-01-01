@@ -1,0 +1,54 @@
+name: Bike trails
+
+# The California trails pages: unit tests and pictures.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SpeedWatch/Bike/**'
+      - 'SpeedWatch/Resources/trails.california.json'
+      - 'SpeedWatchTests/CATrailsTests.swift'
+      - 'tools/ci/trails-shots.sh'
+      - '.github/workflows/bike-trails.yml'
+
+concurrency:
+  group: bike-trails-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Two jobs side by side, so slow Macs don't keep the pictures waiting for every test in the app.
+  trails:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel]   # the one kind that starts right away
+        part: [trails and pictures, all unit tests]
+    name: ${{ matrix.part }} (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26.4*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "${XC:-$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)}"
+          xcodebuild -version
+      - name: Unit tests
+        env:
+          ONLY: ${{ matrix.part == 'all unit tests' && 'SpeedWatchTests' || 'SpeedWatchTests/CATrailsTests' }}
+        timeout-minutes: 75
+        run: |
+          # Say how far the build is every few minutes, so a stall shows where it happened.
+          touch unit.log
+          (while sleep 240; do echo "$(date -u +%H:%M) $(wc -l < unit.log) lines: $(tail -1 unit.log | cut -c1-160)"; done) &
+          tools/ci/unit-tests.sh; s=$?
+          kill %1 2>/dev/null; exit $s
+      - name: Compile errors
+        if: ${{ failure() || cancelled() }}
+        run: grep -E "error:" unit.log | sort -u | head -30; tail -40 unit.log | cut -c1-300
+      - name: Pictures
+        if: ${{ !cancelled() && matrix.part == 'trails and pictures' }}
+        run: tools/ci/trails-shots.sh

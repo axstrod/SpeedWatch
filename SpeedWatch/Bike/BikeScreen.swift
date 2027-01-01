@@ -1,9 +1,11 @@
 import MapKit
 import SwiftUI
 
-/// The Bike tab: the UCSC mountain bike network. Map first, then the trail
-/// list, rankings and info (trailheads, loops, your rides).
-struct BikeScreen: View {
+/// The UCSC mountain bike network. Map first, then the trail list, rankings and
+/// info (trailheads, loops, your rides). Opens from the Bike tab's place menu.
+struct UCSCTrailsScreen: View {
+    var leave: () -> Void
+
     enum Mode: String, CaseIterable, Identifiable {
         case map = "Map", list = "Trails", rankings = "Rankings", info = "Info"
         var id: Self { self }
@@ -43,6 +45,12 @@ struct BikeScreen: View {
             .appBackground()
             .navigationTitle("UCSC trails")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: leave) { Label("California", systemImage: "chevron.left").labelStyle(.titleAndIcon) }
+                        .accessibilityIdentifier("bikeCalifornia")
+                }
+            }
             .navigationDestination(for: BikeTrail.self) { t in
                 if BikePass.shared.isUnlocked(t) { BikeTrailDetail(trail: t, store: store) } else { BikeLockedView(trail: t) }
             }

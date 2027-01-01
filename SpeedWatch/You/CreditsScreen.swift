@@ -115,6 +115,12 @@ enum DataCredits {
             Source(name: "© ESA WorldCover project 2021", what: "Forest, farmland and towns. Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. CC BY 4.0, adapted.",
                    link: ("CC BY 4.0", ccBy)),
         ]),
+        Group(title: "Bike and dirt trails", sources: [
+            Source(name: "© OpenStreetMap contributors, trails", what: "Trail lines, names, difficulty and bike access across California. The app's trail list is shared under the same Open Database License.",
+                   link: ("Copyright and license", osm)),
+            Source(name: "US Forest Service, trails", what: "Trails open to bikes, and the motor vehicle use maps for dirt bikes."),
+            Source(name: "Bureau of Land Management, trails", what: "Trails open to bikes and dirt bikes on BLM land."),
+        ]),
         Group(title: "Weather, closures and elevation", sources: [
             Source(name: "National Weather Service", what: "Forecasts, and the weather during your drives."),
             Source(name: "Caltrans", what: "Road closures and chain controls."),

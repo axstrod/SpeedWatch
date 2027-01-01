@@ -2,7 +2,7 @@ import MapKit
 import StoreKit
 import SwiftUI
 
-/// Five tabs: Social (photo feed and meets), Twisties (roads and runs), Drive, Bike (UCSC trails), Garage.
+/// Five tabs: Social (photo feed and meets), Twisties (roads and runs), Drive, Bike (California trails), Garage.
 /// You (profile and settings) opens from the person button in Garage.
 /// Opens on Drive so the first thing on a cold start is a usable map.
 struct RootView: View {
