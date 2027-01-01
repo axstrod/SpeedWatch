@@ -356,9 +356,11 @@ def associated_domains():
     """Lets curvecrew.com links open the app. Only adds the capability; the app's
     entitlement and the site's apple-app-site-association file do the rest."""
     # The filter also matches longer ids, such as the widgets'.
-    ids = [b["id"] for b in get("/v1/bundleIds", filter__identifier=BUNDLE, limit=50)["data"] if b["attributes"]["identifier"] == BUNDLE]
-    if not ids:
+    mine = [b for b in get("/v1/bundleIds", filter__identifier=BUNDLE, limit=50)["data"] if b["attributes"]["identifier"] == BUNDLE]
+    if not mine:
         raise ApiError("no App ID " + BUNDLE)
+    ids = [b["id"] for b in mine]
+    print("the link file must name:", f"{mine[0]['attributes'].get('seedId')}.{BUNDLE}")
 
     def on():
         return "ASSOCIATED_DOMAINS" in [c["attributes"]["capabilityType"] for c in get(f"/v1/bundleIds/{ids[0]}/bundleIdCapabilities")["data"]]
