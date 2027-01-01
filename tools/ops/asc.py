@@ -10,6 +10,7 @@
   asc.py associated-domains           let curvecrew.com links open the app (turns on one App ID capability)
   asc.py lifetime-codes               two free Lifetime codes for John, one use each; shows them if they exist
   asc.py year-code                    one free year code for one person, ends without charging; shows it if it exists
+  asc.py month-code, month-code-off   the same, for a free month
   asc.py year-code-off                expire the unused codes of that batch; redeemed ones stay valid
   asc.py lifetime-codes-off           expire the unused codes of that batch; redeemed ones stay valid
   asc.py us-only                      sell the app and its products in the United States only
@@ -417,32 +418,42 @@ def lifetime_codes():
     raise ApiError("the codes aren't ready yet; run this again")
 
 
-def yearly():
+def plan_of(period):
     for g in get(f"/v1/apps/{app_id()}/subscriptionGroups", limit=20)["data"]:
         for x in get(f"/v1/subscriptionGroups/{g['id']}/subscriptions", limit=50)["data"]:
-            if x["attributes"]["subscriptionPeriod"] == "ONE_YEAR":
+            if x["attributes"]["subscriptionPeriod"] == period:
                 return x
-    raise ApiError("no yearly plan")
+    raise ApiError(f"no {period} plan")
 
 
 YEAR_OFFER = "Free year, one person"
+MONTH_OFFER = "Free month, one person"
 
 
-def year_offer(plan):
-    return next((o for o in get(f"/v1/subscriptions/{plan['id']}/offerCodes", limit=50)["data"] if o["attributes"]["name"] == YEAR_OFFER), None)
+def offer_named(plan, name):
+    return next((o for o in get(f"/v1/subscriptions/{plan['id']}/offerCodes", limit=50)["data"] if o["attributes"]["name"] == name), None)
 
 
 def year_code():
-    """John asked for one on 2026-12-30: a free year for one person that ends without charging.
-    Apple makes at least 500 codes at a time, so this makes one batch and shows one."""
-    plan = yearly()
+    """John asked for one on 2026-12-30: a free year for one person that ends without charging."""
+    free_code("ONE_YEAR", YEAR_OFFER)
+
+
+def month_code():
+    """John asked for one on 2027-01-01: a free month for one person that ends without charging."""
+    free_code("ONE_MONTH", MONTH_OFFER)
+
+
+def free_code(period, name):
+    """Apple makes at least 500 codes at a time, so this makes one batch and shows one."""
+    plan = plan_of(period)
     print("plan:", plan["attributes"]["productId"], plan["attributes"]["state"])
-    offer = year_offer(plan)
+    offer = offer_named(plan, name)
     if not offer:
         offer = call("POST", "/v1/subscriptionOfferCodes", {
             "data": {"type": "subscriptionOfferCodes",
-                     "attributes": {"name": YEAR_OFFER, "customerEligibilities": ["NEW", "EXISTING", "EXPIRED"],
-                                    "offerEligibility": "REPLACE_INTRO_OFFERS", "duration": "ONE_YEAR", "offerMode": "FREE_TRIAL",
+                     "attributes": {"name": name, "customerEligibilities": ["NEW", "EXISTING", "EXPIRED"],
+                                    "offerEligibility": "REPLACE_INTRO_OFFERS", "duration": period, "offerMode": "FREE_TRIAL",
                                     "numberOfPeriods": 1, "autoRenewEnabled": False},
                      "relationships": {"subscription": {"data": {"type": "subscriptions", "id": plan["id"]}},
                                        "prices": {"data": [{"type": "subscriptionOfferCodePrices", "id": "${usa}"}]}}},
@@ -451,8 +462,8 @@ def year_code():
     where = f"/v1/subscriptionOfferCodes/{offer['id']}"
     settings = get(where)["data"]["attributes"]
     print("offer settings:", json.dumps(settings))
-    if settings.get("autoRenewEnabled") is not False or settings["offerMode"] != "FREE_TRIAL" or settings["duration"] != "ONE_YEAR":
-        raise ApiError("the offer isn't a free year that ends by itself; no code made")
+    if settings.get("autoRenewEnabled") is not False or settings["offerMode"] != "FREE_TRIAL" or settings["duration"] != period:
+        raise ApiError("the offer isn't a free plan that ends by itself; no code made")
     batches = get(where + "/oneTimeUseCodes")["data"]
     if not batches:
         batches = [call("POST", "/v1/subscriptionOfferCodeOneTimeUseCodes", {"data": {
@@ -477,8 +488,16 @@ def year_code():
 
 
 def year_code_off():
+    free_code_off("ONE_YEAR", YEAR_OFFER)
+
+
+def month_code_off():
+    free_code_off("ONE_MONTH", MONTH_OFFER)
+
+
+def free_code_off(period, name):
     """Expire the unused codes of that batch. Apple: people who already redeemed one aren't affected."""
-    where = f"/v1/subscriptionOfferCodes/{year_offer(yearly())['id']}/oneTimeUseCodes"
+    where = f"/v1/subscriptionOfferCodes/{offer_named(plan_of(period), name)['id']}/oneTimeUseCodes"
     [batch] = get(where)["data"]
     if batch["attributes"]["active"]:
         update("subscriptionOfferCodeOneTimeUseCodes", batch["id"], {"active": False})
@@ -821,7 +840,7 @@ def screenshots(folder):
     print(f"Uploaded {len(new_ids)} pictures, removed {len(old_ids)} old ones")
 
 
-COMMANDS = {"associated-domains": associated_domains, "year-code": year_code, "year-code-off": year_code_off, "review-draft": review_draft, "review-submit": review_submit,
+COMMANDS = {"associated-domains": associated_domains, "year-code": year_code, "year-code-off": year_code_off, "month-code": month_code, "month-code-off": month_code_off, "review-draft": review_draft, "review-submit": review_submit,
             "plans-picture": plans_picture, "product-names": product_names, "free-download": free_download, "us-only": us_only, "listing": listing, "status": status, "crashes": crashes, "select-build": select_build, "new-version": new_version, "lifetime-codes": lifetime_codes, "lifetime-codes-off": lifetime_codes_off,
             "manual-release": lambda: release_type("MANUAL"),
             "auto-release": lambda: release_type("AFTER_APPROVAL"), "screenshots": screenshots}
