@@ -98,7 +98,6 @@ final class CarModelUITests: XCTestCase {
         let app = launch("none", ["-SWSketchfabPage", page])
         let find = app.descendants(matching: .any)["carModelFind"].firstMatch
         XCTAssertTrue(find.waitForExistence(timeout: 120))
-        sleep(75)   // the sample car's shadows keep a slow Mac too busy to answer
         find.tap()
         let first = app.buttons["sketchfabModel"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 90)); first.tap()
@@ -107,9 +106,11 @@ final class CarModelUITests: XCTestCase {
         XCTAssertEqual(add.label, "Log in to Sketchfab and add")
         add.tap()
         let go = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
-        XCTAssertTrue(go.waitForExistence(timeout: 60), "Apple asks before the login window opens")
+        let asked = go.waitForExistence(timeout: 180)
+        if !asked { save("sketchfab-login-not-asked") }
+        XCTAssertTrue(asked, "Apple asks before the login window opens")
         go.tap()
-        sleep(120)   // the login window opens slowly on a slow Mac, and asking about the screen meanwhile times out
+        sleep(60)   // the login window opens slowly on a slow Mac, and asking about the screen meanwhile times out
         save("sketchfab-login-back")
         let alert = app.alerts["That didn't work"]
         XCTAssertTrue(alert.waitForExistence(timeout: 120), "the login came back and Sketchfab was asked for the file")

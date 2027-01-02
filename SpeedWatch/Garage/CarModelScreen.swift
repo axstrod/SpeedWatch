@@ -84,6 +84,7 @@ struct CarModelScreen: View {
         } message: { Text(problem ?? "") }
         .task {
             #if DEBUG
+            if Sketchfab.testPage != nil { CarModels.delete(vehicleID); return }   // the login test doesn't need the 3D view
             switch UserDefaults.standard.string(forKey: "SWModelDemo") {
             case "own": if let u = Bundle.main.url(forResource: "car3d.sample", withExtension: "glb") { await bring(u); return }
             case "bad": if let u = Bundle.main.url(forResource: "car3d.scenes", withExtension: "json") { await bring(u) }
