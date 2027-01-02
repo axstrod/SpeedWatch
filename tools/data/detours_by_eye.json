@@ -1,0 +1,32 @@
+{
+ "about": "Detours found on aerial photos, for tools/cut_detours.py",
+ "lines": {
+  "ba-jenner-fortross": {
+   "leaves": [
+    38.518453,
+    -123.246445
+   ],
+   "back": [
+    38.518475,
+    -123.24644
+   ]
+  },
+  "ba-tomales-bay": {
+   "leaves": [
+    38.159898,
+    -122.894435
+   ],
+   "back": [
+    38.15999,
+    -122.89432
+   ]
+  },
+  "sv-canada": {
+   "leaves": [
+    37.484632,
+    -122.316221
+   ],
+   "back": null
+  }
+ }
+}

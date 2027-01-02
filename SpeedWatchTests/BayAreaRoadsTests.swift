@@ -17,6 +17,23 @@ final class BayAreaRoadsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Double(withLines) / Double(c.roads.count), 0.9, "most roads have a traced line")
     }
 
+    /// The router used to drive to a pin on a side road and back (tools/cut_detours.py takes that out).
+    func testLinesHaveNoDetoursAndMilesMatch() throws {
+        let c = catalog
+        for (id, most) in ["skaggs": 35.0, "butts-canyon": 19.5, "marshall-petaluma": 14, "mt-veeder": 11.5, "sage-canyon": 26, "pierce": 1.3] {
+            let r = try XCTUnwrap(c.roads.first { $0.id == id }, id)
+            XCTAssertLessThan(r.lengthMi, most, id)
+        }
+        for r in c.roads {
+            let line = c.line(r)
+            guard line.count > 1 else { continue }
+            let m = zip(line, line.dropFirst()).reduce(0.0) {
+                $0 + CLLocation(latitude: $1.0.latitude, longitude: $1.0.longitude).distance(from: CLLocation(latitude: $1.1.latitude, longitude: $1.1.longitude))
+            }
+            XCTAssertEqual(m / 1609.344, r.lengthMi, accuracy: 0.1 + r.lengthMi * 0.01, r.id)
+        }
+    }
+
     func testEveryMoodListsTenToTwentyRoads() {
         let c = catalog
         for m in RoadMood.allCases {
