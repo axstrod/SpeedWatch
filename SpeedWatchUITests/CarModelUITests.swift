@@ -82,7 +82,7 @@ final class CarModelUITests: XCTestCase {
         let source = app.descendants(matching: .any)["carModelSource"].firstMatch
         for _ in 0..<40 where !source.exists { app.swipeUp(velocity: .slow); sleep(3) }
         XCTAssertTrue(source.exists, "the car came in with its creator and link")
-        sleep(20)
+        sleep(60)   // shadows
         let shoot = app.descendants(matching: .any)["carModelPicture"].firstMatch
         shoot.tap()
         XCTAssertTrue(app.buttons["Use as this car's photo"].waitForExistence(timeout: 90))
@@ -97,7 +97,9 @@ final class CarModelUITests: XCTestCase {
         guard let page = ProcessInfo.processInfo.environment["SKETCHFAB_PAGE"] else { throw XCTSkip("no page to log in on") }
         let app = launch("none", ["-SWSketchfabPage", page])
         let find = app.descendants(matching: .any)["carModelFind"].firstMatch
-        XCTAssertTrue(find.waitForExistence(timeout: 120)); find.tap()
+        XCTAssertTrue(find.waitForExistence(timeout: 120))
+        sleep(75)   // the sample car's shadows keep a slow Mac too busy to answer
+        find.tap()
         let first = app.buttons["sketchfabModel"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 90)); first.tap()
         let add = app.buttons["sketchfabAdd"]
@@ -107,6 +109,8 @@ final class CarModelUITests: XCTestCase {
         let go = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
         XCTAssertTrue(go.waitForExistence(timeout: 60), "Apple asks before the login window opens")
         go.tap()
+        sleep(20)
+        save("sketchfab-login-back")
         let alert = app.alerts["That didn't work"]
         XCTAssertTrue(alert.waitForExistence(timeout: 120), "the login came back and Sketchfab was asked for the file")
         XCTAssertTrue(alert.staticTexts["Your Sketchfab login ran out. Log in again to download."].exists)

@@ -102,7 +102,7 @@ struct CarModelScreen: View {
             guard hasModel, let t = stage.tapped else { return }
             flush(); paintIndex = t.index; color = Color(hex: t.color) ?? color
         }
-        .onChange(of: stage.reopen) { _, _ in Task { await open() } }
+        .onChange(of: stage.reopen) { _, _ in Task { await open(keepPicture: true) } }
         .onDisappear { flush(); stage.close() }
     }
 
@@ -187,8 +187,9 @@ struct CarModelScreen: View {
     // MARK: Actions
 
     /// Opens the saved model, or the sample car when there is none.
-    private func open() async {
-        picture = nil
+    /// When the view only closed by itself, a picture taken before that is still good.
+    private func open(keepPicture: Bool = false) async {
+        if !keepPicture { picture = nil; usedPhoto = false }
         hasModel = CarModels.has(vehicleID)
         info = hasModel ? CarModels.info(vehicleID) : nil
         place = info?.place.flatMap(CarModelPlace.init) ?? place

@@ -31,11 +31,15 @@ mkdir -p uishots
 # Our return page for the Sketchfab login, as curvecrew.com will serve it.
 python3 tools/car3d/return-page.py 8123 & PAGE=$!
 trap 'kill $PAGE 2>/dev/null' EXIT
+# "[only testA testB]" in the commit message runs just those screen tests again.
+only=()
+for t in $(git log -1 --format=%B | sed -n 's/.*\[only \([A-Za-z0-9 ]*\)\].*/\1/p' | head -1); do only+=("-only-testing:SpeedWatchUITests/CarModelUITests/$t"); done
+[ ${#only[@]} -gt 0 ] || only=(-only-testing:SpeedWatchUITests/CarModelUITests)
 run_ui() {
   ui=0
   TEST_RUNNER_SKETCHFAB_PAGE="http://localhost:8123/sketchfab" TEST_RUNNER_SCREENSHOT_DIR="$PWD/uishots" xcodebuild test-without-building \
     -project SpeedWatch.xcodeproj -scheme SpeedWatch -destination "id=$UDID" -derivedDataPath build \
-    -parallel-testing-enabled NO -only-testing:SpeedWatchUITests/CarModelUITests \
+    -parallel-testing-enabled NO "${only[@]}" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
     > ui.log 2>&1 || ui=$?
 }
