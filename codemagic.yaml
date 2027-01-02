@@ -34,6 +34,23 @@ workflows:
       - taps.log
       - uishots/*.png
 
+  people:
+    # When GitHub's Macs are busy: profiles and messages screens, then the closed
+    # app opened from a convoy link and a notification, again and again.
+    name: CurveCrew people screens
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+    scripts:
+      - name: Profiles, messages and posted roads
+        script: PART=shots tools/ci/people-tests.sh
+      - name: Closed app, opened from a link and a notification
+        script: PART=link tools/ci/convoy-tests.sh
+    artifacts:
+      - ui.log
+      - uishots/*.png
+
   age:
     name: CurveCrew age check
     instance_type: mac_mini_m2
