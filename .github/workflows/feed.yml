@@ -39,7 +39,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [unit, shots, people]   # people: the app as it ships, with the feed hidden
+        # people: the app as it ships, with the feed hidden. "[people only]" in the commit message reruns just that.
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[people only]') && '["people"]' || '["unit","shots","people"]') }}
     env:
       PART: ${{ matrix.part }}
     steps:
