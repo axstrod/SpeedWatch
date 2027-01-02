@@ -1,0 +1,449 @@
+2027-01-02 12:49:57.905786+0000 SpeedWatch[22486:306019] [MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000bbe90>) for <MKCoreLocationProvider: 0x60000351cf20> did fail with error: Error Domain=kCLErrorDomain Code=0 "(null)"
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2027-01-02 12:52:24.288242+0000 SpeedWatch[22486:318616] [connection] nw_read_request_report [C1] Receive failed with error "Can't assign requested address"
+2027-01-02 12:52:24.289068+0000 SpeedWatch[22486:318616] [connection] nw_read_request_report [C1] Receive failed with error "Can't assign requested address"
+2027-01-02 12:52:24.290289+0000 SpeedWatch[22486:318616] [connection] nw_read_request_report [C1] Receive failed with error "Can't assign requested address"
+SpeedWatch USROADS squares=6 failed=false limited=false roads=12 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=12 seconds=0.0
+SpeedWatch USROADS squares=6 failed=false limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=0 failed=true limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=1 seconds=0.0
+2027-01-02 12:56:02.111152+0000 SpeedWatch[36907:339475] [MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x600000028200>) for <MKCoreLocationProvider: 0x600003518b00> did fail with error: Error Domain=kCLErrorDomain Code=0 "(null)"
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+SpeedWatch USROADS squares=6 failed=false limited=false roads=12 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=12 seconds=0.0
+SpeedWatch USROADS squares=6 failed=false limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=0 failed=true limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=1 seconds=0.0
+se '-[SpeedWatchTests.USRoadsTests testLooksFartherOnlyWhenThereAreFewRoads]' passed (0.549 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testNoRoadsFromAnotherStateWhileLoading]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testNoRoadsFromAnotherStateWhileLoading]' passed (0.641 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testParsesARoad]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testParsesARoad]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testReadsTheServersAnswer]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testReadsTheServersAnswer]' passed (0.017 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSouthernCaliforniaSeesOnlyRoadsNearby]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testSouthernCaliforniaSeesOnlyRoadsNearby]' passed (0.508 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSquaresAroundASpot]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testSquaresAroundASpot]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSuggestsMoodsWithMoreRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testSuggestsMoodsWithMoreRoads]' passed (0.599 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testTryAgainAfterNoSignal]' started.
+SpeedWatch USROADS squares=6 failed=false limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=0 failed=true limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=1 seconds=0.0
+Test Case '-[SpeedWatchTests.USRoadsTests testTryAgainAfterNoSignal]' passed (0.030 seconds).
+Test Suite 'USRoadsTests' passed at 2027-01-02 12:54:36.915.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 3.255 (3.326) seconds
+Test Suite 'VoiceModeTests' started at 2027-01-02 12:54:36.932.
+Test Case '-[SpeedWatchTests.VoiceModeTests testCycleAndWhatIsSpoken]' started.
+Test Case '-[SpeedWatchTests.VoiceModeTests testCycleAndWhatIsSpoken]' passed (0.008 seconds).
+Test Suite 'VoiceModeTests' passed at 2027-01-02 12:54:36.948.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.008 (0.016) seconds
+Test Suite 'WeeklyRecapTests' started at 2027-01-02 12:54:36.952.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testAYearOfDrivesIsQuick]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testAYearOfDrivesIsQuick]' passed (1.049 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testBestDriveIsTheSmoothestWithoutSpeeding]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testBestDriveIsTheSmoothestWithoutSpeeding]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testFirstWeekHasNoHistory]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testFirstWeekHasNoHistory]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLateNightDriveGetsItsReminderInTheMorning]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLateNightDriveGetsItsReminderInTheMorning]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLongestDriveStandsInWhenNothingScored]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLongestDriveStandsInWhenNothingScored]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLostGPSIsNotANewRoad]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLostGPSIsNotANewRoad]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNamesARoadOnceMostOfItIsDriven]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNamesARoadOnceMostOfItIsDriven]' passed (0.042 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNotificationTextHasNoPlacesOrSpeeds]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNotificationTextHasNoPlacesOrSpeeds]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRecapNotificationsOpenTheRecap]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRecapNotificationsOpenTheRecap]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRoadsNeverDrivenCount]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRoadsNeverDrivenCount]' passed (0.139 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpeningTheAppNeitherLosesNorRepeatsTheReminder]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpeningTheAppNeitherLosesNorRepeatsTheReminder]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpensOnTheWeekThatIsDone]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpensOnTheWeekThatIsDone]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderIsSundayAtSix]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderIsSundayAtSix]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderWaitsForTheEndOfADrive]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderWaitsForTheEndOfADrive]' passed (0.019 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSafetyComesBeforeSmoothness]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSafetyComesBeforeSmoothness]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSameRoadTwiceInAWeekAndTheWayBackCountOnce]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSameRoadTwiceInAWeekAndTheWayBackCountOnce]' passed (0.019 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipComparesRatesNotCounts]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipComparesRatesNotCounts]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipNamesWhatCostTheMostAndWhere]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipNamesWhatCostTheMostAndWhere]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipStaysQuietWithoutEnoughOrWhenAllIsWell]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipStaysQuietWithoutEnoughOrWhenAllIsWell]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTrendComparesThisWeekWithEarlierOnes]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTrendComparesThisWeekWithEarlierOnes]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeekRunsMondayThroughSundayEvenOnAUSPhone]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeekRunsMondayThroughSundayEvenOnAUSPhone]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeeksStepAcrossClockChanges]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeeksStepAcrossClockChanges]' passed (0.003 seconds).
+Test Suite 'WeeklyRecapTests' passed at 2027-01-02 12:54:38.425.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 1.349 (1.473) seconds
+Test Suite 'WheelzGapsTests' started at 2027-01-02 12:54:38.426.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testAutoRecordModeMigratesOldSwitch]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testAutoRecordModeMigratesOldSwitch]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCarLinkOnlyAllowsPairedStereoOrCarPlay]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCarLinkOnlyAllowsPairedStereoOrCarPlay]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testClusterClock]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testClusterClock]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCrewWeekTotalsAndAlerts]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCrewWeekTotalsAndAlerts]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testGapDetectionAndSplice]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testGapDetectionAndSplice]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatLevelsAndRuns]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatLevelsAndRuns]' passed (0.014 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatmapDrawsASharedRoadOnce]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatmapDrawsASharedRoadOnce]' passed (0.900 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testInaccurateSpeedIsIgnored]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testInaccurateSpeedIsIgnored]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testPairingIsRememberedPerCar]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testPairingIsRememberedPerCar]' passed (0.028 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testRecentDestinationsDedupeAndCap]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testRecentDestinationsDedupeAndCap]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testReviewPromptWaitsForRealUse]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testReviewPromptWaitsForRealUse]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSingleSpeedSpikeIsNotTopSpeed]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSingleSpeedSpikeIsNotTopSpeed]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedRating]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedRating]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedThatDisagreesWithDistanceIsIgnored]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedThatDisagreesWithDistanceIsIgnored]' passed (0.004 seconds).
+Test Suite 'WheelzGapsTests' passed at 2027-01-02 12:54:39.438.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.995 (1.012) seconds
+Test Suite 'SpeedWatchTests.xctest' passed at 2027-01-02 12:54:39.438.
+	 Executed 466 tests, with 0 failures (0 unexpected) in 266.138 (270.128) seconds
+Test Suite 'All tests' passed at 2027-01-02 12:54:39.441.
+	 Executed 466 tests, with 0 failures (0 unexpected) in 266.138 (270.133) seconds
+
+
+*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/SpeedWatch/SpeedWatch/build/Logs/Test/Test-SpeedWatch-2027.01.02_12-45-53-+0000.xcresult
+
+2027-01-02 12:55:56.255120+0000 SpeedWatch[36907:338463] [CameraStore] Loaded 33 of 33 cameras (data 2026-12-08)
+SpeedWatch: CameraStore loaded 33 cameras
+2027-01-02 12:55:56.319625+0000 SpeedWatch[36907:339349] [WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+2027-01-02 12:55:56.359128+0000 SpeedWatch[36907:338463] [Extras] extras: 4 red-light cameras, 329 schools
+2027-01-02 12:55:56.374110+0000 SpeedWatch[36907:339349] [WC] WCSession is not paired
+2027-01-02 12:55:56.598007+0000 SpeedWatch[36907:338463] [plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x600000219e00> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2027-01-02 12:55:56.717468+0000 SpeedWatch[36907:339464] [Generic_deprecated] could not read user kCFPreferencesCurrentUser uid/gid
+2027-01-02 12:55:56.731772+0000 SpeedWatch[36907:339464] [Core] {"msg":"file does not exist... clearing", "file":/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/private/var/Managed Preferences/kCFPreferencesCurrentUser/com.apple.CoreMotion.plist, "error":Error Domain=NSCocoaErrorDomain Code=260 "The file “com.apple.CoreMotion.plist” couldn’t be opened because there is no such file." UserInfo={NSFilePath=/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/private/var/Managed Preferences/kCFPreferencesCurrentUser/com.apple.CoreMotion.plist, NSURL=file:///Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2026.2.simruntime/Contents/Resources/RuntimeRoot/private/var/Managed%20Preferences/kCFPreferencesCurrentUser/com.apple.CoreMotion.plist, NSUnderlyingError=0x600000c21bc0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}}
+SpeedWatch SCENE UIWindowSceneSessionRoleApplication
+SpeedWatch: RoadStore loaded 22 roads, 19 with geometry
+SpeedWatch SHOWS loaded 41 listed events
+2027-01-02 12:56:00.326405+0000 SpeedWatch[36907:338463] [ResourceManifest] Failed to locate resource named "default.csv"
+2027-01-02 12:56:00.449338+0000 SpeedWatch[36907:338463] [API] CAMetalLayer ignoring invalid setDrawableSize width=0.000000 height=0.000000
+2027-01-02 12:56:02.111152+0000 SpeedWatch[36907:339475] [MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x600000028200>) for <MKCoreLocationProvider: 0x600003518b00> did fail with error: Error Domain=kCLErrorDomain Code=0 "(null)"
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2027-01-02 12:56:13.481.
+Test Suite 'SpeedWatchTests.xctest' started at 2027-01-02 12:56:13.483.
+Test Suite 'RoadVideoTests' started at 2027-01-02 12:56:13.484.
+Test Case '-[SpeedWatchTests.RoadVideoTests testMissingFileOrBadListIsSafe]' started.
+Test Case '-[SpeedWatchTests.RoadVideoTests testMissingFileOrBadListIsSafe]' passed (1.132 seconds).
+Test Case '-[SpeedWatchTests.RoadVideoTests testPlanShrinksBigVideosOnly]' started.
+2027-01-02 12:56:14.775809+0000 SpeedWatch[36907:339467] [connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C3] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2027-01-02 12:56:14.776228+0000 SpeedWatch[36907:339467] [connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C3] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2027-01-02 12:56:14.776641+0000 SpeedWatch[36907:339467] [connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2027-01-02 12:56:14.777057+0000 SpeedWatch[36907:339467] [connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C3] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2027-01-02 12:56:14.801322+0000 SpeedWatch[36907:339467] [connection] nw_connection_copy_connected_local_endpoint_block_invoke [C1] ConnecTest Case '-[SpeedWatchTests.RoadVideoTests testPlanShrinksBigVideosOnly]' passed (0.220 seconds).
+tion has no local endpoint
+2027-01-02 12:56:15.096252+0000 SpeedWatch[36907:339467] [connection] nw_connection_copy_connected_local_endpoint_block_invoke [C1] Connection has no local endpoint
+Test Case '-[SpeedWatchTests.RoadVideoTests testRefusesAFileThatIsNotAVideo]' started.
+2027-01-02 12:56:15.365016+0000 SpeedWatch[36907:341246] [] <<< FFR_Movie >>> signalled err=-12848 at <>:6826
+2027-01-02 12:56:15.368168+0000 SpeedWatch[36907:341246] [] <<< FFR_Common >>> signalled err=-12848 at <>:4018
+Test Case '-[SpeedWatchTests.RoadVideoTests testRefusesAFileThatIsNotAVideo]' passed (0.340 seconds).
+Test Case '-[SpeedWatchTests.RoadVideoTests testReplacingAndDeletingLeavesNoFiles]' started.
+Test Case '-[SpeedWatchTests.RoadVideoTests testReplacingAndDeletingLeavesNoFiles]' passed (0.090 seconds).
+Test Case '-[SpeedWatchTests.RoadVideoTests testTemplateAndItsCopyHaveTheirOwnVideos]' started.
+Test Case '-[SpeedWatchTests.RoadVideoTests testTemplateAndItsCopyHaveTheirOwnVideos]' passed (0.006 seconds).
+Test Suite 'RoadVideoTests' passed at 2027-01-02 12:56:15.536.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.787 (2.052) seconds
+Test Suite 'RouteProgressTests' started at 2027-01-02 12:56:15.554.
+Test Case '-[SpeedWatchTests.RouteProgressTests testAnnouncementsInOrderOncePerTier]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testAnnouncementsInOrderOncePerTier]' passed (0.021 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testBearingFollowsTheLine]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testBearingFollowsTheLine]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testBriefGPSJumpDoesNotReroute]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testBriefGPSJumpDoesNotReroute]' passed (0.017 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testDistanceFormatting]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testDistanceFormatting]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testManeuverIcons]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testManeuverIcons]' passed (0.022 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testNoRepeatWhenStationary]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testNoRepeatWhenStationary]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testOffRouteTriggersRerouteAfterThreeFixesWithCooldown]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testOffRouteTriggersRerouteAfterThreeFixesWithCooldown]' passed (0.014 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testOpeningAnnouncementIsNotRepeated]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testOpeningAnnouncementIsNotRepeated]' passed (0.016 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitAtEnds]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitAtEnds]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitMeetsAtCutPoint]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testSplitMeetsAtCutPoint]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RouteProgressTests testTotalLengthAndProjection]' started.
+Test Case '-[SpeedWatchTests.RouteProgressTests testTotalLengthAndProjection]' passed (0.003 seconds).
+Test Suite 'RouteProgressTests' passed at 2027-01-02 12:56:16.030.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.132 (0.476) seconds
+Test Suite 'RunGuideTests' started at 2027-01-02 12:56:16.031.
+Test Case '-[SpeedWatchTests.RunGuideTests testCalloutPan]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCalloutPan]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCleanRunScore]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCleanRunScore]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCornerCalloutsChainAndLead]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCornerCalloutsChainAndLead]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testCountdownUnder300Feet]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testCountdownUnder300Feet]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testFinish]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testFinish]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testGpsLossFreezesAndResumesSilently]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testGpsLossFreezesAndResumesSilently]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testJunctionFarAndNearThenStayOn]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testJunctionFarAndNearThenStayOn]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testMissedTurnRoutesBackToJunction]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testMissedTurnRoutesBackToJunction]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testNoSignalLossWhileStopped]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testNoSignalLossWhileStopped]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testRoadNameParsing]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testRoadNameParsing]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.RunGuideTests testTemplatesAreComplete]' started.
+Test Case '-[SpeedWatchTests.RunGuideTests testTemplatesAreComplete]' passed (0.003 seconds).
+Test Suite 'RunGuideTests' passed at 2027-01-02 12:56:16.081.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.040 (0.050) seconds
+Test Suite 'SimTests' started at 2027-01-02 12:56:16.087.
+Test Case '-[SpeedWatchTests.SimTests testDemoLapLiesOnItsPhoto]' started.
+Test Case '-[SpeedWatchTests.SimTests testDemoLapLiesOnItsPhoto]' passed (0.125 seconds).
+Test Case '-[SpeedWatchTests.SimTests testHelloStopsAtTheEndMark]' started.
+Test Case '-[SpeedWatchTests.SimTests testHelloStopsAtTheEndMark]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.SimTests testLinkTalksToAStandInGame]' started.
+Test Case '-[SpeedWatchTests.SimTests testLinkTalksToAStandInGame]' passed (6.071 seconds).
+Test Case '-[SpeedWatchTests.SimTests testOnlyHomeNetworksAreSearched]' started.
+Test Case '-[SpeedWatchTests.SimTests testOnlyHomeNetworksAreSearched]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.SimTests testPauseTeleportAndRestart]' started.
+Test Case '-[SpeedWatchTests.SimTests testPauseTeleportAndRestart]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.SimTests testRecorderCountsLapsAndDistance]' started.
+Test Case '-[SpeedWatchTests.SimTests testRecorderCountsLapsAndDistance]' passed (0.019 seconds).
+Test Case '-[SpeedWatchTests.SimTests testRequestIsThreeLittleEndianNumbers]' started.
+Test Case '-[SpeedWatchTests.SimTests testRequestIsThreeLittleEndianNumbers]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.SimTests testSamplesSurviveTheFile]' started.
+Test Case '-[SpeedWatchTests.SimTests testSamplesSurviveTheFile]' passed (0.025 seconds).
+Test Case '-[SpeedWatchTests.SimTests testStoreKeepsDrivesAndVideosApartFromRealOnes]' started.
+Test Case '-[SpeedWatchTests.SimTests testStoreKeepsDrivesAndVideosApartFromRealOnes]' passed (0.082 seconds).
+Test Case '-[SpeedWatchTests.SimTests testUpdateReadsBackAndRejectsDamage]' started.
+Test Case '-[SpeedWatchTests.SimTests testUpdateReadsBackAndRejectsDamage]' passed (0.003 seconds).
+Test Suite 'SimTests' passed at 2027-01-02 12:56:22.433.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 6.337 (6.347) seconds
+Test Suite 'SmoothnessTests' started at 2027-01-02 12:56:22.434.
+Test Case '-[SpeedWatchTests.SmoothnessTests testCornersGetScoresAndOverallWeighsTheWorst]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testCornersGetScoresAndOverallWeighsTheWorst]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.SmoothnessTests testFilterRemovesBuzz]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testFilterRemovesBuzz]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.SmoothnessTests testSteadyCornerScoresHigherThanJerkyOne]' started.
+Test Case '-[SpeedWatchTests.SmoothnessTests testSteadyCornerScoresHigherThanJerkyOne]' passed (0.007 seconds).
+Test Suite 'SmoothnessTests' passed at 2027-01-02 12:56:22.775.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.022 (0.340) seconds
+Test Suite 'TollTests' started at 2027-01-02 12:56:22.776.
+Test Case '-[SpeedWatchTests.TollTests testBridgePriceChangesAtMidnightInCalifornia]' started.
+Test Case '-[SpeedWatchTests.TollTests testBridgePriceChangesAtMidnightInCalifornia]' passed (0.114 seconds).
+Test Case '-[SpeedWatchTests.TollTests testEveryPlaceIsDrawnInCalifornia]' started.
+Test Case '-[SpeedWatchTests.TollTests testEveryPlaceIsDrawnInCalifornia]' passed (0.023 seconds).
+Test Case '-[SpeedWatchTests.TollTests testNoPriceOnceItIsUnknown]' started.
+Test Case '-[SpeedWatchTests.TollTests testNoPriceOnceItIsUnknown]' passed (0.039 seconds).
+Test Case '-[SpeedWatchTests.TollTests testReadableText]' started.
+Test Case '-[SpeedWatchTests.TollTests testReadableText]' passed (0.003 seconds).
+Test Suite 'TollTests' passed at 2027-01-02 12:56:22.959.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.178 (0.184) seconds
+Test Suite 'TrafficSignLayerTests' started at 2027-01-02 12:56:22.960.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testBundledSignsDowntown]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testBundledSignsDowntown]' passed (0.694 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testEmptyAreaSaysSo]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testEmptyAreaSaysSo]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testNeverMorePinsThanTheLimit]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testNeverMorePinsThanTheLimit]' passed (0.019 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOffUntilSwitchedOnAndRemembered]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOffUntilSwitchedOnAndRemembered]' passed (0.013 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOnlyTypesWithRecordsGetASwitchAndOnlyChosenOnesShow]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testOnlyTypesWithRecordsGetASwitchAndOnlyChosenOnesShow]' passed (0.014 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testRecordsStackedOnOneSpotAreOnePin]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testRecordsStackedOnOneSpotAreOnePin]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testSameSignInTwoListsShowsOnceButOppositeSidesBothShow]' started.
+Test Case '-[SpeedWatchTests.TrafficSignLayerTests testSameSignInTwoListsShowsOnceButOppositeSidesBothShow]' passed (0.010 seconds).
+Test Suite 'TrafficSignLayerTests' passed at 2027-01-02 12:56:24.094.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.774 (1.134) seconds
+Test Suite 'TrafficTests' started at 2027-01-02 12:56:24.095.
+Test Case '-[SpeedWatchTests.TrafficTests testAsksBeforeEndingWhenUnsure]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testAsksBeforeEndingWhenUnsure]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testHistoryStoreJoinsSplitDrive]' started.
+SpeedWatch HISTORY saved trip 5.0 mi
+SpeedWatch HISTORY joined trip with the previous one, 9.0 mi
+SpeedWatch HISTORY saved trip 9.0 mi
+Test Case '-[SpeedWatchTests.TrafficTests testHistoryStoreJoinsSplitDrive]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testJamDoesNotEndDrive]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testJamDoesNotEndDrive]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testParkingEndsDrive]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testParkingEndsDrive]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TrafficTests testSplitDriveIsStitched]' started.
+Test Case '-[SpeedWatchTests.TrafficTests testSplitDriveIsStitched]' passed (0.002 seconds).
+Test Suite 'TrafficTests' passed at 2027-01-02 12:56:24.146.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.018 (0.051) seconds
+Test Suite 'TripTests' started at 2027-01-02 12:56:24.438.
+Test Case '-[SpeedWatchTests.TripTests testCatalogLoadsAndIsInCalifornia]' started.
+Test Case '-[SpeedWatchTests.TripTests testCatalogLoadsAndIsInCalifornia]' passed (0.025 seconds).
+Test Case '-[SpeedWatchTests.TripTests testDetoursPickNearRoadsAndDirection]' started.
+Test Case '-[SpeedWatchTests.TripTests testDetoursPickNearRoadsAndDirection]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testDuration]' started.
+Test Case '-[SpeedWatchTests.TripTests testDuration]' passed (0.002 seconds).
+Test Case '-[SpeedWatchTests.TripTests testGasPointsCarryMiles]' started.
+Test Case '-[SpeedWatchTests.TripTests testGasPointsCarryMiles]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.TripTests testInsertAndRemoveScenicPair]' started.
+Test Case '-[SpeedWatchTests.TripTests testInsertAndRemoveScenicPair]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.TripTests testLikelyClosed]' started.
+Test Case '-[SpeedWatchTests.TripTests testLikelyClosed]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.TripTests testSamplesAlongLine]' started.
+Test Case '-[SpeedWatchTests.TripTests testSamplesAlongLine]' passed (0.663 seconds).
+Test Case '-[SpeedWatchTests.TripTests testTripStorePersists]' started.
+Test Case '-[SpeedWatchTests.TripTests testTripStorePersists]' passed (0.061 seconds).
+Test Suite 'TripTests' passed at 2027-01-02 12:56:25.214.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.766 (0.775) seconds
+Test Suite 'USRoadsTests' started at 2027-01-02 12:56:25.214.
+Test Case '-[SpeedWatchTests.USRoadsTests testBayAreaKeepsItsRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testBayAreaKeepsItsRoads]' passed (0.851 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testCaltransDistricts]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testCaltransDistricts]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testChangingMoodKeepsTheDownload]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testChangingMoodKeepsTheDownload]' passed (0.338 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testDailyLimitKeepsWhatYouHave]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testDailyLimitKeepsWhatYouHave]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testDownloadsTheWiderAreaOnlyWhenNeeded]' started.
+SpeedWatch USROADS squares=6 failed=false limited=false roads=12 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=12 seconds=0.0
+Test Case '-[SpeedWatchTests.USRoadsTests testDownloadsTheWiderAreaOnlyWhenNeeded]' passed (0.015 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testKeepsSquaresForOffline]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testKeepsSquaresForOffline]' passed (0.009 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testLooksFartherOnlyWhenThereAreFewRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testLooksFartherOnlyWhenThereAreFewRoads]' passed (0.835 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testNoRoadsFromAnotherStateWhileLoading]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testNoRoadsFromAnotherStateWhileLoading]' passed (0.888 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testParsesARoad]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testParsesARoad]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testReadsTheServersAnswer]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testReadsTheServersAnswer]' passed (0.018 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSouthernCaliforniaSeesOnlyRoadsNearby]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testSouthernCaliforniaSeesOnlyRoadsNearby]' passed (1.037 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSquaresAroundASpot]' started.
+Test Case '-[SpeedWatchTests.USRoadsTests testSquaresAroundASpot]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testSuggestsMoodsWithMoreRoads]' started.
+SpeedWatch: BayAreaRoads loaded 112 roads, 112 with lines
+Test Case '-[SpeedWatchTests.USRoadsTests testSuggestsMoodsWithMoreRoads]' passed (1.066 seconds).
+Test Case '-[SpeedWatchTests.USRoadsTests testTryAgainAfterNoSignal]' started.
+SpeedWatch USROADS squares=6 failed=false limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=0 failed=true limited=false roads=1 seconds=0.0
+SpeedWatch USROADS squares=10 failed=false limited=false roads=1 seconds=0.0
+Test Case '-[SpeedWatchTests.USRoadsTests testTryAgainAfterNoSignal]' passed (0.015 seconds).
+Test Suite 'USRoadsTests' passed at 2027-01-02 12:56:30.329.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 5.094 (5.114) seconds
+Test Suite 'VoiceModeTests' started at 2027-01-02 12:56:30.330.
+Test Case '-[SpeedWatchTests.VoiceModeTests testCycleAndWhatIsSpoken]' started.
+Test Case '-[SpeedWatchTests.VoiceModeTests testCycleAndWhatIsSpoken]' passed (0.003 seconds).
+Test Suite 'VoiceModeTests' passed at 2027-01-02 12:56:30.334.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'WeeklyRecapTests' started at 2027-01-02 12:56:30.335.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testAYearOfDrivesIsQuick]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testAYearOfDrivesIsQuick]' passed (1.302 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testBestDriveIsTheSmoothestWithoutSpeeding]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testBestDriveIsTheSmoothestWithoutSpeeding]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testFirstWeekHasNoHistory]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testFirstWeekHasNoHistory]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLateNightDriveGetsItsReminderInTheMorning]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLateNightDriveGetsItsReminderInTheMorning]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLongestDriveStandsInWhenNothingScored]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLongestDriveStandsInWhenNothingScored]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLostGPSIsNotANewRoad]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testLostGPSIsNotANewRoad]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNamesARoadOnceMostOfItIsDriven]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNamesARoadOnceMostOfItIsDriven]' passed (0.040 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNotificationTextHasNoPlacesOrSpeeds]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testNotificationTextHasNoPlacesOrSpeeds]' passed (0.010 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRecapNotificationsOpenTheRecap]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRecapNotificationsOpenTheRecap]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRoadsNeverDrivenCount]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOnlyRoadsNeverDrivenCount]' passed (0.034 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpeningTheAppNeitherLosesNorRepeatsTheReminder]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpeningTheAppNeitherLosesNorRepeatsTheReminder]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpensOnTheWeekThatIsDone]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testOpensOnTheWeekThatIsDone]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderIsSundayAtSix]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderIsSundayAtSix]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderWaitsForTheEndOfADrive]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testReminderWaitsForTheEndOfADrive]' passed (0.073 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSafetyComesBeforeSmoothness]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSafetyComesBeforeSmoothness]' passed (0.006 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSameRoadTwiceInAWeekAndTheWayBackCountOnce]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testSameRoadTwiceInAWeekAndTheWayBackCountOnce]' passed (0.019 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipComparesRatesNotCounts]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipComparesRatesNotCounts]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipNamesWhatCostTheMostAndWhere]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipNamesWhatCostTheMostAndWhere]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipStaysQuietWithoutEnoughOrWhenAllIsWell]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTipStaysQuietWithoutEnoughOrWhenAllIsWell]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTrendComparesThisWeekWithEarlierOnes]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testTrendComparesThisWeekWithEarlierOnes]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeekRunsMondayThroughSundayEvenOnAUSPhone]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeekRunsMondayThroughSundayEvenOnAUSPhone]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeeksStepAcrossClockChanges]' started.
+Test Case '-[SpeedWatchTests.WeeklyRecapTests testWeeksStepAcrossClockChanges]' passed (0.003 seconds).
+Test Suite 'WeeklyRecapTests' passed at 2027-01-02 12:56:32.030.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 1.538 (1.694) seconds
+Test Suite 'WheelzGapsTests' started at 2027-01-02 12:56:32.031.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testAutoRecordModeMigratesOldSwitch]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testAutoRecordModeMigratesOldSwitch]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCarLinkOnlyAllowsPairedStereoOrCarPlay]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCarLinkOnlyAllowsPairedStereoOrCarPlay]' passed (0.003 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testClusterClock]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testClusterClock]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCrewWeekTotalsAndAlerts]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testCrewWeekTotalsAndAlerts]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testGapDetectionAndSplice]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testGapDetectionAndSplice]' passed (0.004 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatLevelsAndRuns]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatLevelsAndRuns]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatmapDrawsASharedRoadOnce]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testHeatmapDrawsASharedRoadOnce]' passed (0.723 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testInaccurateSpeedIsIgnored]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testInaccurateSpeedIsIgnored]' passed (0.022 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testPairingIsRememberedPerCar]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testPairingIsRememberedPerCar]' passed (0.051 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testRecentDestinationsDedupeAndCap]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testRecentDestinationsDedupeAndCap]' passed (0.005 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testReviewPromptWaitsForRealUse]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testReviewPromptWaitsForRealUse]' passed (0.007 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSingleSpeedSpikeIsNotTopSpeed]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSingleSpeedSpikeIsNotTopSpeed]' passed (0.012 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedRating]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedRating]' passed (0.011 seconds).
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedThatDisagreesWithDistanceIsIgnored]' started.
+Test Case '-[SpeedWatchTests.WheelzGapsTests testSpeedThatDisagreesWithDistanceIsIgnored]' passed (0.010 seconds).
+Test Suite 'WheelzGapsTests' passed at 2027-01-02 12:56:33.225.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.881 (1.194) seconds
+Test Suite 'SpeedWatchTests.xctest' passed at 2027-01-02 12:56:33.229.
+	 Executed 115 tests, with 0 failures (0 unexpected) in 17.569 (19.746) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 12:56:33.232.
+	 Executed 115 tests, with 0 failures (0 unexpected) in 17.569 (19.752) seconds
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/SpeedWatch/SpeedWatch/build/Logs/Test/Test-SpeedWatch-2027.01.02_12-45-53-+0000.xcresult
+
+Testing started
