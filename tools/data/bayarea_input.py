@@ -363,7 +363,7 @@ NAMES = {
     "diablo-south": ("Mt Diablo: South Gate Road", "Diablo to the Junction"),
     "morgan-territory": ("Morgan Territory Road", "Clayton to Livermore"),
     "marsh-creek": ("Marsh Creek Road", "Clayton toward Brentwood"),
-    "pinehurst": ("Pinehurst Road", "Moraga through Canyon to Redwood Rd"),
+    "pinehurst": ("Pinehurst Road", "Moraga through Canyon to Skyline Blvd"),
     "redwood-rd": ("Redwood Road", "Castro Valley to Skyline"),
     "grizzly-peak": ("Grizzly Peak Boulevard", "Fish Ranch Rd to Euclid Ave"),
     "skyline-oak": ("Skyline Boulevard (Oakland)", "Redwood Rd to Grizzly Peak"),

@@ -408,7 +408,7 @@
 ],
 "best": "Clear mornings",
 "line": "ba-quimby",
-"length_mi": 6.6,
+"length_mi": 5.7,
 "drive": null
 },
 {
@@ -1303,7 +1303,7 @@
 ],
 "best": "Any time",
 "line": "ba-oldsc",
-"length_mi": 6.8,
+"length_mi": 3.7,
 "drive": null
 },
 {
@@ -1410,7 +1410,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-lucasvalley",
-"length_mi": 12.3,
+"length_mi": 10.3,
 "drive": null
 },
 {
@@ -1437,7 +1437,7 @@
 ],
 "best": "Golden hour",
 "line": "ba-nicasio",
-"length_mi": 8.3,
+"length_mi": 4.4,
 "drive": null
 },
 {
@@ -1464,7 +1464,7 @@
 ],
 "best": "Any time",
 "line": "ba-ptreyes-petaluma",
-"length_mi": 18.6,
+"length_mi": 17.6,
 "drive": null
 },
 {
@@ -1491,7 +1491,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-sfd-west",
-"length_mi": 15.7,
+"length_mi": 14.6,
 "drive": null
 },
 {
@@ -1519,7 +1519,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-panoramic",
-"length_mi": 10.9,
+"length_mi": 9.3,
 "drive": null
 },
 {
@@ -1603,7 +1603,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-shoreline-muir",
-"length_mi": 11.9,
+"length_mi": 11.6,
 "drive": null
 },
 {
@@ -1629,7 +1629,7 @@
 ],
 "best": "Any time",
 "line": "ba-hwy1-olema",
-"length_mi": 14.1,
+"length_mi": 13.7,
 "drive": null
 },
 {
@@ -1684,7 +1684,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-marshall-petaluma",
-"length_mi": 13.4,
+"length_mi": 13.3,
 "drive": null
 },
 {
@@ -1713,7 +1713,7 @@
 ],
 "best": "Clear weekdays",
 "line": "ba-ptreyes-lighthouse",
-"length_mi": 15.8,
+"length_mi": 14.9,
 "drive": null
 },
 {
@@ -1741,7 +1741,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-paradise",
-"length_mi": 6.8,
+"length_mi": 8.5,
 "drive": null
 },
 {
@@ -1855,7 +1855,7 @@
 ],
 "best": "Clear afternoons",
 "line": "ba-coleman-valley",
-"length_mi": 12.5,
+"length_mi": 10.1,
 "drive": null
 },
 {
@@ -1881,7 +1881,7 @@
 ],
 "best": "Warm afternoons",
 "line": "ba-bohemian",
-"length_mi": 9.9,
+"length_mi": 9.8,
 "drive": null
 },
 {
@@ -1910,7 +1910,7 @@
 ],
 "best": "Dry weekdays",
 "line": "ba-fortross-rd",
-"length_mi": 12.9,
+"length_mi": 12.1,
 "drive": null
 },
 {
@@ -1939,7 +1939,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-skaggs",
-"length_mi": 34.4,
+"length_mi": 34.0,
 "drive": null
 },
 {
@@ -1966,7 +1966,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-westside",
-"length_mi": 9.9,
+"length_mi": 9.0,
 "drive": null
 },
 {
@@ -2020,7 +2020,7 @@
 ],
 "best": "Any time",
 "line": "ba-hwy128-alexander",
-"length_mi": 23.7,
+"length_mi": 22.2,
 "drive": null
 },
 {
@@ -2048,7 +2048,7 @@
 ],
 "best": "Clear afternoons",
 "line": "ba-trinity-oakville",
-"length_mi": 12.3,
+"length_mi": 10.7,
 "drive": null
 },
 {
@@ -2074,7 +2074,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-hwy12-moon",
-"length_mi": 19.9,
+"length_mi": 18.8,
 "drive": null
 },
 {
@@ -2102,7 +2102,7 @@
 ],
 "best": "Golden hour",
 "line": "ba-chileno",
-"length_mi": 21.2,
+"length_mi": 19.2,
 "drive": null
 },
 {
@@ -2156,7 +2156,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-st-helena-rd",
-"length_mi": 13.9,
+"length_mi": 11.9,
 "drive": null
 },
 {
@@ -2184,7 +2184,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-silverado",
-"length_mi": 28.0,
+"length_mi": 26.4,
 "drive": null
 },
 {
@@ -2212,7 +2212,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-sage-canyon",
-"length_mi": 25.5,
+"length_mi": 24.9,
 "drive": null
 },
 {
@@ -2239,7 +2239,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-putah-canyon",
-"length_mi": 9.7,
+"length_mi": 9.6,
 "drive": null
 },
 {
@@ -2265,7 +2265,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-monticello",
-"length_mi": 17.8,
+"length_mi": 15.9,
 "drive": null
 },
 {
@@ -2294,7 +2294,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-mt-veeder",
-"length_mi": 11.1,
+"length_mi": 8.7,
 "drive": null
 },
 {
@@ -2321,7 +2321,7 @@
 ],
 "best": "Any time",
 "line": "ba-howell-mtn",
-"length_mi": 11.3,
+"length_mi": 9.9,
 "drive": null
 },
 {
@@ -2401,7 +2401,7 @@
 ],
 "best": "Any time",
 "line": "ba-petrified-forest",
-"length_mi": 17.9,
+"length_mi": 12.4,
 "drive": null
 },
 {
@@ -2427,7 +2427,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-carneros",
-"length_mi": 12.8,
+"length_mi": 9.3,
 "drive": null
 },
 {
@@ -2454,7 +2454,7 @@
 ],
 "best": "Clear winter days",
 "line": "ba-diablo-north",
-"length_mi": 13.7,
+"length_mi": 12.7,
 "drive": null
 },
 {
@@ -2509,7 +2509,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-morgan-territory",
-"length_mi": 17.7,
+"length_mi": 17.5,
 "drive": null
 },
 {
@@ -2535,13 +2535,13 @@
 ],
 "best": "Midday weekdays",
 "line": "ba-marsh-creek",
-"length_mi": 16.3,
+"length_mi": 15.9,
 "drive": null
 },
 {
 "id": "pinehurst",
 "name": "Pinehurst Road",
-"segment": "Moraga through Canyon to Redwood Rd",
+"segment": "Moraga through Canyon to Skyline Blvd",
 "region": "East Bay",
 "moods": [
 "redwoods",
@@ -2563,7 +2563,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-pinehurst",
-"length_mi": 9.1,
+"length_mi": 6.3,
 "drive": null
 },
 {
@@ -2590,7 +2590,7 @@
 ],
 "best": "Any time",
 "line": "ba-redwood-rd",
-"length_mi": 13.4,
+"length_mi": 11.5,
 "drive": null
 },
 {
@@ -2617,7 +2617,7 @@
 ],
 "best": "Clear nights",
 "line": "ba-grizzly-peak",
-"length_mi": 4.1,
+"length_mi": 3.0,
 "drive": null
 },
 {
@@ -2671,7 +2671,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-bear-creek-cc",
-"length_mi": 10.6,
+"length_mi": 10.3,
 "drive": null
 },
 {
@@ -2697,7 +2697,7 @@
 ],
 "best": "Midday",
 "line": "ba-san-pablo-dam",
-"length_mi": 8.7,
+"length_mi": 8.1,
 "drive": null
 },
 {
@@ -2722,7 +2722,7 @@
 ],
 "best": "Weekend middays",
 "line": "ba-crow-canyon",
-"length_mi": 9.1,
+"length_mi": 7.2,
 "drive": null
 },
 {
@@ -2751,7 +2751,7 @@
 ],
 "best": "Sunset",
 "line": "ba-patterson-pass",
-"length_mi": 9.8,
+"length_mi": 8.4,
 "drive": null
 },
 {
@@ -2778,7 +2778,7 @@
 ],
 "best": "Any time",
 "line": "ba-altamont-old",
-"length_mi": 10.7,
+"length_mi": 8.0,
 "drive": null
 },
 {
@@ -2805,7 +2805,7 @@
 ],
 "best": "Weekdays",
 "line": "ba-tesla-corral",
-"length_mi": 26.0,
+"length_mi": 19.9,
 "drive": null
 },
 {
@@ -2889,7 +2889,7 @@
 ],
 "best": "Weekday afternoons",
 "line": "ba-hwy1-hmb-sc",
-"length_mi": 37.8,
+"length_mi": 36.5,
 "drive": null
 },
 {
@@ -2914,7 +2914,7 @@
 ],
 "best": "Weekday mornings",
 "line": "ba-devils-slide",
-"length_mi": 11.7,
+"length_mi": 11.4,
 "drive": null
 },
 {
@@ -2969,7 +2969,7 @@
 ],
 "best": "Hot days",
 "line": "ba-pescadero-creek",
-"length_mi": 15.0,
+"length_mi": 12.8,
 "drive": null
 },
 {
@@ -2996,7 +2996,7 @@
 ],
 "best": "Clear nights",
 "line": "ba-twin-peaks",
-"length_mi": 2.9,
+"length_mi": 1.1,
 "drive": null
 },
 {

@@ -73,7 +73,7 @@ for r in ROADS:
             missing.append(r["id"]); continue
         pts = simplify(t["points"])
         geo[key] = {"points": pts, "elevations": [round(e, 1) for e in t.get("elev", [])],
-                    "source": "OSRM (OpenStreetMap) route between hand-placed endpoints", "derived_at": "2026-12-17T00:00:00Z"}
+                    "source": t.get("source", "OSRM (OpenStreetMap) route between hand-placed endpoints"), "derived_at": "2026-12-17T00:00:00Z"}
     assert all(m in MOODS for m in r["moods"]), r["id"]
     roads.append({
         "id": r["id"], "name": name, "segment": seg, "region": r["region"], "moods": r["moods"],
@@ -84,7 +84,7 @@ for r in ROADS:
 
 json.dump({"as_of": "2026-12-17", "source": "Hand-rated by SpeedWatch from maps, road data and local knowledge; lines from the traced catalog or OSRM.",
            "roads": roads}, open(RES + "bayarea.roads.json", "w"), indent=0, ensure_ascii=False)
-json.dump({"source": "OSRM routes over OpenStreetMap between hand-placed endpoints; elevation Open-Meteo (Copernicus DEM 90 m)",
+json.dump({"source": "OSRM routes over OpenStreetMap between hand-placed endpoints, six roads from US Census TIGER/Line 2026; elevation Open-Meteo (Copernicus DEM 90 m)",
            "as_of": "2026-12-17", "roads": geo}, open(RES + "bayarea.geometry.json", "w"), separators=(",", ":"))
 from collections import Counter
 print(len(roads), "roads,", len(geo), "new lines; missing:", missing)

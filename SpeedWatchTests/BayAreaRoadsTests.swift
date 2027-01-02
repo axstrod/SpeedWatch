@@ -20,10 +20,13 @@ final class BayAreaRoadsTests: XCTestCase {
     /// The router used to drive to a pin on a side road and back (tools/cut_detours.py takes that out).
     func testLinesHaveNoDetoursAndMilesMatch() throws {
         let c = catalog
-        for (id, most) in ["skaggs": 35.0, "butts-canyon": 19.5, "marshall-petaluma": 14, "mt-veeder": 11.5, "sage-canyon": 26, "pierce": 1.3] {
+        for (id, most) in ["skaggs": 35.0, "butts-canyon": 19.5, "marshall-petaluma": 14, "mt-veeder": 11.5, "sage-canyon": 26, "pierce": 1.3,
+                           "nicasio": 5, "twin-peaks": 1.3, "tesla-corral": 21] {
             let r = try XCTUnwrap(c.roads.first { $0.id == id }, id)
             XCTAssertLessThan(r.lengthMi, most, id)
         }
+        let paradise = try XCTUnwrap(c.roads.first { $0.id == "paradise" })
+        XCTAssertGreaterThan(paradise.lengthMi, 8, "Paradise Drive goes all the way around")
         for r in c.roads {
             let line = c.line(r)
             guard line.count > 1 else { continue }
