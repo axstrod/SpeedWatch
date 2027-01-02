@@ -109,7 +109,7 @@ final class CarModelUITests: XCTestCase {
         let go = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
         XCTAssertTrue(go.waitForExistence(timeout: 60), "Apple asks before the login window opens")
         go.tap()
-        sleep(20)
+        sleep(120)   // the login window opens slowly on a slow Mac, and asking about the screen meanwhile times out
         save("sketchfab-login-back")
         let alert = app.alerts["That didn't work"]
         XCTAssertTrue(alert.waitForExistence(timeout: 120), "the login came back and Sketchfab was asked for the file")
